@@ -815,7 +815,7 @@ async function handleNotify(request, env) {
   const bugItem=notifiedItems.find(item=>item&&item.type==='bug');
   const caption=priorityPrefix+tgMessage(bugItem||notificationBody,tgPlace(request),stats);
   const sent=bugItem&&bugItem.image
-    ? await tgSendPhoto(env,env.TELEGRAM_CHAT_ID,bugItem.image,caption.slice(0,1000))
+    ? await tgSendPhoto(env,env.TELEGRAM_CHAT_ID,bugItem.image.replace('/upload/','/upload/f_jpg,q_auto:good/'),caption.slice(0,1000))
     : await tgSendMessage(env,env.TELEGRAM_CHAT_ID,{text:caption,parse_mode:'HTML',disable_web_page_preview:true});
   if(sent.ok){
     return json({ok:true});
