@@ -1,0 +1,7 @@
+.infinite-slider{--slider-gap:24px;position:relative;width:100%;overflow:hidden;mask-image:linear-gradient(90deg,transparent, #000 7%, #000 93%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.infinite-slider-track{display:flex;width:max-content;animation:apml-infinite-slide 28s linear infinite;will-change:transform}
+.infinite-slider-group{display:flex;flex:0 0 auto;align-items:center;gap:var(--slider-gap);padding-right:var(--slider-gap)}
+.infinite-slider.is-reverse .infinite-slider-track{animation-direction:reverse}
+.infinite-slider:hover .infinite-slider-track,.infinite-slider:focus-within .infinite-slider-track{animation-play-state:paused}
+@keyframes apml-infinite-slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.infinite-slider-track{animation:none;transform:none}.infinite-slider-group[aria-hidden="true"]{display:none}}
