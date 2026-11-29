@@ -508,7 +508,7 @@ function tgStatsLines(st) {
 
   const has = (v) => v !== null && v !== undefined;
 
-  return '👥 ' + (st.online ? st.online + (st.online === 1 ? ' person' : ' people') + ' online now' : 'Online now: —') + '\n' +
+  return '👥 ' + (has(st.online) ? st.online + (st.online === 1 ? ' person' : ' people') + ' online now' : 'Online now: —') + '\n' +
 
     '🧾 ' + (has(st.totalPdfs) ? tgNum(st.totalPdfs) + ' total PDFs' : 'PDFs generated: —') + '\n' +
 
