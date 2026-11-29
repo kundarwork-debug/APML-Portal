@@ -775,9 +775,10 @@ async function handleNotify(request, env) {
     });
   }
   if (!filteredItems.length) return json({ ok: true, ignored: 'automated-or-duplicate-visitor' });
-  const notificationBody = Array.isArray(body && body.items)
+  const bugItem = filteredItems.find(item => item && item.type === 'bug');
+  const notificationBody = bugItem || (Array.isArray(body && body.items)
     ? { ...body, items: filteredItems }
-    : filteredItems[0];
+    : filteredItems[0]);
 
   // Shared KV pacing and rate checks run immediately before each Telegram send.
 
@@ -812,7 +813,7 @@ async function handleNotify(request, env) {
   const priorityPrefix = notifiedItems.some(x => x && ['bug', 'error'].includes(x.type)) ? '🚨 <b>HIGH PRIORITY</b>\n' : '';
 
   const bugItem=notifiedItems.find(item=>item&&item.type==='bug');
-  const caption=priorityPrefix+tgMessage(notificationBody,tgPlace(request),stats);
+  const caption=priorityPrefix+tgMessage(bugItem||notificationBody,tgPlace(request),stats);
   const sent=bugItem&&bugItem.image
     ? await tgSendPhoto(env,env.TELEGRAM_CHAT_ID,bugItem.image,caption.slice(0,1000))
     : await tgSendMessage(env,env.TELEGRAM_CHAT_ID,{text:caption,parse_mode:'HTML',disable_web_page_preview:true});
