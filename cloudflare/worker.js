@@ -459,46 +459,45 @@ function getTodayIST() {
 
 }
 
+// Count live people from the canonical Firebase presence tree: presence/{uid}/{sessionId}.
+ // Shell heartbeats refresh session timestamps every 30 seconds; stale records are
+ // excluded after 90 seconds, and multiple active tabs/sessions for one UID count once.
+const LIVE_PRESENCE_PATH = 'presence';
+const LIVE_PRESENCE_TTL_MS = 90 * 1000;
+function countLivePeople(presence, now = Date.now()) {
+  if (!presence.ok) return null;
+  const users = presence.value && typeof presence.value === 'object' ? presence.value : {};
+  let count = 0;
+  for (const sessions of Object.values(users)) {
+    if (!sessions || typeof sessions !== 'object') continue;
+    const hasLiveSession = Object.values(sessions).some(session => {
+      if (!session || session.online !== true) return false;
+      const timestamp = Number(session.timestamp);
+      return Number.isFinite(timestamp) && timestamp > 0 &&
+        timestamp <= now + 30 * 1000 && now - timestamp <= LIVE_PRESENCE_TTL_MS;
+    });
+    if (hasLiveSession) count++;
+  }
+  return count;
+}
+
 async function liveStatsWithDaily() {
-
   const todayKey = getTodayIST();
-
   const [presence, pdfsTotal, mediaTotal, todayPdf, todayMedia] = await Promise.all([
-
-    fbRead(CONFIG.PRESENCE_PATH),
-
+    fbRead(LIVE_PRESENCE_PATH),
     fbRead(CONFIG.PDF_TOTAL_PATH),
-
     fbRead(CONFIG.MEDIA_TOTAL_PATH),
-
     fbRead(`analytics/pdf_generation/daily/${todayKey}`),
-
     fbRead(`analytics/media_downloads/daily/${todayKey}`)
-
   ]);
-
-  const online = presence.ok
-
-    ? (presence.value && typeof presence.value === 'object' ? Object.keys(presence.value).length : 0)
-
-    : null;
-
   return {
-
-    online: online,
-
+    online: countLivePeople(presence),
     totalPdfs: asCount(pdfsTotal),
-
     totalMedia: asCount(mediaTotal),
-
     todayVisitors: null,
-
     todayPdfs: todayPdf.ok ? (Number(todayPdf.value) || 0) : null,
-
     todayMedia: todayMedia.ok ? (Number(todayMedia.value) || 0) : null
-
   };
-
 }
 
 const tgNum = (n) => n === null || n === undefined ? '—' : Number(n).toLocaleString('en-IN');
