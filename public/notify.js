@@ -82,7 +82,9 @@
         type: evt.type,
         title: evt.title || 'File downloaded',
         file: evt.file || '',
-        folder: evt.folder || (evt.details && evt.details.Folder) || ''
+        folder: evt.folder || (evt.details && evt.details.Folder) || '',
+        message: evt.type === 'bug' ? String(evt.message || '').slice(0, 700) : '',
+        image: evt.type === 'bug' ? String(evt.image || '').slice(0, 500) : ''
       });
       schedule();
     } catch (e) { /* never block a download */ }
