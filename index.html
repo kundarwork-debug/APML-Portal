@@ -3,6 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <script>
+      // Clean invisible Word Joiner characters occasionally appended to shared URLs.
+      (function () {
+        try {
+          var url = new URL(window.location.href);
+          var cleanPath = url.pathname.replace(/(?:%E2%81%A0|\\u2060)/gi, '');
+          if (cleanPath !== url.pathname) {
+            window.history.replaceState(
+              window.history.state,
+              '',
+              cleanPath + url.search + url.hash
+            );
+          }
+        } catch (error) {
+          // Leave the original URL untouched if it cannot be safely parsed.
+        }
+      })();
+    </script>
+    <script>
       (function(){
         var theme = "light";
         try {
