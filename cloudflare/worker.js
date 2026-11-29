@@ -1868,13 +1868,27 @@ async function sendHourlyAnalyticsSummary(env) {
   const hourLabel = date => date.toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true
   });
-  const [stats, dailyResult, eventsResult] = await Promise.all([
+  const todayKey = getTodayIST();
+  const [stats, legacyDailyResult, visitorResult, pdfDailyResult, mediaDailyResult, eventsResult] = await Promise.all([
     liveStatsWithDaily(),
-    fbRead('analytics/daily_logs/' + getTodayIST()),
+    fbRead('analytics/daily_logs/' + todayKey),
+    fbRead('visitor_intelligence/daily/' + todayKey),
+    fbRead('analytics/pdf_generation/daily/' + todayKey),
+    fbRead('analytics/media_downloads/daily/' + todayKey),
     fbRead('analytics/events')
   ]);
 
-  const today = dailyFields(dailyResult.ok ? dailyResult.value : {});
+  // Use the same canonical analytics sources as the Portal Analytics page.
+  // Visitor data is a per-visitor map; count only verified human visits.
+  const todayVisitors = visitorResult.ok && visitorResult.value && typeof visitorResult.value === 'object'
+    ? Object.values(visitorResult.value).reduce((sum, detail) =>
+        sum + (detail && detail.trafficClass === 'likely_human' && detail.interactionVerified === true
+          ? Math.max(0, Number(detail.visits) || 0) : 0), 0)
+    : null;
+  const todayPdfs = pdfDailyResult.ok ? Math.max(0, Number(pdfDailyResult.value) || 0) : null;
+  const todayMedia = mediaDailyResult.ok ? Math.max(0, Number(mediaDailyResult.value) || 0) : null;
+  const legacyToday = dailyFields(legacyDailyResult.ok ? legacyDailyResult.value : {});
+  const todayPeak = legacyDailyResult.ok ? legacyToday.peak : null;
   const events = eventsResult.ok && eventsResult.value && typeof eventsResult.value === 'object'
     ? Object.values(eventsResult.value).filter(event => event && typeof event === 'object')
     : [];
@@ -1905,10 +1919,10 @@ async function sendHourlyAnalyticsSummary(env) {
     ...(eventsResult.ok ? (hourlyLines.length ? hourlyLines : ['  • No tracked events recorded in this hour']) : ['  • Event details unavailable (analytics/events read failed)']),
     '',
     '📅 <b>TODAY SO FAR (' + getTodayIST() + ')</b>',
-    '  • 👁️ Visitors: ' + (dailyResult.ok ? tgNum(today.visitors) : 'unavailable'),
-    '  • 🧾 PDFs generated: ' + (dailyResult.ok ? tgNum(today.pdf) : 'unavailable'),
-    '  • 📥 Media downloads: ' + (dailyResult.ok ? tgNum(today.media) : 'unavailable'),
-    '  • ⚡ Peak online: ' + (dailyResult.ok ? tgNum(today.peak) : 'unavailable'),
+    '  • 👁️ Visitors: ' + (todayVisitors == null ? 'unavailable' : tgNum(todayVisitors)),
+    '  • 🧾 PDFs generated: ' + (todayPdfs == null ? 'unavailable' : tgNum(todayPdfs)),
+    '  • 📥 Media downloads: ' + (todayMedia == null ? 'unavailable' : tgNum(todayMedia)),
+    '  • ⚡ Peak online: ' + (todayPeak == null ? 'unavailable' : tgNum(todayPeak)),
     '',
     '🌐 <b>LIVE & LIFETIME TOTALS</b>',
     '  • 👥 Online now: ' + (stats.online == null ? 'unavailable' : tgNum(stats.online)),
