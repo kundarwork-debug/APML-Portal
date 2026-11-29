@@ -7,7 +7,7 @@
       (function () {
         try {
           var url = new URL(window.location.href);
-          var cleanPath = url.pathname.replace(/(?:%E2%81%A0|\\u2060)/gi, '');
+          var cleanPath = url.pathname.replace(/(?:%E2%81%A0|\u2060)/gi, '');
           if (cleanPath !== url.pathname) {
             window.history.replaceState(
               window.history.state,
