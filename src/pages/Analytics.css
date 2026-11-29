@@ -510,3 +510,28 @@
   .analytics-dashboard .analytics-online-gauge { width: 64px !important; }
   .analytics-dashboard .analytics-range-tabs button { padding: 6px 9px !important; }
 }
+
+
+/* 365-day visitor activity heatmap: distinct red intensity scale */
+.analytics-dashboard .analytics-365-cell.level-0{background:#f1f1f1!important}
+.analytics-dashboard .analytics-365-cell.level-1{background:#fecaca!important}
+.analytics-dashboard .analytics-365-cell.level-2{background:#fca5a5!important}
+.analytics-dashboard .analytics-365-cell.level-3{background:#f87171!important}
+.analytics-dashboard .analytics-365-cell.level-4{background:#dc2626!important}
+.analytics-dashboard .analytics-365-cell{position:relative;cursor:help}
+.analytics-dashboard .analytics-365-cell:focus-visible{outline:2px solid var(--analytics-accent);outline-offset:2px}
+.analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-0{background:#f1f1f1!important}
+.analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-1{background:#fecaca!important}
+.analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-2{background:#fca5a5!important}
+.analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-3{background:#f87171!important}
+.analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-4{background:#dc2626!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-cell.level-0{background:#30343b!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-cell.level-1{background:#7f1d1d!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-cell.level-2{background:#991b1b!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-cell.level-3{background:#b91c1c!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-cell.level-4{background:#ef4444!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-0{background:#30343b!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-1{background:#7f1d1d!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-2{background:#991b1b!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-3{background:#b91c1c!important}
+:root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-4{background:#ef4444!important}
