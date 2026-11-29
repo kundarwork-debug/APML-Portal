@@ -137,7 +137,7 @@
       fetch(TELEGRAM.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: payload(batch), keepalive: true })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (j) {
-            if (res.status === 429 && retries < 3) {              // told to wait: pause, then try this batch again
+            if (res.status === 429 && !j.permanent && retries < 3) { // Telegram pacing only; server-side abuse rejections are final
               retries++;
               var secs = Math.min(60, Math.max(1, Number(j.retry_after) || 5));
               pausedUntil = Date.now() + secs * 1000;
