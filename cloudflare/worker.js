@@ -414,6 +414,27 @@ async function tgSendMessage(env, chatId, payload) {
 }
 
 
+
+async function tgSendPhoto(env, chatId, photo, caption) {
+  if (!env.TELEGRAM_BOT_TOKEN || !chatId) return {ok:false,status:503,data:{description:'Telegram is not configured'}};
+  const kv=env.ANNOUNCE_KV,now=Date.now();
+  if(!kv)return {ok:false,status:503,data:{description:'Telegram safety storage is not configured'}};
+  try {
+    const pausedUntil=Number(await kv.get('telegram_global_pause_until')||0);
+    if(pausedUntil>now)return {ok:false,status:429,data:{description:'Telegram paused after rate limit',parameters:{retry_after:Math.ceil((pausedUntil-now)/1000)}}};
+    const lastSent=Number(await kv.get('telegram_last_send_at')||0),gap=CONFIG.TELEGRAM_MIN_GAP_MS-(now-lastSent);
+    if(gap>0)return {ok:false,status:429,data:{description:'Telegram pacing limit',parameters:{retry_after:Math.ceil(gap/1000)}}};
+    const minuteKey='telegram_send_minute:'+Math.floor(now/60000),count=Number(await kv.get(minuteKey)||0);
+    if(count>=CONFIG.TELEGRAM_MAX_PER_MINUTE)return {ok:false,status:429,data:{description:'Telegram safety limit reached',parameters:{retry_after:60-Math.floor((now%60000)/1000)}}};
+    await kv.put('telegram_last_send_at',String(now),{expirationTtl:120});await kv.put(minuteKey,String(count+1),{expirationTtl:120});
+  } catch(error) {console.error('Telegram photo safety guard unavailable:',error);return {ok:false,status:503,data:{description:'Telegram safety storage unavailable; not sent'}};}
+  let response,data;
+  try {response=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendPhoto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,photo,caption,parse_mode:'HTML'})});data=await response.json().catch(()=>({}));}
+  catch(error){return {ok:false,status:502,data:{description:'Telegram photo request failed'}};}
+  if(response.status===429||(data&&data.error_code===429)){const retryAfter=Math.max(5,Math.min(3600,Number(data.parameters&&data.parameters.retry_after)||30));try{await kv.put('telegram_global_pause_until',String(Date.now()+retryAfter*1000),{expirationTtl:retryAfter+30})}catch(error){console.error('Could not persist Telegram retry pause:',error)}}
+  return {ok:response.ok&&!!data.ok,status:response.status,data};
+}
+
 function tgTime() {
 
   try {
@@ -437,6 +458,10 @@ function tgItem(raw) {
     file: tgClean(raw && raw.file, 150) || '(no name)',
 
     folder: tgClean(raw && raw.folder, 150),
+
+    message: tgClean(raw && raw.message, 700),
+
+    image: raw && typeof raw.image === 'string' && /^https:\/\/res\.cloudinary\.com\/wbrmw2pm\/image\/upload\//.test(raw.image) ? raw.image : '',
 
   };
 
@@ -595,6 +620,21 @@ function tgMessage(body, place, st) {
   }
 
   const it = tgItem(body);
+
+  if (it.type === 'bug') {
+
+    return '🚨 <b>NEW APML BUG REPORT</b>\\n' +
+
+      '👤 <b>Reported by:</b> ' + tgEsc(it.file) + '\\n' +
+
+      '📝 <b>Issue:</b> ' + tgEsc(it.message || '(No description supplied)') + '\\n' +
+
+      (it.image ? '🖼️ Screenshot attached\\n' : '') +
+
+      '🕒 ' + tgTime();
+
+  }
+
 
   if (it.type === 'visit') {
 
@@ -795,7 +835,7 @@ async function handleNotify(request, env) {
 
       title: raw.title || (raw.type === 'visit' ? 'New portal visit' : 'Portal activity'),
 
-      message: [raw.file, raw.folder].filter(Boolean).join(' · ') || 'Portal event received',
+      message: [raw.file, raw.folder, raw.message].filter(Boolean).join(' · ') || 'Portal event received',
 
       category: raw.type === 'bug' || raw.type === 'error' ? 'error' : raw.type,
 
@@ -807,10 +847,11 @@ async function handleNotify(request, env) {
 
   const priorityPrefix = notifiedItems.some(x => x && ['bug', 'error'].includes(x.type)) ? '🚨 <b>HIGH PRIORITY</b>\n' : '';
 
-  const sent=await tgSendMessage(env,env.TELEGRAM_CHAT_ID,{
-    text:priorityPrefix+tgMessage(body,tgPlace(request),stats),
-    parse_mode:'HTML',disable_web_page_preview:true
-  });
+  const bugItem=notifiedItems.find(item=>item&&item.type==='bug');
+  const caption=priorityPrefix+tgMessage(bugItem||body,tgPlace(request),stats);
+  const sent=bugItem&&bugItem.image
+    ? await tgSendPhoto(env,env.TELEGRAM_CHAT_ID,bugItem.image,caption.slice(0,1000))
+    : await tgSendMessage(env,env.TELEGRAM_CHAT_ID,{text:caption,parse_mode:'HTML',disable_web_page_preview:true});
   if(sent.ok)return json({ok:true});
   const wait=sent.data&&sent.data.parameters&&sent.data.parameters.retry_after;
   return json({ok:false,error:String(sent.data&&sent.data.description||'Telegram error').slice(0,200),retry_after:wait},sent.status===429?429:sent.status===503?503:502);
