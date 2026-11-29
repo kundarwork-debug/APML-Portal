@@ -789,6 +789,50 @@ async function sendPriorityErrorAlert(env, command, error) {
   });
 }
 
+
+async function checkBugReportAbuse(request, env, bugItem) {
+  const kv=env.ANNOUNCE_KV;
+  if(!kv)return {ok:false,status:503,error:'Bug report protection is temporarily unavailable. Please try again later.'};
+  const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+  const issue=String(bugItem&&bugItem.message||'').trim().toLowerCase().replace(/\\s+/g,' ').slice(0,700);
+  if(issue.length<8)return {ok:false,status:400,error:'Please provide a little more detail about the issue.',permanent:true};
+  const hash=async value=>{
+    const bytes=new TextEncoder().encode(value);
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  };
+  const ipHash=await hash(ip);
+  const issueHash=await hash(issue);
+  const now=Date.now();
+  const ipKey='bug_rl_ip:'+ipHash;
+  const ipState=JSON.parse(await kv.get(ipKey)||'{"windowStart":0,"count":0,"lastAt":0}');
+  if(now-Number(ipState.lastAt||0)<120000){
+    const wait=Math.ceil((120000-(now-Number(ipState.lastAt||0)))/1000);
+    return {ok:false,status:429,error:'Please wait 2 minutes before sending another bug report.',retry_after:wait,permanent:true};
+  }
+  if(now-Number(ipState.windowStart||0)>=3600000){ipState.windowStart=now;ipState.count=0;}
+  if(Number(ipState.count||0)>=5){
+    const wait=Math.max(60,Math.ceil((3600000-(now-Number(ipState.windowStart||0)))/1000));
+    return {ok:false,status:429,error:'You have reached the limit of 5 bug reports per hour. Please try again later.',retry_after:wait,permanent:true};
+  }
+  const duplicateKey='bug_duplicate:'+issueHash;
+  if(await kv.get(duplicateKey)){
+    return {ok:false,status:429,error:'This looks like a duplicate report. Please wait 10 minutes before submitting it again.',retry_after:600,permanent:true};
+  }
+  const day=new Date(now).toISOString().slice(0,10);
+  const dailyKey='bug_rl_global:'+day;
+  const dailyCount=Number(await kv.get(dailyKey)||0);
+  if(dailyCount>=30){
+    return {ok:false,status:429,error:'The portal has reached today’s bug-report limit. Please try again tomorrow.',retry_after:3600,permanent:true};
+  }
+  ipState.count=Number(ipState.count||0)+1;
+  ipState.lastAt=now;
+  await kv.put(ipKey,JSON.stringify(ipState),{expirationTtl:3900});
+  await kv.put(duplicateKey,'1',{expirationTtl:600});
+  await kv.put(dailyKey,String(dailyCount+1),{expirationTtl:172800});
+  return {ok:true};
+}
+
 async function handleNotify(request, env) {
 
   if (!tgOriginAllowed(request)) return json({ ok: false, error: 'Origin not allowed' }, 403);
@@ -810,6 +854,13 @@ async function handleNotify(request, env) {
     body = JSON.parse(text);
 
   } catch (e) { return json({ ok: false, error: 'Bad request' }, 400); }
+
+  const incomingItems=Array.isArray(body&&body.items)?body.items:[body];
+  const incomingBug=incomingItems.find(item=>item&&item.type==='bug');
+  if(incomingBug){
+    const abuse=await checkBugReportAbuse(request,env,incomingBug);
+    if(!abuse.ok)return json({ok:false,error:abuse.error,retry_after:abuse.retry_after,permanent:!!abuse.permanent},abuse.status);
+  }
 
   // Shared KV pacing and rate checks run immediately before each Telegram send.
 
