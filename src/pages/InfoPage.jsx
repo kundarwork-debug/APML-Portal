@@ -1,8 +1,9 @@
 import './InfoPage.css'
+import { InfiniteSlider } from '../components/core/infinite-slider'
 
 function MaterialIcon({name,size=20}){return <span className="material-symbols-rounded about-material-icon" aria-hidden="true" style={{fontSize:size}}>{name}</span>}
 
-const technologies = ['React','Vite','Firebase','Cloudflare','Vercel']
+const technologies = [{"name":"React","slug":"react","color":"61DAFB"},{"name":"Vite","slug":"vite","color":"646CFF"},{"name":"Firebase","slug":"firebase","color":"FFCA28"},{"name":"Cloudflare","slug":"cloudflare","color":"F38020"},{"name":"Vercel","slug":"vercel","color":"FFFFFF"}]
 
 export default function InfoPage(){
  return <main className="about-page product-about">
@@ -24,7 +25,12 @@ export default function InfoPage(){
 
   <section className="product-about-tech">
    <div><div className="about-kicker">BUILT WITH</div><h2>Technology that brings it together.</h2></div>
-   <div className="product-about-tech-list">{technologies.map(name=><span key={name}>{name}</span>)}</div>
+   <InfiniteSlider gap={42} reverse className="product-about-tech-slider">
+    {technologies.map(technology=><div className="product-about-tech-item" key={technology.name}>
+     <img src={`https://cdn.simpleicons.org/${technology.slug}/${technology.color}`} alt="" loading="lazy" decoding="async"/>
+     <span>{technology.name}</span>
+    </div>)}
+   </InfiniteSlider>
   </section>
 
   <section className="product-about-principle">
