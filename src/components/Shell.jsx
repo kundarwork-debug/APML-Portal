@@ -266,7 +266,12 @@ export default function Shell(){
   window.addEventListener('keydown',onKeyDown)
   return()=>window.removeEventListener('keydown',onKeyDown)
  },[paletteOpen,paletteItems,paletteIndex,navigate])
- useEffect(()=>{\n  const openUniversalSearch=()=>setPaletteOpen(true)\n  window.addEventListener('apml:open-universal-search',openUniversalSearch)\n  return()=>window.removeEventListener('apml:open-universal-search',openUniversalSearch)\n },[])\n useEffect(()=>{if(paletteOpen){setPaletteIndex(0);window.requestAnimationFrame(()=>paletteInput.current?.focus())}},[paletteOpen])
+ useEffect(()=>{
+  const openUniversalSearch=()=>setPaletteOpen(true)
+  window.addEventListener('apml:open-universal-search',openUniversalSearch)
+  return()=>window.removeEventListener('apml:open-universal-search',openUniversalSearch)
+ },[])
+ useEffect(()=>{if(paletteOpen){setPaletteIndex(0);window.requestAnimationFrame(()=>paletteInput.current?.focus())}},[paletteOpen])
  const location=useLocation()
  useEffect(()=>{
   let active=true,db=null,connectionRef=null,ownRef=null,heartbeat=null,connected=false,connectionHandler=null
