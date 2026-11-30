@@ -137,6 +137,7 @@ export default function GalleryPortal() {
   const [loading, setLoading] = useState(true)
   const [folders, setFolders] = useState(DEFAULT_FOLDERS)
   const [activeFolder, setActiveFolder] = useState('')
+  const [universalSearch, setUniversalSearch] = useState(() => new URLSearchParams(window.location.search).get('search')||'')
   const [uploadFolder, setUploadFolder] = useState('')
   const { admin, signIn, signOut } = usePortalAdminAuth()
   const [busy, setBusy] = useState(false)
@@ -201,13 +202,13 @@ export default function GalleryPortal() {
   const photos = activeItems.filter(item => !item.isVideo).length
   const videos = activeItems.filter(item => item.isVideo).length
   const visible = useMemo(() => items
-    .filter(item => admin && activeFolder === 'deleted'
+    .filter(item => universalSearch.trim() ? Object.values(item||{}).some(value=>typeof value!=='object'&&String(value??'').toLowerCase().includes(universalSearch.trim().toLowerCase())) : admin && activeFolder === 'deleted'
       ? item.folder === 'deleted'
       : activeFolder === ''
         ? item.folder !== 'deleted' && item.folder !== 'others'
         : item.folder === activeFolder && item.folder !== 'deleted')
     .sort((a, b) => (Number(b.downloadsCount) * 2 + Number(b.viewsCount)) - (Number(a.downloadsCount) * 2 + Number(a.viewsCount)) || (b.timestamp || 0) - (a.timestamp || 0)),
-  [items, activeFolder, admin])
+  [items, activeFolder, admin, universalSearch])
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize))
   const currentPage = Math.min(page, pageCount)
   const pageItems = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize)
