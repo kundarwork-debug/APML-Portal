@@ -222,7 +222,7 @@ export default function Home(){
    <p className="legacy-eyebrow"><i/> APML PORTAL</p>
    <h1 id="homeHeroTitle">The workday,<br/><span>made simpler.</span></h1>
    <p className="legacy-hero-description">A connected workspace for the tools, information and everyday operations your team relies on.</p>
-   <a className="legacy-hero-action" href="#workspace">Explore workspace <ArrowDown size={18}/></a>
+   <button type="button" className="legacy-hero-action" onClick={()=>window.dispatchEvent(new Event("apml:open-universal-search"))}><Search size={18}/> Universal Search</button>
    <p className="legacy-hero-note">One portal for all solutions.</p>
   </section>
   <section className="legacy-workspace apml-reveal" id="workspace">
