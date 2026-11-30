@@ -144,6 +144,7 @@ export default function GalleryPortal() {
   const [lightbox, setLightbox] = useState(null)
   const [page, setPage] = useState(1)
   const [uploadStatus, setUploadStatus] = useState('Select destination category and choose photos or videos')
+  const [uploadOpen, setUploadOpen] = useState(false)
   const [dragOverFolder, setDragOverFolder] = useState(null)
   const input = useRef(null)
   const dbRef = useRef(null)
@@ -270,44 +271,22 @@ export default function GalleryPortal() {
     }
     return folder
   }
-  async function upload(files) {
-    if (!files?.length) return
+  async function uploadFile(file,onProgress) {
     const folder = requireDestination()
-    if (!folder) { if (input.current) input.current.value = ''; return }
-    setBusy(true)
-    let successes = 0
-    const failures = []
-    try {
-      for (let index = 0; index < files.length; index++) {
-        const file = files[index]
-        const isVideo = file.type.startsWith('video/')
-        if (!isVideo && !file.type.startsWith('image/')) { failures.push(`${file.name}: only photos and videos are supported`); continue }
-        const limit = (isVideo ? 100 : 10) * 1024 * 1024
-        if (file.size > limit) { failures.push(`${file.name}: exceeds ${isVideo ? '100 MB' : '10 MB'} limit`); continue }
-        setUploadStatus(`Uploading ${index + 1} of ${files.length}: ${file.name}`)
-        try {
-          const form = new FormData()
-          form.append('file', file)
-          form.append('upload_preset', 'apml_drive')
-          form.append('folder', 'apml-drive')
-          const response = await fetch(CLOUDINARY_UPLOAD, { method: 'POST', body: form })
-          const data = await response.json().catch(() => ({}))
-          if (!response.ok || !data.secure_url) throw new Error(data.error?.message || `HTTP ${response.status}`)
-          await getGalleryDb().ref('apml_ranked_gallery').push({
-            url: data.secure_url, folder, name: file.name, size: file.size, isVideo,
-            viewsCount: 0, downloadsCount: 0, timestamp: Date.now()
-          })
-          void logApmlAction({action:'Media uploaded',module:'Gallery',item:file.name,details:folder,fileName:file.name,folder,fileSize:file.size,fileType:file.type})
-          successes++
-        } catch (error) { failures.push(`${file.name}: ${error.message}`) }
-      }
-    } finally {
-      if (input.current) input.current.value = ''
-      setBusy(false)
-      setUploadStatus(successes ? `Successfully uploaded ${successes} media file${successes === 1 ? '' : 's'}` : 'Select destination category and choose photos or videos')
-    }
-    if (successes) await driveToast(`${successes} media file${successes === 1 ? '' : 's'} uploaded`)
-    if (failures.length) await driveAlert('Some files were not uploaded', failures.join('\n'), 'warning')
+    if (!folder) throw new Error('Select a destination folder first.')
+    const isVideo = file.type.startsWith('video/')
+    const form = new FormData()
+    form.append('file', file); form.append('upload_preset', 'apml_drive'); form.append('folder', 'apml-drive')
+    const xhr = new XMLHttpRequest()
+    const data = await new Promise((resolve,reject)=>{
+      xhr.open('POST', CLOUDINARY_UPLOAD)
+      xhr.upload.onprogress = event => { if(event.lengthComputable) onProgress?.(Math.round(event.loaded/event.total*100)) }
+      xhr.onload = ()=>{ let result={};try{result=JSON.parse(xhr.responseText||'{}')}catch{}; if(xhr.status>=200&&xhr.status<300&&result.secure_url)resolve(result);else reject(new Error(result.error?.message||'Cloudinary upload failed (HTTP '+xhr.status+')'))}
+      xhr.onerror=()=>reject(new Error('Network error during upload'));xhr.onabort=()=>reject(new Error('Upload cancelled'));xhr.send(form)
+    })
+    await getGalleryDb().ref('apml_ranked_gallery').push({url:data.secure_url,folder,name:file.name,size:file.size,isVideo,viewsCount:0,downloadsCount:0,timestamp:Date.now()})
+    void logApmlAction({action:'Media uploaded',module:'Gallery',item:file.name,details:folder,fileName:file.name,folder,fileSize:file.size,fileType:file.type})
+    setUploadStatus('Successfully uploaded '+file.name)
   }
   async function addCatboxLink() {
     const folder = requireDestination()
@@ -479,10 +458,10 @@ export default function GalleryPortal() {
           <option value="">Select destination folder…</option>
           {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.label}</option>)}
         </select></label>
-        <button className="gallery-action gallery-action-primary" onClick={() => { if (requireDestination()) input.current?.click() }} disabled={busy}><MaterialIcon name="upload" style={{ fontSize: 15 }}/> Upload Media</button>
+        <button className="gallery-action gallery-action-primary" onClick={() => { if (requireDestination()) setUploadOpen(true) }} disabled={busy}><MaterialIcon name="upload" style={{ fontSize: 15 }}/> Upload Media</button>
         <button className="gallery-action" onClick={addCatboxLink} disabled={busy}><MaterialIcon name="link" style={{ fontSize: 15 }}/> Catbox Link</button>
         <button className="gallery-action" onClick={addFolder} disabled={busy}><MaterialIcon name="create_new_folder" style={{ fontSize: 15 }}/> Add Folder</button>
-        <input ref={input} hidden type="file" multiple accept="image/*,video/*" onChange={event => upload(event.target.files)}/>
+
       </div>
     </section>
 
@@ -542,6 +521,7 @@ export default function GalleryPortal() {
         <div><strong>{lightbox.name || 'Untitled media'}</strong><button className="apml-download-btn" onClick={() => downloadMedia(lightbox)}><div className="button-content"><div className="text-container"><div className="text">Download original</div></div><div className="svg-container"><svg className="download-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z"></path></svg></div></div></button></div>
       </div>
     </div>}
-  </main>
+      <UploadCenter open={uploadOpen} onClose={()=>setUploadOpen(false)} title="Upload to APML Gallery" subtitle="Add photos and videos to the selected collection" accept="image/*,video/*" maxSizeLabel="Images up to 10 MB · Videos up to 100 MB" validateFile={file=>!file.type.startsWith('image/')&&!file.type.startsWith('video/')?'Only photos and videos are supported':file.size>(file.type.startsWith('video/')?100:10)*1024*1024?'File size limit: images 10 MB, videos 100 MB':null} onUploadFile={uploadFile}/>
+</main>
 }
 
