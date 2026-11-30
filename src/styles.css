@@ -1368,3 +1368,11 @@ html[data-theme="dark"] .apml-mascot-name-form .apml-mascot-name-cancel{border-c
 @keyframes apmlSupportFocusIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){@keyframes apmlSupportFocusIn{from{opacity:1}to{opacity:1}}}
 
+
+/* Universal Search content results */
+.apml-universal-content-results{max-height:220px;overflow:auto;padding:10px;border-top:1px solid var(--line)}
+.apml-universal-content-results>button{display:flex;align-items:center;gap:12px;width:100%;padding:11px;border:0;border-radius:11px;background:transparent;text-align:left;color:var(--ink);transition:background .15s}
+.apml-universal-content-results>button:hover{background:rgba(185,28,28,.075)}
+.apml-universal-content-results>button>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.apml-universal-content-results>button strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apml-universal-content-results>button small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
