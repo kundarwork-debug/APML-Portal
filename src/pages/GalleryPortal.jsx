@@ -5,6 +5,7 @@ import { logApmlAction } from '../lib/apmlActivity'
 import './Gallery.css'
 import { EmptyState } from '../components/ui/StateViews'
 import WheelPagination from '../components/ui/WheelPagination'
+import UploadCenter from '../components/UploadCenter'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
