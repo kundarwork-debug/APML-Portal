@@ -46,7 +46,7 @@ export default function UploadCenter({ open, onClose, title='Upload Files', subt
   return <div className="apml-upload-overlay" role="dialog" aria-modal="true" aria-label={title} onMouseDown={e=>{if(e.target===e.currentTarget&&!running)onClose()}}>
     <section className="apml-upload-center">
       <header className="apml-upload-header"><div><div className="apml-upload-eyebrow">APML CLOUD • UPLOAD CENTER</div><h2>{title}</h2><p>{subtitle}</p></div><button className="apml-upload-close" onClick={onClose} disabled={running} aria-label="Close upload window"><X size={19}/></button></header>
-      <div className="apml-upload-dropzone" onDragOver={e=>{e.preventDefault();setDragging(true)}} onDragLeave={e=>{if(e.target===e.currentTarget)setDragging(false}} onDrop={e=>{e.preventDefault();setDragging(false);addFiles(e.dataTransfer.files)}} data-dragging={dragging}>
+      <div className="apml-upload-dropzone" onDragOver={e=>{e.preventDefault();setDragging(true)}} onDragLeave={e=>{if(e.target===e.currentTarget)setDragging(false)}} onDrop={e=>{e.preventDefault();setDragging(false);addFiles(e.dataTransfer.files)}} data-dragging={dragging}>
         <input ref={input} type="file" multiple accept={accept} onChange={e=>{addFiles(e.target.files);e.target.value=''}}/>
         <div className="apml-upload-cloud"><CloudUpload size={34}/></div><strong>Drop files here or browse</strong><span>Select multiple files to upload together</span>{maxSizeLabel&&<small>{maxSizeLabel}</small>}<button type="button" onClick={()=>input.current?.click()}>Browse files</button>
       </div>
