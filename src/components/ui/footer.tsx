@@ -92,6 +92,7 @@ export const Footer = React.forwardRef<HTMLElement, FooterProps>(
               PRASAD <span className="text-[#b91c1c]">KUNDAR</span>
             </Link>
           </p>
+          <p className="mt-1 text-[10px] text-foreground/40">Icons by <a href="https://icons8.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#b91c1c]">Icons8</a></p>
         </div>
       </div>
       <button
