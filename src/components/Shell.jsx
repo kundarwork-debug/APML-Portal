@@ -4,14 +4,13 @@ import { Footer } from './ui/footer'
 const FuzzyCritterFooter = lazy(() => import('./ui/fuzzy-critter-footer'))
 import { getApmlPresenceServices } from '../lib/firebase'
 import VisitorAnalyticsTracker from './VisitorAnalyticsTracker'
-import { ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Calculator, Truck, Activity, MapPinned, BriefcaseBusiness, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight } from 'lucide-react'
+import { ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Activity, MapPinned, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight } from 'lucide-react'
 
 const links = [
  {to:'/',label:'Home',icon:Home},{to:'/editor',label:'Quotation Editor',icon:FileText},
  {to:'/directory',label:'Branch Directory',icon:MapPinned},{to:'/field-officer',label:'Field Officers',icon:Users},
  {to:'/drive',label:'APML Drive',icon:Cloud},{to:'/gallery',label:'Gallery',icon:Images},
- {to:'/local-rate',label:'Local Rate',icon:Calculator},{to:'/car-rate',label:'Car Rate',icon:Truck},
- {to:'/apml-lite',label:'APML Lite',icon:BriefcaseBusiness},
+ {to:'/calculator-hub',label:'Calculator Hub',icon:Calculator},
  {to:'/system-health',label:'System Health',icon:Activity},{to:'/admin',label:'Admin',icon:LockKeyhole},
  {to:'/about',label:'About',icon:CircleHelp}
 ]
@@ -356,8 +355,7 @@ export default function Shell(){
       { title: 'Resources', links: [
        { label: 'Branch Directory', href: '/directory' },
        { label: 'Field Officers', href: '/field-officer' },
-       { label: 'Local Rate', href: '/local-rate' },
-       { label: 'Car Rate', href: '/car-rate' }
+       { label: 'Calculator Hub', href: '/calculator-hub' }
       ]}
      ]}
      legal={[
