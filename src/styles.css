@@ -1384,3 +1384,7 @@ html[data-theme="dark"] .apml-mascot-name-form .apml-mascot-name-cancel{border-c
 }
 @media(max-width:420px){.legacy-tool-grid{columns:1;column-gap:0}.legacy-tool-card,.legacy-tool-card.wide{margin-bottom:10px}}
 @media(prefers-reduced-motion:reduce){.legacy-tool-card{animation:none;transition:none}}
+
+/* Shared Lucide module icon tile used by homepage and Calculator Hub */
+.apml-module-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;padding:0;border:1px solid #f0d7d4;border-radius:14px;background:#fff5f4;color:#b4232c;box-sizing:border-box}
+html[data-theme="dark"] .apml-module-icon{border-color:rgba(252,165,165,.2);background:rgba(185,28,28,.16);color:#fca5a5}
