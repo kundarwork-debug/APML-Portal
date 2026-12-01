@@ -58,13 +58,28 @@ export default function Analytics() {
       if (!active || sessionsStarted || !database) return
       sessionsStarted = true
       const ref = database.ref('visitor_intelligence/sessions')
-      const handler = snapshot => {
-        if (active) setRecords(previous => ({ ...previous, sessions: snapshot.val() || {} }))
+      const sessionsByUser = {}
+      const publishSessions = () => {
+        if (active) setRecords(previous => ({ ...previous, sessions: { ...sessionsByUser } }))
       }
-      ref.on('value', handler, err => {
+      const handleUser = snapshot => {
+        if (!active || !snapshot.key) return
+        sessionsByUser[snapshot.key] = snapshot.val() || {}
+        publishSessions()
+      }
+      const removeUser = snapshot => {
+        if (!active || !snapshot.key) return
+        delete sessionsByUser[snapshot.key]
+        publishSessions()
+      }
+      const handleError = err => {
         if (active) setError(err.message || 'Visitor session details could not be read.')
-      })
-      refs.push([ref, handler])
+      }
+      // Child events avoid re-downloading the entire visitor-session tree whenever one session changes.
+      ref.on('child_added', handleUser, handleError)
+      ref.on('child_changed', handleUser, handleError)
+      ref.on('child_removed', removeUser, handleError)
+      refs.push([ref, 'child_added', handleUser], [ref, 'child_changed', handleUser], [ref, 'child_removed', removeUser])
     }
 
     const scheduleSessions = () => {
@@ -112,7 +127,7 @@ export default function Analytics() {
               finishInitialRead(key)
             }
           })
-          refs.push([ref, handler])
+          refs.push([ref, 'value', handler])
         })
       } catch (err) {
         if (active) {
@@ -126,7 +141,7 @@ export default function Analytics() {
       active = false
       if (idleHandle !== null) window.cancelIdleCallback?.(idleHandle)
       if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
-      refs.forEach(([ref, handler]) => ref.off('value', handler))
+      refs.forEach(([ref, event, handler]) => ref.off(event, handler))
     }
   }, [refreshKey])
 
