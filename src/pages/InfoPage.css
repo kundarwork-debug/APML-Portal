@@ -111,3 +111,83 @@ html[data-theme="dark"] .roadmap-status.complete{background:#14532d55;color:#86e
 .product-about-tech-item span{font-size:13px;font-weight:800;white-space:nowrap}
 html[data-theme="dark"] .product-about-tech-item img[src*="/vercel/"]{filter:invert(1)}
 @media(max-width:760px){.product-about-tech{grid-template-columns:1fr;gap:12px}.product-about-tech-slider{margin:0 -8px;width:calc(100% + 16px)}}
+
+
+/* Desktop width and balance refinement for the About page */
+.about-page.product-about{
+  width:min(1440px,100%);
+  max-width:1440px;
+  padding-inline:clamp(22px,4.2vw,64px);
+}
+.product-about-hero{
+  grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);
+  gap:clamp(30px,5vw,72px);
+  min-height:clamp(390px,36vw,500px);
+}
+.product-about-art{
+  min-height:clamp(300px,30vw,390px);
+}
+.product-about-art img{
+  width:min(100%,500px);
+  max-height:380px;
+}
+.product-about-story{
+  max-width:1000px;
+  margin:clamp(64px,7vw,96px) auto clamp(58px,6vw,82px);
+}
+.product-about-story>p{
+  max-width:900px;
+}
+.product-about-tech{
+  grid-template-columns:minmax(300px,.9fr) minmax(0,1.1fr);
+  gap:clamp(28px,5vw,70px);
+  padding-block:clamp(30px,4vw,46px);
+}
+.product-about-tech-slider{
+  width:100%;
+}
+.product-about-principle{
+  margin-top:clamp(48px,6vw,76px);
+  padding:clamp(28px,4vw,42px);
+}
+.product-about-footer{
+  margin-top:40px;
+  padding-bottom:8px;
+}
+@media(max-width:900px){
+  .about-page.product-about{
+    padding-inline:clamp(18px,3vw,28px);
+  }
+  .product-about-hero{
+    grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);
+    gap:24px;
+    min-height:0;
+  }
+  .product-about-art{
+    min-height:250px;
+  }
+  .product-about-art img{
+    max-height:290px;
+  }
+}
+@media(max-width:760px){
+  .about-page.product-about{
+    padding-inline:18px;
+  }
+  .product-about-hero{
+    grid-template-columns:1fr;
+    gap:10px;
+  }
+  .product-about-story{
+    margin:52px auto 44px;
+  }
+  .product-about-tech{
+    grid-template-columns:1fr;
+    gap:16px;
+  }
+}
+@media(max-width:520px){
+  .about-page.product-about{
+    padding-inline:13px;
+  }
+}
