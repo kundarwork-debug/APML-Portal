@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Footer } from './ui/footer'
-const FuzzyCritterFooter = lazy(() => import('./ui/fuzzy-critter-footer'))
+const DuneHaulFooter = lazy(() => import('./ui/dune-haul-footer'))
 import { getApmlPresenceServices } from '../lib/firebase'
 import VisitorAnalyticsTracker from './VisitorAnalyticsTracker'
 import { ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Calculator, Truck, Activity, MapPinned, BriefcaseBusiness, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight } from 'lucide-react'
@@ -341,39 +341,37 @@ export default function Shell(){
   {location.pathname!=="/about"&&<FloatingMascot pagePath={location.pathname}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
-    <FuzzyCritterFooter
-    className="about-fuzzy-footer"
-    wordmark="APML"
-    name="APML Portal"
-    tagline="An independent, unofficial workspace bringing practical APML tools and everyday workflows together."
-    columns={[
-     { title: 'Workspace', links: [
-      { label: 'Home', href: '/' },
-      { label: 'Quotation Editor', href: '/editor' },
-      { label: 'APML Drive', href: '/drive' },
-      { label: 'Gallery', href: '/gallery' }
-     ]},
-     { title: 'Resources', links: [
-      { label: 'Branch Directory', href: '/directory' },
-      { label: 'Field Officers', href: '/field-officer' },
-      { label: 'Local Rate', href: '/local-rate' },
-      { label: 'Car Rate', href: '/car-rate' }
-     ]},
-     { title: 'Project', links: [
-      { label: 'About APML Portal', href: '/about' },
-      { label: 'GitHub', href: 'https://github.com/kundarwork-debug/APML-Portal' },
-      { label: 'Privacy Policy', href: '/privacy' },
-      { label: 'Terms & Conditions', href: '/terms' }
+    <DuneHaulFooter
+     className="about-dune-haul-footer"
+     name="APML Portal"
+     brandHref="/"
+     columns={[
+      { title: 'Workspace', links: [
+       { label: 'Home', href: '/' },
+       { label: 'Quotation Editor', href: '/editor' },
+       { label: 'APML Drive', href: '/drive' },
+       { label: 'Gallery', href: '/gallery' }
+      ]},
+      { title: 'Resources', links: [
+       { label: 'Branch Directory', href: '/directory' },
+       { label: 'Field Officers', href: '/field-officer' },
+       { label: 'Local Rate', href: '/local-rate' },
+       { label: 'Car Rate', href: '/car-rate' }
+      ]},
+      { title: 'Project', links: [
+       { label: 'About APML Portal', href: '/about' },
+       { label: 'GitHub', href: 'https://github.com/kundarwork-debug/APML-Portal' },
+       { label: 'Privacy Policy', href: '/privacy' },
+       { label: 'Terms & Conditions', href: '/terms' }
+      ]}
      ]}
-    ]}
-    legal={[
-     { label: 'Privacy', href: '/privacy' },
-     { label: 'Terms', href: '/terms' }
-    ]}
-    copyright={`© ${new Date().getFullYear()} APML Portal`}
-    density={0.5}
-    sound={false}
-    dropLabel="Drop them again"
+     socials={[{ icon: 'github', href: 'https://github.com/kundarwork-debug/APML-Portal' }]}
+     copyright={`© ${new Date().getFullYear()} APML Portal. Unofficial operations workspace.`}
+     palette={{ accent: 'var(--primary)', accentInk: 'var(--primary-foreground, #ffffff)' }}
+     preset="auto"
+     sound={false}
+     greet={false}
+     parallax
     />
    </Suspense>
   ) : (
