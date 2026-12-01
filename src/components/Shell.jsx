@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Footer } from './ui/footer'
-import FuzzyCritterFooter from './ui/fuzzy-critter-footer'
+const FuzzyCritterFooter = lazy(() => import('./ui/fuzzy-critter-footer'))
 import { getApmlPresenceServices } from '../lib/firebase'
 import VisitorAnalyticsTracker from './VisitorAnalyticsTracker'
 import { ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Calculator, Truck, Activity, MapPinned, BriefcaseBusiness, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight } from 'lucide-react'
@@ -340,7 +340,8 @@ export default function Shell(){
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
   {location.pathname!=="/about"&&<FloatingMascot pagePath={location.pathname}/>}
   {location.pathname === "/about" ? (
-   <FuzzyCritterFooter
+   <Suspense fallback={null}>
+    <FuzzyCritterFooter
     className="about-fuzzy-footer"
     wordmark="APML"
     name="APML Portal"
@@ -373,7 +374,8 @@ export default function Shell(){
     density={0.5}
     sound={false}
     dropLabel="Drop them again"
-   />
+    />
+   </Suspense>
   ) : (
    <Footer
     className="portal-site-footer"
