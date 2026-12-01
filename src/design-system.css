@@ -1211,3 +1211,5 @@ html[data-theme="dark"] .apml-swal-popup .swal2-icon.swal2-warning{border-color:
 .home-page .legacy-telemetry-stats em{color:var(--apml-text-tertiary);line-height:1.45}
 html[data-theme="dark"] .home-page .legacy-telemetry-head>span{border-color:#315b45;background:#1d3a2d;color:#9ce0b8}
 @media(max-width:600px){.home-page .legacy-telemetry-stats>div,.home-page .legacy-telemetry-stats>div:last-child{padding:12px 10px}}
+
+.home-page .legacy-card-head .apml-module-icon{width:48px;height:48px;padding:0;border:1px solid var(--apml-border);border-radius:14px;background:var(--apml-surface-soft);color:var(--apml-red-500)}
