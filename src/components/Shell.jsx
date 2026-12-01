@@ -4,7 +4,7 @@ import { Footer } from './ui/footer'
 const FuzzyCritterFooter = lazy(() => import('./ui/fuzzy-critter-footer'))
 import { getApmlPresenceServices } from '../lib/firebase'
 import VisitorAnalyticsTracker from './VisitorAnalyticsTracker'
-import { ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Activity, MapPinned, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight } from 'lucide-react'
+import { Calculator, ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Activity, MapPinned, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight } from 'lucide-react'
 
 const links = [
  {to:'/',label:'Home',icon:Home},{to:'/editor',label:'Quotation Editor',icon:FileText},
