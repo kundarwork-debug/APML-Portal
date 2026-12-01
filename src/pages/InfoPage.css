@@ -1,5 +1,5 @@
 .about-page{width:min(1120px,100%);margin:auto;padding:clamp(22px,4vw,54px) 18px 76px;color:var(--text-main)}
-.about-material-icon{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 450,'GRAD' 0,'opsz' 24;vertical-align:middle;flex:0 0 auto}
+.about-material-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto}
 .about-eyebrow,.about-kicker{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--primary)}
 .roadmap-hero{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;padding:clamp(24px,5vw,58px);border:1px solid var(--border-subtle);border-radius:28px;background:linear-gradient(125deg,var(--surface-card),var(--surface-raised));box-shadow:var(--shadow-card);overflow:hidden}
 .roadmap-hero h1{font-size:clamp(42px,7vw,76px);line-height:1.02;letter-spacing:-.065em;margin:22px 0 18px;color:var(--text-main)}
