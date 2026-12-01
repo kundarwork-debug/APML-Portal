@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import ViewportPortal from './ViewportPortal'
 import {X,Download,ExternalLink,ChevronLeft,ChevronRight,ZoomIn,ZoomOut,FileText,AlertCircle,LoaderCircle} from 'lucide-react'
 
 const extension=(item)=>String(item?.name||item?.fileId||'').split('?')[0].split('#')[0].split('.').pop().toLowerCase()
@@ -32,7 +33,7 @@ export default function DriveFilePreview({item,onClose,onDownload}){
  useEffect(()=>{if(kind!=='pdf'||!url)return;let live=true,doc;setBusy(true);setError('');(async()=>{try{const pdfjs=await loadPdfJs();const task=pdfjs.getDocument({url,withCredentials:false});doc=await task.promise;if(!live){doc.destroy();return}setPages(doc.numPages);setPage(p=>Math.min(p,doc.numPages));setBusy(false)}catch(e){if(live){setError(e?.message?.includes('CORS')?'The file host blocked preview access. Open or download the original file instead.':e.message||'PDF preview is unavailable.');setBusy(false)}}})();return()=>{live=false;if(doc)doc.destroy()}},[kind,url])
  useEffect(()=>{if(kind!=='pdf'||!url||!pages)return;let live=true;let renderTask;(async()=>{try{const pdfjs=await loadPdfJs();const doc=await pdfjs.getDocument({url,withCredentials:false}).promise;if(!live){doc.destroy();return}const pdfPage=await doc.getPage(page);const viewport=pdfPage.getViewport({scale:zoom});const canvas=canvasRef.current;if(!canvas)return;const context=canvas.getContext('2d');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);renderTask=pdfPage.render({canvasContext:context,viewport});await renderTask.promise;if(live)setBusy(false);doc.destroy()}catch(e){if(live){setBusy(false);setError(e.message||'Could not render this PDF page.')}}})();return()=>{live=false;try{renderTask?.cancel()}catch{}}},[kind,url,page,zoom,pages])
  const download=()=>onDownload?.(item)
- return <div className="drive-preview-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
+ return <ViewportPortal onEscape={onClose}><div className="drive-preview-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
   <section className="drive-preview-modal" role="dialog" aria-modal="true" aria-label={'Preview '+name}>
    <header className="drive-preview-header"><div className="drive-preview-heading"><span className="drive-preview-filemark"><FileText size={18}/></span><div><strong title={name}>{name}</strong><small>{kind==='office'?'Office document':kind==='other'?'Preview not supported':kind.toUpperCase()+' preview'}</small></div></div><div className="drive-preview-header-actions"><button type="button" onClick={download} title="Download file"><Download size={17}/><span>Download</span></button><a href={url} target="_blank" rel="noreferrer" title="Open original file"><ExternalLink size={17}/></a><button type="button" onClick={onClose} aria-label="Close preview" title="Close"><X size={19}/></button></div></header>
    {kind==='pdf'&&<div className="drive-preview-toolbar"><button disabled={page<=1} onClick={()=>{setPage(p=>p-1);setBusy(true)}} title="Previous page"><ChevronLeft size={17}/></button><span>Page <b>{page}</b> of {pages}</span><button disabled={page>=pages} onClick={()=>{setPage(p=>p+1);setBusy(true)}} title="Next page"><ChevronRight size={17}/></button><i/><button onClick={()=>setZoom(z=>Math.max(.5,+(z-.15).toFixed(2)))} title="Zoom out"><ZoomOut size={16}/></button><span>{Math.round(zoom*100)}%</span><button onClick={()=>setZoom(z=>Math.min(2.5,+(z+.15).toFixed(2)))} title="Zoom in"><ZoomIn size={16}/></button></div>}
@@ -48,5 +49,5 @@ export default function DriveFilePreview({item,onClose,onDownload}){
     {!error&&kind==='other'&&<div className="drive-preview-fallback"><AlertCircle size={28}/><strong>Preview isn't available for this file type yet</strong><span>You can still open the original file or download it safely.</span><div><button onClick={download}><Download size={15}/> Download file</button><a href={url} target="_blank" rel="noreferrer">Open original</a></div></div>}
    </div>
   </section>
- </div>
+ </div></ViewportPortal>
 }
