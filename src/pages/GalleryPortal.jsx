@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ViewportPortal from '../components/ViewportPortal'
 import { getSwal, driveAlert, driveConfirm, driveInput, driveToast } from '../lib/sweetalert'
 import { incrementApmlMediaDownload } from '../lib/firebase'
 import { logApmlAction } from '../lib/apmlActivity'
@@ -515,13 +516,13 @@ export default function GalleryPortal() {
       {renderPagination()}
     </section>}
 
-    {lightbox && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={lightbox.name || 'Media preview'} onMouseDown={event => { if (event.target === event.currentTarget) setLightbox(null) }}>
+    {lightbox && <ViewportPortal onEscape={() => setLightbox(null)}><div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={lightbox.name || 'Media preview'} onMouseDown={event => { if (event.target === event.currentTarget) setLightbox(null) }}>
       <button className="gallery-lightbox-close" onClick={() => setLightbox(null)} aria-label="Close preview"><MaterialIcon name="close" style={{ fontSize: 23 }}/></button>
       <div className="gallery-lightbox-content">
         {lightbox.isVideo ? <video src={lightbox.url} controls autoPlay playsInline/> : <img src={lightbox.url} alt={lightbox.name || 'Gallery media'}/>}
         <div><strong>{lightbox.name || 'Untitled media'}</strong><button className="apml-download-btn" onClick={() => downloadMedia(lightbox)}><div className="button-content"><div className="text-container"><div className="text">Download original</div></div><div className="svg-container"><svg className="download-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z"></path></svg></div></div></button></div>
       </div>
-    </div>}
+    </div></ViewportPortal>}
       <UploadCenter open={uploadOpen} onClose={()=>setUploadOpen(false)} title="Upload to APML Gallery" subtitle="Add photos and videos to the selected collection" accept="image/*,video/*" maxSizeLabel="Images up to 10 MB · Videos up to 100 MB" validateFile={file=>!file.type.startsWith('image/')&&!file.type.startsWith('video/')?'Only photos and videos are supported':file.size>(file.type.startsWith('video/')?100:10)*1024*1024?'File size limit: images 10 MB, videos 100 MB':null} onUploadFile={uploadFile}/>
 </main>
 }
