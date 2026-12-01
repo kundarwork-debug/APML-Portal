@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Grid2X2, UserRound, ExternalLink, Sparkles, Coffee, Pizza, QrCode, X } from 'lucide-react'
 import ViewportPortal from '../components/ViewportPortal'
 import './InfoPage.css'
 import { InfiniteSlider } from '../components/core/infinite-slider'
 
-function MaterialIcon({name,size=20}){return <span className="material-symbols-rounded about-material-icon" aria-hidden="true" style={{fontSize:size}}>{name}</span>}
+const aboutIcons={grid_view:Grid2X2,person:UserRound,open_in_new:ExternalLink,auto_awesome:Sparkles,coffee:Coffee,local_pizza:Pizza,qr_code_2:QrCode,close:X}
+function MaterialIcon({name,size=20}){const Icon=aboutIcons[name]||Grid2X2;return <span className="about-material-icon" aria-hidden="true"><Icon size={size} strokeWidth={1.9}/></span>}
 
 const technologies = [{"name":"React","slug":"react","color":"61DAFB"},{"name":"Vite","slug":"vite","color":"646CFF"},{"name":"Firebase","slug":"firebase","color":"FFCA28"},{"name":"Cloudflare","slug":"cloudflare","color":"F38020"},{"name":"Vercel","slug":"vercel","color":"FFFFFF"}]
 
