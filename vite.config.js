@@ -7,4 +7,4 @@ import { fileURLToPath, URL } from 'node:url'
 // must not change the asset base for Vercel or Cloudflare builds.
 const base = process.env.GITHUB_PAGES === 'true' ? '/APML-Portal/' : '/'
 
-export default defineConfig({ plugins: [react()], base, resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } } })
+export default defineConfig({ plugins: [react()], base, resolve: { alias: { 'lucide-react': fileURLToPath(new URL('./src/lib/material-symbols.jsx', import.meta.url)), '@': fileURLToPath(new URL('./src', import.meta.url)) } } })
