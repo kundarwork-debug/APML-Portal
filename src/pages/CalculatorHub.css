@@ -15,8 +15,8 @@ a.calculator-hub-card:hover{transform:translateY(-3px);border-color:rgba(180,35,
 .calculator-hub-card:focus-visible{outline:3px solid rgba(180,35,44,.3);outline-offset:3px}
 .calculator-hub-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .calculator-hub-logo-tile{display:grid;place-items:center;width:62px;height:62px;flex:0 0 62px;border:1px solid rgba(180,35,44,.10);border-radius:18px;background:linear-gradient(145deg,#fff,#f7f4f1);box-shadow:0 7px 18px rgba(35,25,20,.07)}
-.calculator-hub-card-logo{display:block;width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(40,25,20,.12));transition:transform .25s ease,filter .25s ease}
-a.calculator-hub-card:hover .calculator-hub-card-logo{transform:scale(1.06) translateY(-1px);filter:drop-shadow(0 7px 7px rgba(40,25,20,.16))}
+.calculator-hub-logo-tile>.material-symbols-rounded{font-size:32px;color:#b4232c;transition:transform .25s ease}.calculator-hub-card-logo{display:block;width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(40,25,20,.12));transition:transform .25s ease,filter .25s ease}
+a.calculator-hub-card:hover .calculator-hub-card-logo{transform:scale(1.06) translateY(-1px);filter:drop-shadow(0 7px 7px rgba(40,25,20,.16))}a.calculator-hub-card:hover .calculator-hub-logo-tile>.material-symbols-rounded{transform:scale(1.1) translateY(-1px)}
 .calculator-hub-card-arrow{color:var(--text-muted);transition:transform .18s ease}
 a.calculator-hub-card:hover .calculator-hub-card-arrow{transform:translate(2px,-2px);color:#b4232c}
 .calculator-hub-card-copy{margin:18px 0 18px}
