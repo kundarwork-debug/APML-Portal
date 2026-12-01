@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ViewportPortal from '../components/ViewportPortal'
 import './InfoPage.css'
 import { InfiniteSlider } from '../components/core/infinite-slider'
 
@@ -57,7 +58,7 @@ export default function InfoPage(){
     <span><MaterialIcon name="qr_code_2" size={14}/> Scan to pay</span>
    </button>
   </section>
-  {qrOpen && <div className="product-about-qr-modal" role="dialog" aria-modal="true" aria-label="UPI payment QR code" onClick={()=>setQrOpen(false)}>
+  {qrOpen && <ViewportPortal onEscape={() => setQrOpen(false)}><div className="product-about-qr-modal" role="dialog" aria-modal="true" aria-label="UPI payment QR code" onClick={()=>setQrOpen(false)}>
    <div className="product-about-qr-modal-card" onClick={event=>event.stopPropagation()}>
     <button type="button" className="product-about-qr-close" onClick={()=>setQrOpen(false)} aria-label="Close QR code"><MaterialIcon name="close" size={20}/></button>
     <div className="about-kicker">SUPPORT THE PROJECT</div>
@@ -66,6 +67,6 @@ export default function InfoPage(){
     <strong>kundarprasad@slc</strong>
     <p>Open any UPI app and scan this code</p>
    </div>
-  </div>}
+  </div></ViewportPortal>}
  </main>
 }
