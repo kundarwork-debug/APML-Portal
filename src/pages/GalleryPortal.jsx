@@ -81,7 +81,7 @@ const DEFAULT_FOLDERS = [
 const PROTECTED_FOLDERS = DEFAULT_FOLDERS.map(folder => folder.id)
 
 const galleryIcons={local_shipping:Truck,restaurant:Utensils,inventory_2:Package,two_wheeler:Bike,directions_car:CarFront,archive:Archive,tv:Tv,computer:Monitor,chair:Armchair,build:Wrench,folder:Folder,photo_library:Images,image:ImageIcon,videocam:Video,verified_user:ShieldCheck,upload:Upload,link:LinkIcon,create_new_folder:FolderPlus,grid_view:Grid2X2,edit:Pencil,close:X,delete:Trash2,drag_indicator:GripVertical,collections:Images,open_in_new:ExternalLink,restore:RotateCcw}
-function MaterialIcon({ name, className = '', style = {}, title }) { const Icon=galleryIcons[name]||Folder; const size=Number.parseFloat(style.fontSize)||18; return <span className={`lucide-icon ${className}`} style={style} aria-hidden="true" title={title}><Icon size={size} strokeWidth={1.9}/></span> }
+function LucideIcon({ name, className = '', style = {}, title }) { const Icon=galleryIcons[name]||Folder; const size=Number.parseFloat(style.fontSize)||18; return <span className={`lucide-icon ${className}`} style={style} aria-hidden="true" title={title}><Icon size={size} strokeWidth={1.9}/></span> }
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -438,60 +438,60 @@ export default function GalleryPortal() {
   return <main className="gallery-page">
     <header className="gallery-head">
       <div className="gallery-heading-copy">
-        <div className="gallery-eyebrow"><MaterialIcon name="photo_library" style={{ fontSize: 14 }}/> MEDIA LIBRARY</div>
+        <div className="gallery-eyebrow"><LucideIcon name="photo_library" style={{ fontSize: 14 }}/> MEDIA LIBRARY</div>
         <h1 className="gallery-title">Standards &amp; <span>Gallery</span></h1>
         <p className="gallery-subtitle">Cloud-synced visual packaging assets and operational video documentation.</p>
         <div className="gallery-stats">
-          <span><MaterialIcon name="photo_library" style={{ fontSize: 14 }}/><strong>{activeItems.length}</strong> Media</span>
-          <span><MaterialIcon name="image" style={{ fontSize: 14 }}/><strong>{photos}</strong> Photos</span>
-          <span><MaterialIcon name="videocam" style={{ fontSize: 14 }}/><strong>{videos}</strong> Videos</span>
+          <span><LucideIcon name="photo_library" style={{ fontSize: 14 }}/><strong>{activeItems.length}</strong> Media</span>
+          <span><LucideIcon name="image" style={{ fontSize: 14 }}/><strong>{photos}</strong> Photos</span>
+          <span><LucideIcon name="videocam" style={{ fontSize: 14 }}/><strong>{videos}</strong> Videos</span>
         </div>
       </div>
       <button className={admin?'gallery-admin gallery-admin-active':'gallery-admin gallery-google-admin'} onClick={toggleAdmin} disabled={busy} title={admin?'Exit admin':'Sign in with Google'} aria-label={admin?'Exit admin':'Sign in with Google'}>
-        {busy?<span className="admin-button-spinner"/>:admin?<><MaterialIcon name="verified_user" style={{ fontSize: 16 }}/> Exit admin</>:<svg className="apml-google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/></svg>}
+        {busy?<span className="admin-button-spinner"/>:admin?<><LucideIcon name="verified_user" style={{ fontSize: 16 }}/> Exit admin</>:<svg className="apml-google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/></svg>}
       </button>
     </header>
 
     <section className="gallery-action-bar">
       <div className="gallery-action-heading">
-        <span className="gallery-upload-icon"><MaterialIcon name="upload" style={{ fontSize: 20 }}/></span>
+        <span className="gallery-upload-icon"><LucideIcon name="upload" style={{ fontSize: 20 }}/></span>
         <div><strong>Upload Media Assets</strong><small>{uploadStatus}</small></div>
       </div>
       <div className="gallery-action-buttons">
-        <label className="gallery-folder-select"><MaterialIcon name="folder" style={{ fontSize: 15 }}/><select aria-label="Select destination folder" value={uploadFolder} onChange={event => setUploadFolder(event.target.value)}>
+        <label className="gallery-folder-select"><LucideIcon name="folder" style={{ fontSize: 15 }}/><select aria-label="Select destination folder" value={uploadFolder} onChange={event => setUploadFolder(event.target.value)}>
           <option value="">Select destination folder…</option>
           {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.label}</option>)}
         </select></label>
-        <button className="gallery-action gallery-action-primary" onClick={() => { if (requireDestination()) setUploadOpen(true) }} disabled={busy}><MaterialIcon name="upload" style={{ fontSize: 15 }}/> Upload Media</button>
-        <button className="gallery-action" onClick={addCatboxLink} disabled={busy}><MaterialIcon name="link" style={{ fontSize: 15 }}/> Catbox Link</button>
-        <button className="gallery-action" onClick={addFolder} disabled={busy}><MaterialIcon name="create_new_folder" style={{ fontSize: 15 }}/> Add Folder</button>
+        <button className="gallery-action gallery-action-primary" onClick={() => { if (requireDestination()) setUploadOpen(true) }} disabled={busy}><LucideIcon name="upload" style={{ fontSize: 15 }}/> Upload Media</button>
+        <button className="gallery-action" onClick={addCatboxLink} disabled={busy}><LucideIcon name="link" style={{ fontSize: 15 }}/> Catbox Link</button>
+        <button className="gallery-action" onClick={addFolder} disabled={busy}><LucideIcon name="create_new_folder" style={{ fontSize: 15 }}/> Add Folder</button>
 
       </div>
     </section>
 
     <section className="gallery-toolbar">
       <div className="gallery-folder-tabs">
-        <button className={`${activeFolder === '' ? 'selected' : ''} ${dragOverFolder === '' ? 'gallery-drop-active' : ''}`} onClick={() => selectFolder('')} onDragOver={event => handleFolderDragOver(event, '')} onDragLeave={() => setDragOverFolder('')} onDrop={event => handleDrop(event, '')}><MaterialIcon name="grid_view" style={{ fontSize: 15 }}/> All Media</button>
+        <button className={`${activeFolder === '' ? 'selected' : ''} ${dragOverFolder === '' ? 'gallery-drop-active' : ''}`} onClick={() => selectFolder('')} onDragOver={event => handleFolderDragOver(event, '')} onDragLeave={() => setDragOverFolder('')} onDrop={event => handleDrop(event, '')}><LucideIcon name="grid_view" style={{ fontSize: 15 }}/> All Media</button>
         {folders.map(folder => <span className={`gallery-folder-tab ${dragOverFolder === folder.id ? 'gallery-drop-active' : ''}`} key={folder.id} onDragOver={event => handleFolderDragOver(event, folder.id)} onDragLeave={() => setDragOverFolder('')} onDrop={event => handleDrop(event, folder.id)}>
-          <button className={activeFolder === folder.id ? 'selected' : ''} onClick={() => selectFolder(folder.id)}><MaterialIcon name={folder.icon || 'folder'} style={{ fontSize: 16 }}/>{folder.label}</button>
-          {!PROTECTED_FOLDERS.includes(folder.id) && <><button className="gallery-mini-action" title="Rename folder" onClick={() => editFolder(folder)}><MaterialIcon name="edit" style={{ fontSize: 12 }}/></button><button className="gallery-mini-action" title="Delete folder" onClick={() => deleteFolder(folder)}><MaterialIcon name="close" style={{ fontSize: 13 }}/></button></>}
+          <button className={activeFolder === folder.id ? 'selected' : ''} onClick={() => selectFolder(folder.id)}><LucideIcon name={folder.icon || 'folder'} style={{ fontSize: 16 }}/>{folder.label}</button>
+          {!PROTECTED_FOLDERS.includes(folder.id) && <><button className="gallery-mini-action" title="Rename folder" onClick={() => editFolder(folder)}><LucideIcon name="edit" style={{ fontSize: 12 }}/></button><button className="gallery-mini-action" title="Delete folder" onClick={() => deleteFolder(folder)}><LucideIcon name="close" style={{ fontSize: 13 }}/></button></>}
         </span>)}
-        {admin && <button className={activeFolder === 'deleted' ? 'selected' : ''} onClick={() => selectFolder('deleted')}><MaterialIcon name="delete" style={{ fontSize: 14 }}/> Trash Archive</button>}
+        {admin && <button className={activeFolder === 'deleted' ? 'selected' : ''} onClick={() => selectFolder('deleted')}><LucideIcon name="delete" style={{ fontSize: 14 }}/> Trash Archive</button>}
       </div>
     </section>
-    <div className="gallery-drag-hint"><MaterialIcon name="drag_indicator" style={{fontSize:17}}/> Move media between folders by dragging a photo or video onto a folder above.</div>
+    <div className="gallery-drag-hint"><LucideIcon name="drag_indicator" style={{fontSize:17}}/> Move media between folders by dragging a photo or video onto a folder above.</div>
 
     <div className="gallery-live-status"><span className="gallery-live-dot"/>{status}<span>{visible.length} items</span></div>
 
-    {loading ? <section className="gallery-media-section apml-loading-section" aria-label="Loading gallery media" aria-busy="true"><div className="gallery-section-heading"><h2><MaterialIcon name="collections" style={{ fontSize: 17 }}/> Preparing your gallery</h2><span>Syncing media…</span></div><div className="gallery-grid apml-gallery-skeleton-grid">{Array.from({ length: 8 }, (_, index) => <div className="gallery-card apml-gallery-skeleton-card" key={index}><span className="apml-skeleton-preview"/><span className="apml-skeleton-line long"/><span className="apml-skeleton-line short"/></div>)}</div></section> : <section className="gallery-media-section">
-      <div className="gallery-section-heading"><h2><MaterialIcon name="collections" style={{ fontSize: 17 }}/>{activeFolder === 'deleted' ? 'Archived Media' : activeFolder ? folders.find(folder => folder.id === activeFolder)?.label || 'Media' : 'All Media'}</h2><span>{visible.length} {visible.length === 1 ? 'item' : 'items'}</span></div>
+    {loading ? <section className="gallery-media-section apml-loading-section" aria-label="Loading gallery media" aria-busy="true"><div className="gallery-section-heading"><h2><LucideIcon name="collections" style={{ fontSize: 17 }}/> Preparing your gallery</h2><span>Syncing media…</span></div><div className="gallery-grid apml-gallery-skeleton-grid">{Array.from({ length: 8 }, (_, index) => <div className="gallery-card apml-gallery-skeleton-card" key={index}><span className="apml-skeleton-preview"/><span className="apml-skeleton-line long"/><span className="apml-skeleton-line short"/></div>)}</div></section> : <section className="gallery-media-section">
+      <div className="gallery-section-heading"><h2><LucideIcon name="collections" style={{ fontSize: 17 }}/>{activeFolder === 'deleted' ? 'Archived Media' : activeFolder ? folders.find(folder => folder.id === activeFolder)?.label || 'Media' : 'All Media'}</h2><span>{visible.length} {visible.length === 1 ? 'item' : 'items'}</span></div>
       <div className="gallery-grid">
         {pageItems.map(item => {
           const source = fileSource(item.url)
           return <article className="gallery-card" key={item.key} draggable={true} onDragStart={event => { event.dataTransfer.setData('text/plain', item.key); event.dataTransfer.effectAllowed = 'move'; }}>
             <button className="gallery-media-preview" type="button" onClick={() => openMedia(item)} aria-label={`Preview ${item.name || 'media'}`}>
               {item.isVideo ? <video src={item.url} muted playsInline preload="metadata"/> : <img src={optimizedUrl(item.url)} loading="lazy" decoding="async" alt={item.name || 'Gallery media'}/>}
-              {item.isVideo && <span className="gallery-video-mark"><MaterialIcon name="videocam" style={{ fontSize: 13 }}/> VIDEO</span>}
+              {item.isVideo && <span className="gallery-video-mark"><LucideIcon name="videocam" style={{ fontSize: 13 }}/> VIDEO</span>}
               {!item.isVideo && <span className="gallery-image-mark">PHOTO</span>}
             </button>
             <div className="gallery-card-body">
@@ -500,14 +500,14 @@ export default function GalleryPortal() {
               <div className="gallery-card-stats"><span>{Number(item.viewsCount) || 0} views</span><span>{Number(item.downloadsCount) || 0} downloads</span></div>
               <div className="gallery-card-footer">
                 <button className="gallery-download apml-download-btn" onClick={() => downloadMedia(item)}><div className="button-content"><div className="text-container"><div className="text">Download</div></div><div className="svg-container"><svg className="download-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z"></path></svg></div></div></button>
-                <a className="gallery-open-link" href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.name || 'media'} in new tab`}><MaterialIcon name="open_in_new" style={{ fontSize: 15 }}/></a>
+                <a className="gallery-open-link" href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.name || 'media'} in new tab`}><LucideIcon name="open_in_new" style={{ fontSize: 15 }}/></a>
                 {activeFolder === 'deleted' && <div className="gallery-admin-actions">
-                  <button title="Restore media" onClick={() => move(item, 'others')}><MaterialIcon name="restore" style={{ fontSize: 14 }}/></button>
-                  <button title="Delete permanently" onClick={() => permanentDelete(item)}><MaterialIcon name="delete" style={{ fontSize: 14 }}/></button>
+                  <button title="Restore media" onClick={() => move(item, 'others')}><LucideIcon name="restore" style={{ fontSize: 14 }}/></button>
+                  <button title="Delete permanently" onClick={() => permanentDelete(item)}><LucideIcon name="delete" style={{ fontSize: 14 }}/></button>
                 </div>}
                 {activeFolder !== 'deleted' && <div className="gallery-admin-actions">
                   
-                  <button title="Move to trash" onClick={() => trashMedia(item)}><MaterialIcon name="delete" style={{ fontSize: 14 }}/></button>
+                  <button title="Move to trash" onClick={() => trashMedia(item)}><LucideIcon name="delete" style={{ fontSize: 14 }}/></button>
                 </div>}
               </div>
             </div>
@@ -519,7 +519,7 @@ export default function GalleryPortal() {
     </section>}
 
     {lightbox && <ViewportPortal onEscape={() => setLightbox(null)}><div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={lightbox.name || 'Media preview'} onMouseDown={event => { if (event.target === event.currentTarget) setLightbox(null) }}>
-      <button className="gallery-lightbox-close" onClick={() => setLightbox(null)} aria-label="Close preview"><MaterialIcon name="close" style={{ fontSize: 23 }}/></button>
+      <button className="gallery-lightbox-close" onClick={() => setLightbox(null)} aria-label="Close preview"><LucideIcon name="close" style={{ fontSize: 23 }}/></button>
       <div className="gallery-lightbox-content">
         {lightbox.isVideo ? <video src={lightbox.url} controls autoPlay playsInline/> : <img src={lightbox.url} alt={lightbox.name || 'Gallery media'}/>}
         <div><strong>{lightbox.name || 'Untitled media'}</strong><button className="apml-download-btn" onClick={() => downloadMedia(lightbox)}><div className="button-content"><div className="text-container"><div className="text">Download original</div></div><div className="svg-container"><svg className="download-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z"></path></svg></div></div></button></div>
