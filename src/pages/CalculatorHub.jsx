@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Clock3, Package } from 'lucide-react'
+import { ArrowUpRight, Clock3, Package, Calculator, Truck, MapPin, Folder } from 'lucide-react'
 import './CalculatorHub.css'
 
 const calculators = [
-  { title:'APML Lite Calculator', description:'Estimate volume-based freight for eligible consignments from Mumbai and Pune hubs.', detail:'1–450 CFT · Minimum ₹5,000', path:'/apml-lite', icon:'calculate', action:'Open calculator' },
-  { title:'Car Rate Calculator', description:'Calculate vehicle transportation estimates using vehicle category and travel distance.', detail:'Vehicle category · Distance-based rates', path:'/car-rate', icon:'local_shipping', action:'Open calculator' },
-  { title:'APML Local Rate', description:'Prepare intra-city shifting estimates with volume, service add-ons and SOP rates.', detail:'Local shifting · Service add-ons', path:'/local-rate', icon:'location_on', action:'Open calculator' }
+  { title:'APML Lite Calculator', description:'Estimate volume-based freight for eligible consignments from Mumbai and Pune hubs.', detail:'1–450 CFT · Minimum ₹5,000', path:'/apml-lite', icon:Calculator, action:'Open calculator' },
+  { title:'Car Rate Calculator', description:'Calculate vehicle transportation estimates using vehicle category and travel distance.', detail:'Vehicle category · Distance-based rates', path:'/car-rate', icon:Truck, action:'Open calculator' },
+  { title:'APML Local Rate', description:'Prepare intra-city shifting estimates with volume, service add-ons and SOP rates.', detail:'Local shifting · Service add-ons', path:'/local-rate', icon:MapPin, action:'Open calculator' }
 ]
 
-function ModuleIcon({icon,alt}){
-  return <span className="calculator-hub-logo-tile" aria-label={alt}><span className="material-symbols-rounded" aria-hidden="true">{icon}</span></span>
+function ModuleIcon({icon:Icon,alt}){
+  return <span className="apml-module-icon" aria-label={alt}><Icon size={25} strokeWidth={1.9} aria-hidden="true"/></span>
 }
 
 export default function CalculatorHub(){
@@ -27,7 +27,7 @@ export default function CalculatorHub(){
           <div className="calculator-hub-card-foot"><span>{detail}</span><b>{action} <ArrowUpRight size={15}/></b></div>
         </Link>)}
         <article className="calculator-hub-card calculator-hub-coming" aria-label="Storage Calculator coming soon">
-          <div className="calculator-hub-card-top"><ModuleIcon icon="folder" alt="Storage Calculator"/><span className="calculator-hub-coming-badge"><Clock3 size={12}/> Coming Soon</span></div>
+          <div className="calculator-hub-card-top"><ModuleIcon icon={Folder} alt="Storage Calculator"/><span className="calculator-hub-coming-badge"><Clock3 size={12}/> Coming Soon</span></div>
           <div className="calculator-hub-card-copy"><h3>Storage Calculator</h3><p>Storage and warehousing estimate calculator. This module will be added once its workflow is ready.</p></div>
           <div className="calculator-hub-card-foot"><span>Planned module</span><b><Package size={14}/> In development</b></div>
         </article>
