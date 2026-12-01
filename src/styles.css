@@ -1368,3 +1368,19 @@ html[data-theme="dark"] .apml-mascot-name-form .apml-mascot-name-cancel{border-c
 @keyframes apmlSupportFocusIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){@keyframes apmlSupportFocusIn{from{opacity:1}to{opacity:1}}}
 
+
+
+/* Responsive masonry packing for the home workspace modules.
+   CSS columns keep every card intact and naturally fill the available width. */
+.legacy-tool-grid{display:block;columns:290px;column-gap:17px}
+.legacy-tool-card,.legacy-tool-card.wide{display:inline-flex;width:100%;grid-column:auto;break-inside:avoid;vertical-align:top;margin:0 0 17px;min-height:0}
+.legacy-tool-card{padding:21px 20px}
+.legacy-tool-card p{max-width:none}
+.apml-skeleton-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:17px}
+@media(max-width:760px){
+ .legacy-tool-grid{display:block;columns:260px;column-gap:10px}
+ .legacy-tool-card,.legacy-tool-card.wide{display:inline-flex;width:100%;grid-column:auto;margin:0 0 10px;padding:16px;min-height:0}
+ .apml-skeleton-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+}
+@media(max-width:420px){.legacy-tool-grid{columns:1;column-gap:0}.legacy-tool-card,.legacy-tool-card.wide{margin-bottom:10px}}
+@media(prefers-reduced-motion:reduce){.legacy-tool-card{animation:none;transition:none}}
