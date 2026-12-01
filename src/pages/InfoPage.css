@@ -375,3 +375,8 @@ html[data-theme="dark"] .product-about-tech-item img[src*="/vercel/"]{filter:inv
   .product-about-qr-image{width:76px;height:76px}
   .product-about-qr-modal-card{padding:28px 18px 22px}
 }
+
+.product-about-qr-image .product-about-qr-logo{
+  width:22%;
+  height:22%;
+}
