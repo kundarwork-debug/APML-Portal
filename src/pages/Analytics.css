@@ -57,6 +57,7 @@
 .analytics-dashboard .analytics-error{margin:0 0 13px}
 .analytics-loading{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--analytics-muted);font-size:10px}
 .analytics-loading span{width:7px;height:7px;border-radius:50%;background:var(--analytics-accent);animation:analytics-pulse 1.4s infinite}
+@keyframes analytics-pulse{0%,100%{opacity:.35;transform:scale(.82)}50%{opacity:1;transform:scale(1.15)}}
 .analytics-bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
 .analytics-bento-grid>.analytics-kpis,.analytics-bento-grid>.analytics-insight-grid,.analytics-bento-grid>.analytics-lower-grid{display:contents}
 .analytics-dashboard .analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-column:1/-1;gap:12px;margin:0}
