@@ -12,9 +12,12 @@ export default function CalculatorHub(){
   return <main className="calculator-hub-page">
     <Link to="/" className="calculator-hub-back"><ArrowLeft size={15}/> Back to workspace</Link>
     <header className="calculator-hub-hero">
+      <div className="calculator-hub-hero-copy">
       <span className="calculator-hub-eyebrow"><Calculator size={14}/> APML TOOLS</span>
       <h1>Calculator <span>Hub</span></h1>
       <p>All your APML rate and estimation calculators, organised in one place.</p>
+      </div>
+      <div className="calculator-hub-logo-wrap" aria-hidden="true"><img src={import.meta.env.BASE_URL+'logo.svg'} alt="" className="calculator-hub-logo"/></div>
     </header>
     <section className="calculator-hub-section" aria-labelledby="calculatorHubTitle">
       <div className="calculator-hub-section-heading"><div><span>AVAILABLE TOOLS</span><h2 id="calculatorHubTitle">Choose a calculator</h2></div><small>3 available · 1 coming soon</small></div>
