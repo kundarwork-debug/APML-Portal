@@ -114,8 +114,8 @@ html[data-theme="dark"] .home-page .legacy-card-head img,html[data-theme="dark"]
   animation:apmlPageEnter var(--apml-motion-slow) var(--apml-ease) both;
 }
 @keyframes apmlPageEnter{
-  from{opacity:0;transform:translateY(7px)}
-  to{opacity:1;transform:translateY(0)}
+  from{opacity:0}
+  to{opacity:1}
 }
 @media(prefers-reduced-motion:reduce){
   .apml-page-transition{animation:none!important}

@@ -131,7 +131,7 @@ html[data-theme="dark"] .drive-trash-note{color:#a8b5c7}
 .drive-file-preview{position:relative;padding:0;border:0;cursor:pointer;font:inherit}
 .drive-file-preview .drive-file-type-icon em{font-style:normal;font-size:10px;font-weight:750;opacity:.78}
 .drive-file-preview:hover .drive-file-type-icon em{opacity:1}
-.drive-preview-backdrop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(13,18,27,.72);backdrop-filter:blur(8px)}
+.drive-preview-backdrop{position:fixed;inset:0;z-index:20000;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(13,18,27,.72);backdrop-filter:blur(8px)}
 .drive-preview-modal{display:flex;flex-direction:column;width:min(1120px,100%);height:min(850px,calc(100dvh - 48px));min-height:0;overflow:hidden;border:1px solid #e5e1d9;border-radius:18px;background:#f6f7f9;box-shadow:0 24px 80px #0005;color:#202124}
 .drive-preview-header{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:68px;padding:12px 18px;border-bottom:1px solid #e5e1d9;background:#fff}
 .drive-preview-heading{display:flex;align-items:center;gap:11px;min-width:0}
