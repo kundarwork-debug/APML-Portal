@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Truck, Utensils, Package, Bike, CarFront, Archive, Tv, Monitor, Armchair, Wrench, Folder, Images, Image as ImageIcon, Video, ShieldCheck, Upload, Link as LinkIcon, FolderPlus, Grid2X2, Pencil, X, Trash2, GripVertical, ExternalLink, RotateCcw } from 'lucide-react'
 import ViewportPortal from '../components/ViewportPortal'
 import { getSwal, driveAlert, driveConfirm, driveInput, driveToast } from '../lib/sweetalert'
 import { incrementApmlMediaDownload } from '../lib/firebase'
@@ -79,7 +80,8 @@ const DEFAULT_FOLDERS = [
 ]
 const PROTECTED_FOLDERS = DEFAULT_FOLDERS.map(folder => folder.id)
 
-function MaterialIcon({ name, className = '', style = {}, title }) { return <span className={`material-symbols-rounded ${className}`} style={style} aria-hidden="true" title={title}>{name}</span> }
+const galleryIcons={local_shipping:Truck,restaurant:Utensils,inventory_2:Package,two_wheeler:Bike,directions_car:CarFront,archive:Archive,tv:Tv,computer:Monitor,chair:Armchair,build:Wrench,folder:Folder,photo_library:Images,image:ImageIcon,videocam:Video,verified_user:ShieldCheck,upload:Upload,link:LinkIcon,create_new_folder:FolderPlus,grid_view:Grid2X2,edit:Pencil,close:X,delete:Trash2,drag_indicator:GripVertical,collections:Images,open_in_new:ExternalLink,restore:RotateCcw}
+function MaterialIcon({ name, className = '', style = {}, title }) { const Icon=galleryIcons[name]||Folder; const size=Number.parseFloat(style.fontSize)||18; return <span className={`lucide-icon ${className}`} style={style} aria-hidden="true" title={title}><Icon size={size} strokeWidth={1.9}/></span> }
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
