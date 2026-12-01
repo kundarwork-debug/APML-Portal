@@ -19,7 +19,7 @@ export default function LocalRate(){
  const setAddon=(id,patch)=>setAddons(old=>({...old,[id]:{...old[id],...patch}}))
  const format=useMemo(()=>({raw:money(raw),addons:money(addonTotal),base:money(base),total:money(total),advance:money(advance)}),[raw,addonTotal,base,total,advance])
  return <div className="local-page">
-  <header className="local-hero"><img src="https://3dicons.sgp1.cdn.digitaloceanspaces.com/v1/dynamic/color/bag-dynamic-color.png" alt="" /><span className="local-eyebrow">LOCAL SHIFTING · BOOKING SOP</span><h1>APML <em>Local Rate Calculator</em></h1><p>Estimate intra-city relocation charges including packing, moving, loading and unloading.</p></header>
+  <header className="local-hero"><span className="apml-module-icon local-hero-symbol" aria-hidden="true"><Calculator size={25} strokeWidth={1.9}/></span><span className="local-eyebrow">LOCAL SHIFTING · BOOKING SOP</span><h1>APML <em>Local Rate Calculator</em></h1><p>Estimate intra-city relocation charges including packing, moving, loading and unloading.</p></header>
   <div className="local-grid">
    <section className="local-card"><div className="local-card-title"><h2><Package size={19}/> Volume & consignment details</h2><span className="local-tier">{rate===20?'₹20':'₹25'} / CFT</span></div>
     <div className="local-field"><label htmlFor="local-cft">Consignment volume (CFT)</label><div className="local-volume"><input id="local-cft" type="number" min="1" max="1500" value={cft} onChange={e=>setCft(e.target.value)}/><strong>{volume} CFT</strong></div><input aria-label="Adjust consignment volume" type="range" min="50" max="1000" step="10" value={Math.min(1000,volume)} onChange={e=>setCft(e.target.value)}/></div>
