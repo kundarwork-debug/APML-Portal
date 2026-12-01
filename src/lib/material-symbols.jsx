@@ -79,7 +79,8 @@ const glyphs = {
   "Tablet": "tablet",
   "MapPin": "location_on",
   "Copy": "content_copy",
-  "Gavel": "gavel"
+  "Gavel": "gavel",
+  "MessageCircle": "chat_bubble"
 }
 function MaterialSymbol({size=24,className='',style={},color,...props},ref){
  const name=glyphs[props.iconName]||'circle'
@@ -165,3 +166,4 @@ export const Tablet=makeIcon('Tablet')
 export const MapPin=makeIcon('MapPin')
 export const Copy=makeIcon('Copy')
 export const Gavel=makeIcon('Gavel')
+export const MessageCircle=makeIcon('MessageCircle')
