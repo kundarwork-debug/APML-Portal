@@ -1,5 +1,5 @@
 .about-page{width:min(1120px,100%);margin:auto;padding:clamp(22px,4vw,54px) 18px 76px;color:var(--text-main)}
-.about-material-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto}
+.about-lucide-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto}
 .about-eyebrow,.about-kicker{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--primary)}
 .roadmap-hero{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;padding:clamp(24px,5vw,58px);border:1px solid var(--border-subtle);border-radius:28px;background:linear-gradient(125deg,var(--surface-card),var(--surface-raised));box-shadow:var(--shadow-card);overflow:hidden}
 .roadmap-hero h1{font-size:clamp(42px,7vw,76px);line-height:1.02;letter-spacing:-.065em;margin:22px 0 18px;color:var(--text-main)}
@@ -7,7 +7,7 @@
 .about-lead{max-width:600px;color:var(--text-secondary);font-size:16px;line-height:1.85}
 .roadmap-hero-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
 .roadmap-hero-tags span{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid var(--border-subtle);border-radius:11px;background:var(--surface-card);font-size:11px;font-weight:750;color:var(--text-secondary)}
-.roadmap-hero-tags .about-material-icon{color:var(--primary)}
+.roadmap-hero-tags .about-lucide-icon{color:var(--primary)}
 .roadmap-hero-art{position:relative;min-height:300px;display:grid;place-items:center}
 .roadmap-art-glow{position:absolute;width:85%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--primary) 13%,transparent),transparent 68%)}
 .roadmap-hero-art img{position:relative;width:min(100%,420px);max-height:300px;object-fit:contain;filter:drop-shadow(0 12px 22px rgba(180,35,44,.08))}
@@ -40,7 +40,7 @@
 .roadmap-milestone-details{padding:0 22px 20px 79px}
 .roadmap-milestone-details ul,.roadmap-future-card ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .roadmap-milestone-details li,.roadmap-future-card li{display:flex;align-items:flex-start;gap:9px;color:var(--text-secondary);font-size:12px;line-height:1.6}
-.roadmap-milestone-details li .about-material-icon{color:#16a34a;margin-top:1px}
+.roadmap-milestone-details li .about-lucide-icon{color:#16a34a;margin-top:1px}
 .roadmap-note{display:flex;align-items:flex-start;gap:8px;margin:15px 0 0;padding:11px 12px;border-radius:10px;background:var(--surface-raised);color:var(--text-secondary);font-size:11px;line-height:1.6}
 .roadmap-future{margin-top:66px}
 .roadmap-future-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -48,7 +48,7 @@
 .roadmap-future-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
 .roadmap-future-card h3{margin:8px 0 9px;font-size:19px;letter-spacing:-.03em}
 .roadmap-future-card>p{min-height:66px;margin:0 0 18px;color:var(--text-secondary);font-size:12px;line-height:1.75}
-.roadmap-future-card li .about-material-icon{color:var(--primary);margin-top:1px}
+.roadmap-future-card li .about-lucide-icon{color:var(--primary);margin-top:1px}
 .roadmap-principles{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:28px;padding:clamp(22px,4vw,34px);border-radius:22px;background:var(--surface-raised);border:1px solid var(--border-subtle)}
 .roadmap-principle-icon{width:50px;height:50px;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--primary) 11%,var(--surface-card));color:var(--primary)}
 .roadmap-principles h2{margin:7px 0;font-size:23px;letter-spacing:-.035em}
@@ -64,7 +64,7 @@ html[data-theme="dark"] .roadmap-status.complete{background:#14532d55;color:#86e
 .roadmap-source-link{display:inline-flex;align-items:center;gap:7px;margin-top:15px;color:var(--primary);font-size:11px;font-weight:800;text-decoration:none}
 .roadmap-source-link:hover{text-decoration:underline}
 .roadmap-history-footnote{display:flex;align-items:flex-start;gap:8px;margin:20px 0 0 58px;padding:12px 14px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-raised);color:var(--text-secondary);font-size:11px;line-height:1.7}
-.roadmap-history-footnote .about-material-icon{margin-top:1px;color:var(--primary)}
+.roadmap-history-footnote .about-lucide-icon{margin-top:1px;color:var(--primary)}
 @media(max-width:520px){.roadmap-history-footnote{margin-left:39px;font-size:10px}}
 
 
@@ -236,7 +236,7 @@ html[data-theme="dark"] .product-about-tech-item img[src*="/vercel/"]{filter:inv
   text-decoration:none;
   transition:border-color .18s ease,color .18s ease,transform .18s ease;
 }
-.product-about-support-button .about-material-icon{color:var(--primary)}
+.product-about-support-button .about-lucide-icon{color:var(--primary)}
 .product-about-support-button:hover{transform:translateY(-1px);border-color:var(--primary);color:var(--primary)}
 .product-about-qr{
   display:grid;
