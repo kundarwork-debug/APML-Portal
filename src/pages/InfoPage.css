@@ -191,3 +191,72 @@ html[data-theme="dark"] .product-about-tech-item img[src*="/vercel/"]{filter:inv
     padding-inline:13px;
   }
 }
+
+
+/* Compact creator support links — About page only */
+.product-about-support{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:24px;
+  align-items:center;
+  margin-top:clamp(34px,5vw,58px);
+  padding:clamp(20px,3vw,30px);
+  border:1px solid var(--border-subtle);
+  border-radius:18px;
+  background:var(--surface-card);
+  box-shadow:var(--shadow-card);
+}
+.product-about-support h2{
+  margin:8px 0;
+  color:var(--text-main);
+  font-size:clamp(21px,3vw,27px);
+  letter-spacing:-.035em;
+}
+.product-about-support-copy>p{
+  max-width:570px;
+  margin:0;
+  color:var(--text-secondary);
+  font-size:12px;
+  line-height:1.75;
+}
+.product-about-support-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.product-about-support-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:36px;
+  padding:0 12px;
+  border:1px solid var(--border-subtle);
+  border-radius:10px;
+  background:var(--surface-raised);
+  color:var(--text-main);
+  font-size:11px;
+  font-weight:800;
+  text-decoration:none;
+  transition:border-color .18s ease,color .18s ease,transform .18s ease;
+}
+.product-about-support-button .about-material-icon{color:var(--primary)}
+.product-about-support-button:hover{transform:translateY(-1px);border-color:var(--primary);color:var(--primary)}
+.product-about-qr{
+  display:grid;
+  justify-items:center;
+  gap:7px;
+  padding:10px;
+  border:1px solid var(--border-subtle);
+  border-radius:13px;
+  background:var(--surface-raised);
+  color:var(--text-secondary);
+  text-decoration:none;
+}
+.product-about-qr img{display:block;width:92px;height:92px;border-radius:6px;background:#fff}
+.product-about-qr>span{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:800;white-space:nowrap}
+.product-about-qr:hover{border-color:var(--primary);color:var(--primary)}
+.product-about-support-button:focus-visible,.product-about-qr:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+@media(max-width:520px){
+  .product-about-support{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:16px}
+  .product-about-support-button{min-height:34px;padding:0 9px;font-size:10px}
+  .product-about-qr{padding:7px}
+  .product-about-qr img{width:76px;height:76px}
+}
+@media(prefers-reduced-motion:reduce){.product-about-support-button{transition:none}}

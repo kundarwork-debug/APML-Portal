@@ -37,5 +37,21 @@ export default function InfoPage(){
    <span className="product-about-principle-icon"><MaterialIcon name="auto_awesome" size={27}/></span>
    <div><div className="about-kicker">THE PHILOSOPHY</div><h2>Built for practical use. Designed to last.</h2><p>Reliable tools, simple experiences and thoughtful improvements—without change for the sake of change.</p></div>
   </section>
+
+  <section className="product-about-support" aria-label="Support the creator">
+   <div className="product-about-support-copy">
+    <div className="about-kicker">SUPPORT THIS PROJECT</div>
+    <h2>Enjoying the portal?</h2>
+    <p>If APML Portal has been useful to you, you can support its continued development with a small treat.</p>
+    <div className="product-about-support-actions">
+     <a className="product-about-support-button" href="https://kundarwork-debug.github.io/sponsor/support.html" target="_blank" rel="noopener noreferrer"><MaterialIcon name="coffee" size={17}/> Buy me a coffee</a>
+     <a className="product-about-support-button" href="https://kundarwork-debug.github.io/sponsor/support.html" target="_blank" rel="noopener noreferrer"><MaterialIcon name="local_pizza" size={17}/> Buy me a pizza</a>
+    </div>
+   </div>
+   <a className="product-about-qr" href="https://kundarwork-debug.github.io/sponsor/support.html" target="_blank" rel="noopener noreferrer" aria-label="Open sponsor page">
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fkundarwork-debug.github.io%2Fsponsor%2Fsupport.html" alt="QR code linking to the sponsor support page"/>
+    <span><MaterialIcon name="qr_code_2" size={14}/> Scan to support</span>
+   </a>
+  </section>
  </main>
 }
