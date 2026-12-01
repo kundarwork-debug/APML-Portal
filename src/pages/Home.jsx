@@ -5,12 +5,12 @@ import { modules } from '../data/modules'
 import { getApmlPresenceServices } from '../lib/firebase'
 
 const homeTools = [
-  { id:'editor', title:'Quotation Drafting Studio', description:'Create official quotations with freight formulas, GST calculations and A4 PDF preview.', label:'Documentation', tags:['A4 PDF Export','Freight Matrix','GST Calculation'], icon:'edit', wide:true },
-  { id:'drive', title:'APML Cloud Drive', description:'Organise assets into folders and manage documents, media and web files.', label:'Storage Hub', tags:['Direct Links','Folder Tree','Downloads'], icon:'folder', wide:true },
-  { id:'gallery', title:'Packing Standards Gallery', description:'Visual packaging standards and operational video references.', label:'Media Assets', tags:['Fleet Logistics','Cloud Sync'], icon:'photo_library' },
-  { id:'directory', title:'Hub & Branch Directory', description:'Find nationwide warehouse hubs, branch details and contacts.', label:'Directory', tags:['Pan-India Hubs','Map Pins'], icon:'location_on' },
-  { id:'field-officer', title:'Field Officer Directory WCRO', description:'Browse field officers and regional coverage with direct contact details.', label:'Directory', tags:['WCRO Region','WhatsApp'], icon:'person' },
-  { id:'calculator-hub', title:'Calculator Hub', description:'Access APML Lite, Car Rate and Local Rate calculators from one central workspace.', label:'Calculators', tags:['APML Lite','Vehicle Freight','Local Shifting'], icon:'calculate' }
+  { id:'editor', title:'Quotation Drafting Studio', description:'Create official quotations with freight formulas, GST calculations and A4 PDF preview.', label:'Documentation', tags:['A4 PDF Export','Freight Matrix','GST Calculation'], icon:Pencil, wide:true },
+  { id:'drive', title:'APML Cloud Drive', description:'Organise assets into folders and manage documents, media and web files.', label:'Storage Hub', tags:['Direct Links','Folder Tree','Downloads'], icon:Cloud, wide:true },
+  { id:'gallery', title:'Packing Standards Gallery', description:'Visual packaging standards and operational video references.', label:'Media Assets', tags:['Fleet Logistics','Cloud Sync'], icon:Images },
+  { id:'directory', title:'Hub & Branch Directory', description:'Find nationwide warehouse hubs, branch details and contacts.', label:'Directory', tags:['Pan-India Hubs','Map Pins'], icon:MapPinned },
+  { id:'field-officer', title:'Field Officer Directory WCRO', description:'Browse field officers and regional coverage with direct contact details.', label:'Directory', tags:['WCRO Region','WhatsApp'], icon:Users },
+  { id:'calculator-hub', title:'Calculator Hub', description:'Access APML Lite, Car Rate and Local Rate calculators from one central workspace.', label:'Calculators', tags:['APML Lite','Vehicle Freight','Local Shifting'], icon:Calculator }
 ]
 const directions=['up-left','up','up-right','left','center','right','down-left','down','down-right']
 const gaze=['right','down-right','down','down-left','left','up-left','up','up-right']
@@ -226,7 +226,7 @@ export default function Home(){
   <section className="legacy-workspace apml-reveal" id="workspace">
    <div className="legacy-section-bar"><div><h2><Grid2X2 size={21}/> Operational workspace</h2><p>Everything you need to keep daily operations moving.</p></div><span>{activeCount} Active Tools</span></div>
    {!hubReady?<div className="apml-skeleton-grid" role="status" aria-label="Loading workspace tools">{[0,1,2,3,4,5].map(item=><div className="apml-skeleton-card" key={item}><span className="apml-skeleton-icon"/><span className="apml-skeleton-line long"/><span className="apml-skeleton-line"/><span className="apml-skeleton-line short"/></div>)}</div>:<div className="legacy-tool-grid">{filtered.map((tool,i)=><Link key={tool.id} to={modules.find(m=>m.id===tool.id)?.path||'/'} className={"legacy-tool-card apml-reveal bento-"+tool.id+(tool.wide?" wide":"")} style={{'--tool-delay':`${i*45}ms`}}>
-    <div><div className="legacy-card-head"><span className="material-symbols-rounded home-tool-symbol" aria-hidden="true">{tool.icon}</span><span>{tool.label}</span></div><h3>{tool.title}</h3><p>{tool.description}</p><div className="legacy-tags">{tool.tags.map(tag=><small key={tag}>{tag}</small>)}</div></div>
+    <div><div className="legacy-card-head"><span className="apml-module-icon" aria-hidden="true"><tool.icon size={25} strokeWidth={1.9}/></span><span>{tool.label}</span></div><h3>{tool.title}</h3><p>{tool.description}</p><div className="legacy-tags">{tool.tags.map(tag=><small key={tag}>{tag}</small>)}</div></div>
     <div className="legacy-card-footer"><span>✦ Interactive Tool</span><b>Launch <ArrowUpRight size={18}/></b></div>
    </Link>)}</div>}
    {hubReady&&filtered.length===0&&<p className="legacy-empty">No tools match your search.</p>}
