@@ -37,6 +37,5 @@ export default function InfoPage(){
    <span className="product-about-principle-icon"><MaterialIcon name="auto_awesome" size={27}/></span>
    <div><div className="about-kicker">THE PHILOSOPHY</div><h2>Built for practical use. Designed to last.</h2><p>Reliable tools, simple experiences and thoughtful improvements—without change for the sake of change.</p></div>
   </section>
-  <footer className="product-about-footer">APML Portal <span>·</span> An independent project by <a href="https://github.com/kundarwork-debug" target="_blank" rel="noopener noreferrer">Prasad Kundar</a></footer>
  </main>
 }
