@@ -260,3 +260,123 @@ html[data-theme="dark"] .product-about-tech-item img[src*="/vercel/"]{filter:inv
   .product-about-qr img{width:76px;height:76px}
 }
 @media(prefers-reduced-motion:reduce){.product-about-support-button{transition:none}}
+
+
+/* UPI QR preview and enlarged modal — About page only */
+.product-about-qr{
+  appearance:none;
+  cursor:pointer;
+  font:inherit;
+}
+.product-about-qr-image{
+  position:relative;
+  display:block;
+  width:92px;
+  height:92px;
+  padding:3px;
+  border-radius:7px;
+  background:#fff;
+}
+.product-about-qr-image>img:first-child,
+.product-about-qr-large>img:first-child{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.product-about-qr-logo{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:22%;
+  height:22%;
+  padding:3px;
+  transform:translate(-50%,-50%);
+  object-fit:contain;
+  border-radius:5px;
+  background:#fff;
+  box-shadow:0 1px 5px rgba(0,0,0,.18);
+}
+.product-about-qr-modal{
+  position:fixed;
+  z-index:1200;
+  inset:0;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:rgba(8,12,20,.72);
+  backdrop-filter:blur(7px);
+}
+.product-about-qr-modal-card{
+  position:relative;
+  width:min(420px,100%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:30px 24px 26px;
+  border:1px solid var(--border-subtle);
+  border-radius:22px;
+  background:var(--surface-card);
+  box-shadow:0 24px 80px rgba(0,0,0,.3);
+  text-align:center;
+}
+.product-about-qr-close{
+  position:absolute;
+  top:12px;
+  right:12px;
+  width:36px;
+  height:36px;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--border-subtle);
+  border-radius:10px;
+  background:var(--surface-raised);
+  color:var(--text-main);
+  cursor:pointer;
+}
+.product-about-qr-modal-card h2{
+  margin:9px 0 18px;
+  color:var(--text-main);
+  font-size:25px;
+  letter-spacing:-.04em;
+}
+.product-about-qr-large{
+  position:relative;
+  width:min(300px,75vw);
+  aspect-ratio:1;
+  padding:9px;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 8px 28px rgba(0,0,0,.12);
+}
+.product-about-qr-large .product-about-qr-logo{
+  width:21%;
+  height:21%;
+  padding:6px;
+  border-radius:8px;
+}
+.product-about-qr-modal-card>strong{
+  margin-top:18px;
+  color:var(--text-main);
+  font-size:15px;
+  letter-spacing:.02em;
+}
+.product-about-qr-modal-card>p{
+  margin:7px 0 0;
+  color:var(--text-secondary);
+  font-size:12px;
+}
+.product-about-qr-close:focus-visible,
+.product-about-qr:focus-visible{
+  outline:2px solid var(--primary);
+  outline-offset:3px;
+}
+@media(max-width:520px){
+  .product-about-qr-image{width:76px;height:76px}
+  .product-about-qr-modal-card{padding:28px 18px 22px}
+}
+
+.product-about-qr-image .product-about-qr-logo{
+  width:22%;
+  height:22%;
+}

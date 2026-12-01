@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import './InfoPage.css'
 import { InfiniteSlider } from '../components/core/infinite-slider'
 
@@ -6,6 +7,9 @@ function MaterialIcon({name,size=20}){return <span className="material-symbols-r
 const technologies = [{"name":"React","slug":"react","color":"61DAFB"},{"name":"Vite","slug":"vite","color":"646CFF"},{"name":"Firebase","slug":"firebase","color":"FFCA28"},{"name":"Cloudflare","slug":"cloudflare","color":"F38020"},{"name":"Vercel","slug":"vercel","color":"FFFFFF"}]
 
 export default function InfoPage(){
+ const [qrOpen,setQrOpen] = useState(false)
+ const upiQrData = 'upi://pay?pa=kundarprasad@slc&pn=Prasad%20Kundar&cu=INR'
+ const qrImage = `https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=2&data=${encodeURIComponent(upiQrData)}`
  return <main className="about-page product-about">
   <section className="product-about-hero">
    <div className="product-about-copy">
@@ -48,10 +52,20 @@ export default function InfoPage(){
      <a className="product-about-support-button" href="https://bondin.io/kundarwork/support" target="_blank" rel="noopener noreferrer"><MaterialIcon name="local_pizza" size={17}/> Buy me a pizza</a>
     </div>
    </div>
-   <a className="product-about-qr" href="https://kundarwork-debug.github.io/sponsor/support.html" target="_blank" rel="noopener noreferrer" aria-label="Open sponsor page">
-    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fkundarwork-debug.github.io%2Fsponsor%2Fsupport.html" alt="QR code linking to the sponsor support page"/>
-    <span><MaterialIcon name="qr_code_2" size={14}/> Scan to support</span>
-   </a>
+   <button type="button" className="product-about-qr" onClick={()=>setQrOpen(true)} aria-label="Open large UPI payment QR code">
+    <span className="product-about-qr-image"><img src={qrImage} alt="UPI payment QR code for kundarprasad@slc"/><img className="product-about-qr-logo" src={import.meta.env.BASE_URL+'logo.svg'} alt=""/></span>
+    <span><MaterialIcon name="qr_code_2" size={14}/> Scan to pay</span>
+   </button>
   </section>
+  {qrOpen && <div className="product-about-qr-modal" role="dialog" aria-modal="true" aria-label="UPI payment QR code" onClick={()=>setQrOpen(false)}>
+   <div className="product-about-qr-modal-card" onClick={event=>event.stopPropagation()}>
+    <button type="button" className="product-about-qr-close" onClick={()=>setQrOpen(false)} aria-label="Close QR code"><MaterialIcon name="close" size={20}/></button>
+    <div className="about-kicker">SUPPORT THE PROJECT</div>
+    <h2>Scan to pay</h2>
+    <div className="product-about-qr-large"><img src={qrImage} alt="Large UPI payment QR code for kundarprasad@slc"/><img className="product-about-qr-logo" src={import.meta.env.BASE_URL+'logo.svg'} alt=""/></div>
+    <strong>kundarprasad@slc</strong>
+    <p>Open any UPI app and scan this code</p>
+   </div>
+  </div>}
  </main>
 }
