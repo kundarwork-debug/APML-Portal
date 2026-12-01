@@ -44,8 +44,8 @@ export default function InfoPage(){
     <h2>Enjoying the portal?</h2>
     <p>If APML Portal has been useful to you, you can support its continued development with a small treat.</p>
     <div className="product-about-support-actions">
-     <a className="product-about-support-button" href="https://kundarwork-debug.github.io/sponsor/support.html" target="_blank" rel="noopener noreferrer"><MaterialIcon name="coffee" size={17}/> Buy me a coffee</a>
-     <a className="product-about-support-button" href="https://kundarwork-debug.github.io/sponsor/support.html" target="_blank" rel="noopener noreferrer"><MaterialIcon name="local_pizza" size={17}/> Buy me a pizza</a>
+     <a className="product-about-support-button" href="https://buymeacoffee.com/kundarwork" target="_blank" rel="noopener noreferrer"><MaterialIcon name="coffee" size={17}/> Buy me a coffee</a>
+     <a className="product-about-support-button" href="https://bondin.io/kundarwork/support" target="_blank" rel="noopener noreferrer"><MaterialIcon name="local_pizza" size={17}/> Buy me a pizza</a>
     </div>
    </div>
    <a className="product-about-qr" href="https://kundarwork-debug.github.io/sponsor/support.html" target="_blank" rel="noopener noreferrer" aria-label="Open sponsor page">
