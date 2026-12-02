@@ -25,6 +25,7 @@ export default function Analytics() {
   const [range, setRange] = useState('30')
   const [records, setRecords] = useState({ pdfDaily: {}, mediaDaily: {}, pdfLifetime: 0, mediaLifetime: 0, visitors: {} })
   const [presence, setPresence] = useState({ active: 0, total: 0 })
+  const [visitorsLoading, setVisitorsLoading] = useState(true)
   const [loading, setLoading] = useState(true)
   const [rangeLoading, setRangeLoading] = useState(false)
   const [error, setError] = useState('')
@@ -49,8 +50,7 @@ export default function Analytics() {
       pdfDaily: 'analytics/pdf_generation/daily',
       mediaDaily: 'analytics/media_downloads/daily',
       pdfLifetime: 'analytics/pdf_generation/lifetime',
-      mediaLifetime: 'analytics/media_downloads/lifetime',
-      visitors: 'visitor_intelligence/daily'
+      mediaLifetime: 'analytics/media_downloads/lifetime'
     }
     const pending = new Set(Object.keys(paths))
 
@@ -110,6 +110,36 @@ export default function Analytics() {
       presenceTimer = window.setInterval(publishPresence, 15000)
     }
 
+    const subscribeVisitors = () => {
+      if (!active || !database) return
+      const visitorStartDate = shiftDate(istDateKey(), -364)
+      const ref = database.ref('visitor_intelligence/daily').orderByKey().startAt(visitorStartDate)
+      const handler = snapshot => {
+        if (!active) return
+        setRecords(previous => ({ ...previous, visitors: snapshot.val() || {} }))
+        setVisitorsLoading(false)
+      }
+      ref.on('value', handler, err => {
+        if (active) {
+          setError(err.message || 'Visitor analytics could not be read.')
+          setVisitorsLoading(false)
+        }
+      })
+      refs.push([ref, 'value', handler])
+    }
+
+    const scheduleDeferredReads = () => {
+      const startDeferredReads = () => {
+        subscribeVisitors()
+        fallbackTimer = window.setTimeout(subscribeSessions, 1200)
+      }
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(startDeferredReads, { timeout: 1500 })
+      } else {
+        startDeferredReads()
+      }
+    }
+
     const scheduleSessions = () => {
       if (sessionsStarted) return
       // Let the primary dashboard paint before requesting the larger session-history node.
@@ -124,7 +154,7 @@ export default function Analytics() {
       pending.delete(key)
       if (pending.size === 0) {
         setLoading(false)
-        scheduleSessions()
+        scheduleDeferredReads()
       }
     }
 
@@ -134,13 +164,9 @@ export default function Analytics() {
       try {
         database = await getApmlDatabase()
         if (!active) return
-        // The dashboard and heatmap display at most 365 days of visitor records.
-        const visitorStartDate = shiftDate(istDateKey(), -364)
         Object.entries(paths).forEach(([key, path]) => {
           const baseRef = database.ref(path)
-          const ref = key === 'visitors'
-            ? baseRef.orderByKey().startAt(visitorStartDate)
-            : baseRef
+          const ref = baseRef
           const handler = snapshot => {
             if (!active) return
             setRecords(previous => ({
@@ -335,7 +361,7 @@ export default function Analytics() {
       <article className="analytics-kpi live analytics-kpi-online"><div className="analytics-kpi-top"><span className="analytics-kpi-icon"><Users size={18}/></span><span>People online</span><i/></div><div className="analytics-kpi-gauge-row"><strong>{fmt(activePresence)}</strong><div className="analytics-online-gauge"><MemoApexChart options={onlineGaugeOptions} series={onlineGaugeSeries} type="radialBar" height={76}/></div></div><small>{presenceShare}% of tracked presence records active · last 90 seconds</small></article>
       <article className="analytics-kpi analytics-kpi-spark"><div className="analytics-kpi-top"><span className="analytics-kpi-icon red"><FileText size={18}/></span><span>PDF generated</span></div><strong>{fmt(totals.pdf)}</strong><div className="analytics-kpi-sparkline"><MemoApexChart options={pdfSparkOptions} series={pdfSparkSeries} type="area" height={42}/></div><small>{fmt(lifetimePdf)} lifetime generated</small></article>
       <article className="analytics-kpi analytics-kpi-spark"><div className="analytics-kpi-top"><span className="analytics-kpi-icon blue"><Download size={18}/></span><span>Drive / Gallery downloads</span></div><strong>{fmt(totals.media)}</strong><div className="analytics-kpi-sparkline"><MemoApexChart options={mediaSparkOptions} series={mediaSparkSeries} type="area" height={42}/></div><small>{fmt(lifetimeMedia)} lifetime downloads</small></article>
-      <article className="analytics-kpi analytics-kpi-spark"><div className="analytics-kpi-top"><span className="analytics-kpi-icon violet"><Eye size={18}/></span><span>Visitor visits</span></div><strong>{fmt(visitorRows.visits)}</strong><div className="analytics-kpi-sparkline"><MemoApexChart options={visitorSparkOptions} series={visitorSparkSeries} type="area" height={42}/></div><small>Engaged, likely-human visits · {fmt(visitorRows.unique)} unique browsers</small></article>
+      <article className="analytics-kpi analytics-kpi-spark"><div className="analytics-kpi-top"><span className="analytics-kpi-icon violet"><Eye size={18}/></span><span>Visitor visits</span></div><strong>{fmt(visitorRows.visits)}</strong><div className="analytics-kpi-sparkline"><MemoApexChart options={visitorSparkOptions} series={visitorSparkSeries} type="area" height={42}/></div><small>{visitorsLoading ? 'Loading visitor statistics…' : `Engaged, likely-human visits · ${fmt(visitorRows.unique)} unique browsers`}</small></article>
     </section>
 
     <section className="analytics-insight-grid">
@@ -347,8 +373,8 @@ export default function Analytics() {
 
     <section className="analytics-lower-grid">
 
-      <article className="analytics-panel analytics-device-panel"><div className="analytics-panel-head"><div><h2>Visitor devices</h2><p>Device share by recorded visits</p></div></div>{deviceSeries.length ? <><div className="analytics-device-donut"><MemoApexChart options={deviceChartOptions} series={deviceSeries} type="donut" height="100%"/></div><div className="analytics-insight-note">Operating systems: {Object.entries(visitorRows.systems).sort((a,b)=>b[1]-a[1]).map(([name,count])=>name+' ('+fmt(count)+')').join(' · ') || '—'}</div></> : <div className="analytics-empty compact">Device breakdown will appear as visitor records arrive.</div>}</article>
-      <article className="analytics-panel analytics-ranking-panel"><div className="analytics-panel-head"><div><h2>Visitor locations</h2><p>Approximate locations · India traffic only</p></div></div>{topLocations.length ? <div className="analytics-horizontal-rank">{topLocations.map(([place,count],index)=><div className="analytics-horizontal-row" key={place}><div className="analytics-horizontal-meta"><span><b><MapPin size={12}/></b>{place}</span><strong>{fmt(count)}</strong></div><div className="analytics-horizontal-track"><i className="location" style={{width:((count/rankingMax(topLocations))*100)+'%'}}/></div></div>)}</div> : <div className="analytics-empty compact">Location details will appear as visitor records arrive.</div>}</article>
+      <article className="analytics-panel analytics-device-panel"><div className="analytics-panel-head"><div><h2>Visitor devices</h2><p>Device share by recorded visits</p></div></div>{visitorsLoading ? <div className="analytics-empty compact">Loading visitor device data…</div> : deviceSeries.length ? <><div className="analytics-device-donut"><MemoApexChart options={deviceChartOptions} series={deviceSeries} type="donut" height="100%"/></div><div className="analytics-insight-note">Operating systems: {Object.entries(visitorRows.systems).sort((a,b)=>b[1]-a[1]).map(([name,count])=>name+' ('+fmt(count)+')').join(' · ') || '—'}</div></> : <div className="analytics-empty compact">Device breakdown will appear as visitor records arrive.</div>}</article>
+      <article className="analytics-panel analytics-ranking-panel"><div className="analytics-panel-head"><div><h2>Visitor locations</h2><p>Approximate locations · India traffic only</p></div></div>{visitorsLoading ? <div className="analytics-empty compact">Loading visitor location data…</div> : topLocations.length ? <div className="analytics-horizontal-rank">{topLocations.map(([place,count],index)=><div className="analytics-horizontal-row" key={place}><div className="analytics-horizontal-meta"><span><b><MapPin size={12}/></b>{place}</span><strong>{fmt(count)}</strong></div><div className="analytics-horizontal-track"><i className="location" style={{width:((count/rankingMax(topLocations))*100)+'%'}}/></div></div>)}</div> : <div className="analytics-empty compact">Location details will appear as visitor records arrive.</div>}</article>
 
 
     </section>
