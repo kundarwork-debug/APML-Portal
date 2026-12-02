@@ -1213,3 +1213,21 @@ html[data-theme="dark"] .home-page .legacy-telemetry-head>span{border-color:#315
 @media(max-width:600px){.home-page .legacy-telemetry-stats>div,.home-page .legacy-telemetry-stats>div:last-child{padding:12px 10px}}
 
 .home-page .legacy-card-head .apml-module-icon{width:48px;height:48px;padding:0;border:1px solid var(--apml-border);border-radius:14px;background:var(--apml-surface-soft);color:var(--apml-red-500)}
+
+
+/* Homepage width and balanced 3 × 2 card layout (overrides earlier Bento sizing). */
+.home-page .legacy-workspace{width:100%;max-width:none;margin-left:0;margin-right:0;padding-inline:clamp(18px,3vw,48px)}
+.home-page .legacy-tool-grid{grid-template-columns:repeat(12,minmax(0,1fr));width:100%;gap:clamp(12px,1.15vw,18px)}
+.home-page .legacy-tool-card,
+.home-page .legacy-tool-card.wide,
+.home-page .legacy-tool-card:first-child,
+.home-page .legacy-tool-card:nth-child(2){grid-column:span 4;min-height:218px}
+@media(max-width:900px){
+ .home-page .legacy-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .home-page .legacy-tool-card,.home-page .legacy-tool-card.wide,.home-page .legacy-tool-card:first-child,.home-page .legacy-tool-card:nth-child(2){grid-column:span 1;min-height:220px}
+}
+@media(max-width:600px){
+ .home-page .legacy-workspace{padding-inline:15px}
+ .home-page .legacy-tool-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+ .home-page .legacy-tool-card,.home-page .legacy-tool-card.wide,.home-page .legacy-tool-card:first-child,.home-page .legacy-tool-card:nth-child(2){grid-column:1;min-height:0}
+}
