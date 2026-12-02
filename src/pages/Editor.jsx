@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import ViewportPortal from '../components/ViewportPortal'
 import {Plus,Trash2,Download,RotateCcw,FileText,Calculator} from 'lucide-react'
 import './Editor.css'
+import './EditorDesign.css'
 import { getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/firebase'
 import { apmlDialog } from '../lib/sweetalert'
 import { logApmlAction } from '../lib/apmlActivity'
@@ -163,12 +164,48 @@ const download=async()=>{
   const exportHeight=Math.max(1123,exportNode.scrollHeight,Math.ceil(exportNode.getBoundingClientRect().height));
   const canvas=await window.html2canvas(exportNode,{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,height:exportHeight,windowWidth:1200,windowHeight:Math.max(1200,exportHeight),scrollX:0,scrollY:0,logging:false});
   if(!canvas.width||!canvas.height)throw Error('Could not render the quotation page.');
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
-  const bytes=blob?new Uint8Array(await blob.arrayBuffer()):canvas.toDataURL('image/jpeg',.96);
   const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
   const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight();
-  const fit=Math.min(pageW/canvas.width,pageH/canvas.height),w=canvas.width*fit,h=canvas.height*fit;
-  pdf.addImage(bytes,'JPEG',(pageW-w)/2,(pageH-h)/2,w,h,undefined,'FAST');
+  // Keep the quotation at a constant A4 width. Split tall content across
+  // pages instead of scaling the entire quotation down to fit one page.
+  const pxPerMm=canvas.width/pageW;
+  const pagePixelHeight=pageH*pxPerMm;
+  const scaleToExport=canvas.width/794;
+  const safeBreaks=[...exportNode.querySelectorAll('tr, li, p, .doc-footer')]
+   .map(element=>{
+    const rect=element.getBoundingClientRect(),root=exportNode.getBoundingClientRect();
+    return Math.round((rect.bottom-root.top)*scaleToExport);
+   })
+   .filter(y=>y>0&&y<canvas.height)
+   .sort((a,b)=>a-b);
+  let pageStart=0,pageIndex=0;
+  while(pageStart<canvas.height){
+   const idealEnd=Math.min(canvas.height,pageStart+pagePixelHeight);
+   let pageEnd=idealEnd;
+   if(idealEnd<canvas.height){
+    // Prefer ending after a complete table row, paragraph or terms item.
+    // Avoid an excessively short page if the previous safe boundary is far away.
+    const safe=safeBreaks.filter(y=>y>pageStart+pagePixelHeight*.55&&y<=idealEnd);
+    if(safe.length)pageEnd=safe[safe.length-1];
+   }
+   if(pageEnd<=pageStart)pageEnd=idealEnd;
+   const sliceHeight=Math.ceil(pageEnd-pageStart);
+   const pageCanvas=document.createElement('canvas');
+   pageCanvas.width=canvas.width;
+   pageCanvas.height=sliceHeight;
+   const context=pageCanvas.getContext('2d');
+   if(!context)throw Error('Could not prepare an A4 PDF page.');
+   context.fillStyle='#ffffff';
+   context.fillRect(0,0,pageCanvas.width,pageCanvas.height);
+   context.drawImage(canvas,0,pageStart,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
+   if(pageIndex>0)pdf.addPage();
+   const pageImage=pageCanvas.toDataURL('image/jpeg',.96);
+   pdf.addImage(pageImage,'JPEG',0,0,pageW,Math.min(pageH,sliceHeight/pxPerMm),undefined,'FAST');
+   pageCanvas.width=0;
+   pageCanvas.height=0;
+   pageStart=pageEnd;
+   pageIndex++;
+  }
   const clean=x=>String(x||'').replace(/[^a-zA-Z0-9 ]/g,'').trim()||'Customer';
   const name=clean(shared.custName)+'_'+clean(d.companyName)+'.pdf',file=pdf.output('blob'),url=URL.createObjectURL(file),a=document.createElement('a');
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
@@ -200,7 +237,7 @@ return <div className="editor-page"><div className={`editor-layout mobile-${mobi
 <div className="editor-group"><h2>Terms &amp; conditions</h2>{d.terms.map((x,i)=><div className="editor-dynamic-row term-edit" key={i}><textarea value={x} onChange={e=>patch('terms',d.terms.map((z,j)=>j===i?e.target.value:z))}/><button className="remove-row" onClick={()=>patch('terms',d.terms.filter((_,j)=>j!==i))} aria-label="Remove term"><Trash2 size={16}/></button></div>)}<button className="editor-add" onClick={()=>patch('terms',[...d.terms,'New term or condition.'])}><Plus size={16}/> Add term</button></div>
 <div className="editor-group"><h2>Registered office</h2><Field label={d.addrLabel}><textarea value={d.addr} onChange={e=>patch('addr',e.target.value)}/></Field><div className="editor-two"><Field label="Phone"><input value={d.phone} onChange={e=>patch('phone',e.target.value)}/></Field>{d.showEmail&&<Field label="Email"><input value={d.email} onChange={e=>patch('email',e.target.value)}/></Field>}</div></div>
 <button className="editor-reset" onClick={reset}><RotateCcw size={15}/> Reset template to default</button><div className="editor-download"><button className="apml-download-btn" onClick={download} disabled={busy}><div className="button-content"><div className="text-container"><div className="text">{busy?(status||'Generating PDF…'):'Download A4 PDF'}</div></div><div className="svg-container"><svg className="download-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z"></path></svg></div></div></button>{status&&<p role="status">{status}</p>}</div></section>
-<section className="editor-preview"><div className="mobile-editor-switch mobile-preview-switch"><button className={mobileView==='edit'?'active':''} onClick={()=>setMobileView('edit')}>Edit quotation</button><button className={mobileView==='preview'?'active':''} onClick={()=>setMobileView('preview')}>Preview</button></div><div className="preview-caption"><FileText size={15}/> LIVE A4 PREVIEW <span>Changes update instantly</span></div><div className="preview-scroll"><div className="preview-paper" ref={preview}><Preview company={company} d={d} s={shared}/></div></div></section></div>
+<section className="editor-preview"><div className="mobile-editor-switch mobile-preview-switch"><button className={mobileView==='edit'?'active':''} onClick={()=>setMobileView('edit')}>Edit quotation</button><button className={mobileView==='preview'?'active':''} onClick={()=>setMobileView('preview')}>Preview</button></div><div className="preview-scroll"><div className="preview-paper" ref={preview}><Preview company={company} d={d} s={shared}/></div></div></section></div>
 {busy&&<ViewportPortal><div className="quote-generating-overlay" role="status" aria-live="polite">
   <div className="spinnerContainer">
     <div className="spinner"></div>
