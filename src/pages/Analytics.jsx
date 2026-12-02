@@ -164,13 +164,6 @@ export default function Analytics() {
   // Match homepage People online using the same verified sessions and 90-second cutoff.
   const activePresence = activeSessions.length
   const presenceShare = sessions.length ? Math.round((activePresence / sessions.length) * 100) : 0
-    const pages = {}
-    verifiedSessions.forEach(session => Object.values(session.pages || {}).forEach(page => {
-      const name = page?.name || '/'
-      pages[name] = (pages[name] || 0) + (Number(page?.views) || 0)
-    }))
-    return Object.entries(pages).sort((a, b) => b[1] - a[1]).slice(0, 6)
-  }, [verifiedSessions])
   const topLocations = useMemo(() => Object.entries(visitorRows.locations).sort((a, b) => b[1] - a[1]).slice(0, 8), [visitorRows.locations])
   const lifetimePdf = Number(records.pdfLifetime) || 0
   const lifetimeMedia = Number(records.mediaLifetime) || 0
