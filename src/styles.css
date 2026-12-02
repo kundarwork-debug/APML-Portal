@@ -1374,12 +1374,10 @@ html[data-theme="dark"] .apml-mascot-name-form .apml-mascot-name-cancel{border-c
    instead of CSS columns that can leave an uneven, under-filled right edge. */
 .legacy-tool-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(12px,1.15vw,18px);align-items:stretch}
 .legacy-tool-card,.legacy-tool-card.wide{display:flex;width:auto;grid-column:span 4;break-inside:auto;vertical-align:initial;margin:0;min-height:220px}
-.legacy-tool-card.wide{grid-column:span 6}
 .legacy-tool-card{padding:clamp(18px,1.45vw,26px)}
 .legacy-tool-card p{max-width: none}
 .apml-skeleton-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(12px,1.15vw,18px)}
 .apml-skeleton-card{grid-column:span 4}
-.apml-skeleton-card:nth-child(1),.apml-skeleton-card:nth-child(2){grid-column:span 6}
 @media(max-width:1100px){
  .legacy-tool-grid,.apml-skeleton-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
  .legacy-tool-card,.legacy-tool-card.wide,.apml-skeleton-card,.apml-skeleton-card:nth-child(1),.apml-skeleton-card:nth-child(2){grid-column:span 3}
