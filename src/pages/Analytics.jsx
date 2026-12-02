@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import ReactApexChart from 'react-apexcharts'
 import ViewportPortal from '../components/ViewportPortal'
-import { Activity, Users, FileText, Download, Eye, RefreshCw, ArrowUpRight, Monitor, Smartphone, Tablet, Clock3, FileDown, MapPin } from 'lucide-react'
+import { Activity, Users, FileText, Download, Eye, RefreshCw, ArrowUpRight, Monitor, Smartphone, Tablet, FileDown, MapPin } from 'lucide-react'
 import './Analytics.css'
 
 const FIREBASE_CONFIG = {
@@ -57,7 +57,7 @@ const unwrapSessions = value => Object.entries(value || {}).flatMap(([uid, sessi
 
 export default function Analytics() {
   const [range, setRange] = useState('30')
-  const [records, setRecords] = useState({ pdfDaily: {}, mediaDaily: {}, pdfLifetime: 0, mediaLifetime: 0, sessions: {}, visitors: {}, presence: {}, actions: {} })
+  const [records, setRecords] = useState({ pdfDaily: {}, mediaDaily: {}, pdfLifetime: 0, mediaLifetime: 0, sessions: {}, visitors: {}, presence: {} })
   const [loading, setLoading] = useState(true)
   const [rangeLoading, setRangeLoading] = useState(false)
   const [error, setError] = useState('')
@@ -81,7 +81,6 @@ export default function Analytics() {
       sessions: 'visitor_intelligence/sessions',
       visitors: 'visitor_intelligence/daily',
       presence: 'analytics/active_sessions',
-      actions: 'analytics/recent_actions'
     }
     const start = async () => {
       setLoading(true)
@@ -139,7 +138,7 @@ export default function Analytics() {
 
   const visitorRows = useMemo(() => {
     const selected = Object.entries(records.visitors || {}).filter(([date]) => date >= startDate && date <= endDate)
-    const unique = new Set(), devices = {}, locations = {}, systems = {}, browsers = {}
+    const unique = new Set(), devices = {}, locations = {}, systems = {}
     let visits = 0
     selected.forEach(([, visitors]) => Object.entries(visitors || {}).forEach(([visitorId, detail]) => {
       if (!detail || typeof detail !== 'object' || detail.trafficClass !== 'likely_human' || detail.interactionVerified !== true) return
@@ -150,15 +149,13 @@ export default function Analytics() {
       devices[device] = (devices[device] || 0) + count
       const os = detail.os || 'Other'
       systems[os] = (systems[os] || 0) + count
-      const browser = detail.browser || 'Other'
-      browsers[browser] = (browsers[browser] || 0) + count
       const country = String(detail.country || '').trim().toLowerCase()
       if (country === 'india' || country === 'in' || country === 'ind') {
         const place = [detail.cityVerified ? detail.city : '', detail.region, detail.country].filter(Boolean).join(', ') || 'Unknown location'
         locations[place] = (locations[place] || 0) + count
       }
     }))
-    return { visits, unique: unique.size, devices, locations, systems, browsers, days: selected.length }
+    return { visits, unique: unique.size, devices, locations, systems, days: selected.length }
   }, [records.visitors, startDate, endDate])
 
   const sessions = useMemo(() => unwrapSessions(records.sessions), [records.sessions])
@@ -167,16 +164,6 @@ export default function Analytics() {
   // Match homepage People online using the same verified sessions and 90-second cutoff.
   const activePresence = activeSessions.length
   const presenceShare = sessions.length ? Math.round((activePresence / sessions.length) * 100) : 0
-  const topPages = useMemo(() => {
-    const pages = {}
-    verifiedSessions.forEach(session => Object.values(session.pages || {}).forEach(page => {
-      const name = page?.name || '/'
-      pages[name] = (pages[name] || 0) + (Number(page?.views) || 0)
-    }))
-    return Object.entries(pages).sort((a, b) => b[1] - a[1]).slice(0, 6)
-  }, [verifiedSessions])
-  const actions = useMemo(() => Object.entries(records.actions || {}).filter(([, item]) => item?.interactionVerified === true).map(([id, item]) => ({ id, ...item })).sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0)).slice(0, 12), [records.actions])
-  const topBrowsers = useMemo(() => Object.entries(visitorRows.browsers).sort((a, b) => b[1] - a[1]).slice(0, 6), [visitorRows.browsers])
   const topLocations = useMemo(() => Object.entries(visitorRows.locations).sort((a, b) => b[1] - a[1]).slice(0, 8), [visitorRows.locations])
   const lifetimePdf = Number(records.pdfLifetime) || 0
   const lifetimeMedia = Number(records.mediaLifetime) || 0
@@ -296,16 +283,16 @@ export default function Analytics() {
     </section>
 
     <section className="analytics-lower-grid">
-      <article className="analytics-panel analytics-ranking-panel"><div className="analytics-panel-head"><div><h2>Most viewed pages</h2><p>Page views accumulated across recorded visitor sessions</p></div><span className="analytics-row-count">{topPages.length} pages</span></div>{topPages.length ? <div className="analytics-horizontal-rank">{topPages.map(([name,count],index)=><div className="analytics-horizontal-row" key={name}><div className="analytics-horizontal-meta"><span><b>{index+1}</b>{name}</span><strong>{fmt(count)}</strong></div><div className="analytics-horizontal-track"><i style={{width:((count/rankingMax(topPages))*100)+'%'}}/></div></div>)}</div> : <div className="analytics-empty compact">Page-view details will appear as visitor sessions are recorded.</div>}</article>
-      <article className="analytics-panel analytics-device-panel"><div className="analytics-panel-head"><div><h2>Visitor devices</h2><p>Device share by recorded visits</p></div></div>{deviceSeries.length ? <><div className="analytics-device-donut"><ReactApexChart options={deviceChartOptions} series={deviceSeries} type="donut" height="100%"/></div><div className="analytics-insight-note">OS: {Object.entries(visitorRows.systems).sort((a,b)=>b[1]-a[1]).map(([name,count])=>name+' ('+fmt(count)+')').join(' · ') || '—'}<br/>Browsers: {Object.entries(visitorRows.browsers).sort((a,b)=>b[1]-a[1]).map(([name,count])=>name+' ('+fmt(count)+')').join(' · ') || '—'}</div></> : <div className="analytics-empty compact">Device breakdown will appear as visitor records arrive.</div>}</article>
+
+      <article className="analytics-panel analytics-device-panel"><div className="analytics-panel-head"><div><h2>Visitor devices</h2><p>Device share by recorded visits</p></div></div>{deviceSeries.length ? <><div className="analytics-device-donut"><ReactApexChart options={deviceChartOptions} series={deviceSeries} type="donut" height="100%"/></div><div className="analytics-insight-note">Operating systems: {Object.entries(visitorRows.systems).sort((a,b)=>b[1]-a[1]).map(([name,count])=>name+' ('+fmt(count)+')').join(' · ') || '—'}</div></> : <div className="analytics-empty compact">Device breakdown will appear as visitor records arrive.</div>}</article>
       <article className="analytics-panel analytics-ranking-panel"><div className="analytics-panel-head"><div><h2>Visitor locations</h2><p>Approximate locations · India traffic only</p></div></div>{topLocations.length ? <div className="analytics-horizontal-rank">{topLocations.map(([place,count],index)=><div className="analytics-horizontal-row" key={place}><div className="analytics-horizontal-meta"><span><b><MapPin size={12}/></b>{place}</span><strong>{fmt(count)}</strong></div><div className="analytics-horizontal-track"><i className="location" style={{width:((count/rankingMax(topLocations))*100)+'%'}}/></div></div>)}</div> : <div className="analytics-empty compact">Location details will appear as visitor records arrive.</div>}</article>
-      <article className="analytics-panel analytics-ranking-panel"><div className="analytics-panel-head"><div><h2>Browser rankings</h2><p>Browsers used by engaged visitors</p></div></div>{topBrowsers.length ? <div className="analytics-horizontal-rank">{topBrowsers.map(([browser,count],index)=><div className="analytics-horizontal-row" key={browser}><div className="analytics-horizontal-meta"><span><b>{index+1}</b>{browser}</span><strong>{fmt(count)}</strong></div><div className="analytics-horizontal-track"><i className="browser" style={{width:((count/rankingMax(topBrowsers))*100)+'%'}}/></div></div>)}</div> : <div className="analytics-empty compact">Browser details will appear as visitor records arrive.</div>}</article>
+
 
     </section>
 
-    <section className="analytics-panel analytics-daily-panel"><div className="analytics-panel-head"><div><h2>Daily breakdown</h2><p>Newest dates first · counts are recorded in India Standard Time</p></div><span className="analytics-row-count">{daily.length} days</span></div><div className="analytics-table-wrap"><table><thead><tr><th>Date</th><th>PDF generated</th><th>Drive / Gallery</th><th>Total</th></tr></thead><tbody>{[...daily].reverse().map(row=><tr key={row.date}><td>{labelDate(row.date)}</td><td>{fmt(row.pdf)}</td><td>{fmt(row.media)}</td><td><strong>{fmt(row.pdf+row.media)}</strong></td></tr>)}</tbody></table></div></section>
+    
 
-    <section className="analytics-panel analytics-activity-panel"><div className="analytics-panel-head"><div><h2>Recent activity</h2><p>Latest recorded successful actions across supported modules</p></div><span className="analytics-row-count">{actions.length} events</span></div>{actions.length ? <div className="analytics-activity-list">{actions.map(item=><div className="analytics-activity-row" key={item.id}><span className="analytics-activity-icon"><Clock3 size={15}/></span><div className="analytics-activity-copy"><strong>{item.action || 'Activity'} <span>· {item.module || 'Portal'}</span></strong><small>{[item.item,item.details].filter(Boolean).join(' — ') || 'Action recorded'}</small></div><time>{item.timestamp ? new Date(Number(item.timestamp)).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '—'}</time></div>)}</div> : <div className="analytics-empty compact">No recent actions are available in the new Firebase activity log.</div>}</section>
+    
     <footer className="analytics-footer-note">Source: new Firebase project <strong>portalapml</strong>. Likely-human totals require visible engagement; bot detection is heuristic and cannot guarantee that every session is human. Recent activity is a limited action log, not a complete clickstream.</footer>
     </div>
   </main>
