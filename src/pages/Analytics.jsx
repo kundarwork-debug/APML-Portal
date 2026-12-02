@@ -1,11 +1,13 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import ReactApexChart from 'react-apexcharts'
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import ViewportPortal from '../components/ViewportPortal'
 import { getApmlDatabase } from '../lib/firebase'
 import { Activity, Users, FileText, Download, Eye, RefreshCw, ArrowUpRight, Monitor, Smartphone, Tablet, FileDown, MapPin } from 'lucide-react'
 import './Analytics.css'
 
-const MemoApexChart = memo(ReactApexChart)
+const ApexChart = lazy(() => import('react-apexcharts'))
+const MemoApexChart = memo(function MemoApexChart(props) {
+  return <Suspense fallback={<div className="analytics-chart-loading" aria-label="Loading chart"/>}><ApexChart {...props}/></Suspense>
+})
 
 const numberFormatter = new Intl.NumberFormat('en-IN')
 const fmt = value => numberFormatter.format(Number(value) || 0)
