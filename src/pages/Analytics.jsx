@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import ReactApexChart from 'react-apexcharts'
-
-const MemoApexChart = memo(ReactApexChart)
 import ViewportPortal from '../components/ViewportPortal'
 import { getApmlDatabase } from '../lib/firebase'
 import { Activity, Users, FileText, Download, Eye, RefreshCw, ArrowUpRight, Monitor, Smartphone, Tablet, FileDown, MapPin } from 'lucide-react'
 import './Analytics.css'
+
+const MemoApexChart = memo(ReactApexChart)
 
 const numberFormatter = new Intl.NumberFormat('en-IN')
 const fmt = value => numberFormatter.format(Number(value) || 0)
