@@ -164,12 +164,48 @@ const download=async()=>{
   const exportHeight=Math.max(1123,exportNode.scrollHeight,Math.ceil(exportNode.getBoundingClientRect().height));
   const canvas=await window.html2canvas(exportNode,{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,height:exportHeight,windowWidth:1200,windowHeight:Math.max(1200,exportHeight),scrollX:0,scrollY:0,logging:false});
   if(!canvas.width||!canvas.height)throw Error('Could not render the quotation page.');
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96));
-  const bytes=blob?new Uint8Array(await blob.arrayBuffer()):canvas.toDataURL('image/jpeg',.96);
   const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
   const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight();
-  const fit=Math.min(pageW/canvas.width,pageH/canvas.height),w=canvas.width*fit,h=canvas.height*fit;
-  pdf.addImage(bytes,'JPEG',(pageW-w)/2,(pageH-h)/2,w,h,undefined,'FAST');
+  // Keep the quotation at a constant A4 width. Split tall content across
+  // pages instead of scaling the entire quotation down to fit one page.
+  const pxPerMm=canvas.width/pageW;
+  const pagePixelHeight=pageH*pxPerMm;
+  const scaleToExport=canvas.width/794;
+  const safeBreaks=[...exportNode.querySelectorAll('tr, li, p, .doc-footer')]
+   .map(element=>{
+    const rect=element.getBoundingClientRect(),root=exportNode.getBoundingClientRect();
+    return Math.round((rect.bottom-root.top)*scaleToExport);
+   })
+   .filter(y=>y>0&&y<canvas.height)
+   .sort((a,b)=>a-b);
+  let pageStart=0,pageIndex=0;
+  while(pageStart<canvas.height){
+   const idealEnd=Math.min(canvas.height,pageStart+pagePixelHeight);
+   let pageEnd=idealEnd;
+   if(idealEnd<canvas.height){
+    // Prefer ending after a complete table row, paragraph or terms item.
+    // Avoid an excessively short page if the previous safe boundary is far away.
+    const safe=safeBreaks.filter(y=>y>pageStart+pagePixelHeight*.55&&y<=idealEnd);
+    if(safe.length)pageEnd=safe[safe.length-1];
+   }
+   if(pageEnd<=pageStart)pageEnd=idealEnd;
+   const sliceHeight=Math.ceil(pageEnd-pageStart);
+   const pageCanvas=document.createElement('canvas');
+   pageCanvas.width=canvas.width;
+   pageCanvas.height=sliceHeight;
+   const context=pageCanvas.getContext('2d');
+   if(!context)throw Error('Could not prepare an A4 PDF page.');
+   context.fillStyle='#ffffff';
+   context.fillRect(0,0,pageCanvas.width,pageCanvas.height);
+   context.drawImage(canvas,0,pageStart,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
+   if(pageIndex>0)pdf.addPage();
+   const pageImage=pageCanvas.toDataURL('image/jpeg',.96);
+   pdf.addImage(pageImage,'JPEG',0,0,pageW,Math.min(pageH,sliceHeight/pxPerMm),undefined,'FAST');
+   pageCanvas.width=0;
+   pageCanvas.height=0;
+   pageStart=pageEnd;
+   pageIndex++;
+  }
   const clean=x=>String(x||'').replace(/[^a-zA-Z0-9 ]/g,'').trim()||'Customer';
   const name=clean(shared.custName)+'_'+clean(d.companyName)+'.pdf',file=pdf.output('blob'),url=URL.createObjectURL(file),a=document.createElement('a');
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
