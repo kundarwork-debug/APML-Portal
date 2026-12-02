@@ -1,0 +1,116 @@
+/* APML Brand Foundation — Quotation Studio interface refresh.
+   UI-only overrides: deliberately excludes .quote-document and .doc-* so the
+   customer-facing quotation/PDF artwork remains unchanged. */
+.editor-page{
+  --editor-red:#C62832;--editor-red-deep:#B91C1C;
+  --editor-ink:#1f2630;--editor-muted:#6b7280;--editor-line:#e5e7eb;
+  --editor-canvas:#fafafa;--editor-surface:#fff;--editor-soft:#f5f5f5;
+  max-width:1560px;color:var(--editor-ink);
+  font-family:'DM Sans',Arial,sans-serif;
+}
+.editor-page .editor-heading{margin-bottom:24px;align-items:center}
+.editor-page .editor-heading h1{font-family:Manrope,sans-serif;font-weight:800;letter-spacing:-.045em;color:var(--editor-ink)}
+.editor-page .editor-heading p{font-size:13px;color:var(--editor-muted)}
+.editor-page .editor-date{border-color:var(--editor-line);background:var(--editor-surface);border-radius:12px;padding:10px 14px;font:600 12px 'DM Sans',sans-serif;color:var(--editor-muted)}
+.editor-page .editor-layout{grid-template-columns:minmax(370px, min(40%, 500px)) minmax(0,1fr);gap:22px;align-items:start}
+.editor-page .editor-panel{background:var(--editor-surface);border:1px solid var(--editor-line);border-radius:20px;padding:22px;box-shadow:0 8px 28px rgba(31,38,48,.055);scrollbar-color:#c8cdd4 transparent}
+.editor-page .company-tabs{background:var(--editor-soft);border:1px solid var(--editor-line);border-radius:14px;padding:5px;gap:7px}
+.editor-page .company-tabs button{font:700 12px/1.45 'DM Sans',sans-serif;color:var(--editor-muted);border-radius:10px;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.editor-page .company-tabs button.active.exact{background:#fff;color:var(--editor-red-deep);box-shadow:0 2px 8px rgba(31,38,48,.09);outline:1px solid rgba(198,40,50,.12)}
+.editor-page .company-tabs button.active.maxcare{background:#fff;color:#1e40af;box-shadow:0 2px 8px rgba(31,38,48,.09);outline:1px solid rgba(30,64,175,.12)}
+.editor-page .editor-group{margin-bottom:23px}
+.editor-page .editor-group h2{font:800 12px/1.4 Manrope,sans-serif;letter-spacing:.015em;text-transform:none;color:var(--editor-ink);margin-bottom:14px}
+.editor-page .editor-group h2:after{background:var(--editor-line)}
+.editor-page .editor-group h2 span{font:500 11px 'DM Sans',sans-serif;color:var(--editor-muted)}
+.editor-page .editor-field>span{font:650 11px 'DM Sans',sans-serif;color:#4b5563;margin-bottom:6px}
+.editor-page .editor-field input,.editor-page .editor-field textarea,
+.editor-page .editor-dynamic-row input,.editor-page .editor-dynamic-row textarea,
+.editor-page .apply-total input{
+  min-height:42px;padding:10px 12px;border:1px solid #dfe3e8;border-radius:10px;
+  background:#fff;color:#1f2630;font:500 13px 'DM Sans',sans-serif;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.editor-page .editor-field input:hover,.editor-page .editor-field textarea:hover,
+.editor-page .editor-dynamic-row input:hover,.editor-page .editor-dynamic-row textarea:hover{border-color:#b9c0ca}
+.editor-page .editor-field input:focus,.editor-page .editor-field textarea:focus,
+.editor-page .editor-dynamic-row input:focus,.editor-page .editor-dynamic-row textarea:focus,
+.editor-page .apply-total input:focus{border-color:var(--editor-red);box-shadow:0 0 0 3px rgba(198,40,50,.12)}
+.editor-page .editor-two{gap:12px}
+.editor-page .shared-group{padding:18px;background:linear-gradient(135deg,#fff8f8,#fff);border:1px solid #f0d5d7;border-radius:15px}
+.editor-page .shared-group h2{color:var(--editor-red-deep)}
+.editor-page .quick-pricing{padding:16px;background:linear-gradient(135deg,#fff7f5,#fff);border:1px solid #f0d8d6;border-radius:15px}
+.editor-page .quick-label{font:800 10px 'DM Sans',sans-serif;letter-spacing:.075em;color:var(--editor-red-deep)}
+.editor-page .apply-total button{min-width:86px;border-radius:10px;background:var(--editor-red);font:750 12px 'DM Sans',sans-serif;transition:background .16s ease,transform .16s ease}
+.editor-page .apply-total button:hover,.editor-page .editor-download>button:hover{background:var(--editor-red-deep)}
+.editor-page .editor-dynamic-row{gap:8px;margin-bottom:9px}
+.editor-page .editor-dynamic-row input:nth-child(2){max-width:132px}
+.editor-page .remove-row{width:40px;height:40px;border:1px solid var(--editor-line);border-radius:10px;background:#fff;color:var(--editor-red-deep)}
+.editor-page .remove-row:hover{background:#fff1f1;border-color:#efc5c8}
+.editor-page .editor-add{min-height:42px;border:1px dashed #e2aeb2;border-radius:10px;background:#fffafa;color:var(--editor-red-deep);font:750 12px 'DM Sans',sans-serif}
+.editor-page .editor-add:hover{background:#fff1f1;border-color:var(--editor-red)}
+.editor-page .editor-totals{padding:15px 16px;border:1px solid var(--editor-line);border-radius:13px;background:#fafafa}
+.editor-page .editor-totals>div{font:500 12px 'DM Sans',sans-serif;color:var(--editor-muted)}
+.editor-page .editor-totals strong{font:700 12px 'DM Sans',sans-serif;color:var(--editor-ink)}
+.editor-page .editor-totals .grand{border-top:1px solid var(--editor-line);color:var(--editor-red-deep)}
+.editor-page .editor-totals .grand strong{font:800 16px Manrope,sans-serif;color:var(--editor-red-deep)}
+.editor-page .editor-reset{min-height:42px;border:1px solid var(--editor-line);border-radius:10px;background:#fff;color:var(--editor-muted);font:650 12px 'DM Sans',sans-serif}
+.editor-page .editor-reset:hover{background:#f8fafc;color:var(--editor-ink);border-color:#cbd1d9}
+.editor-page .editor-download{bottom:-22px;padding:16px 0 0;background:linear-gradient(0deg,#fff 78%,rgba(255,255,255,0))}
+.editor-page .editor-download>button{min-height:50px;border-radius:12px;background:var(--editor-red);font:800 13px 'DM Sans',sans-serif;box-shadow:0 5px 14px rgba(198,40,50,.18);transition:background .16s ease,transform .16s ease,box-shadow .16s ease}
+.editor-page .editor-download>button:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(198,40,50,.22)}
+.editor-page .editor-download>button:focus-visible,.editor-page button:focus-visible{outline:3px solid rgba(198,40,50,.22);outline-offset:2px}
+.editor-page .editor-download p{font:500 11px 'DM Sans',sans-serif;color:var(--editor-muted)}
+.editor-page .editor-preview{min-width:0}
+.editor-page .preview-caption{font:800 10px 'DM Sans',sans-serif;letter-spacing:.08em;color:var(--editor-ink);margin-bottom:14px}
+.editor-page .preview-caption span{font:500 11px 'DM Sans',sans-serif;color:var(--editor-muted)}
+.editor-page .preview-scroll{padding:0 12px 18px}
+.editor-page .preview-paper{border:1px solid #e5e7eb;border-radius:3px;box-shadow:0 14px 38px rgba(31,38,48,.12)}
+.editor-page .mobile-editor-switch{background:#f3f4f6;border-color:var(--editor-line);border-radius:12px}
+.editor-page .mobile-editor-switch button{font:700 12px 'DM Sans',sans-serif}
+.editor-page .mobile-editor-switch button.active{color:var(--editor-red-deep)}
+/* Dark theme uses the same brand accents while keeping the print preview white. */
+html[data-theme="dark"] .editor-page{
+  --editor-ink:#f1f3f5;--editor-muted:#9ca3af;--editor-line:#2a313c;
+  --editor-canvas:#0d1117;--editor-surface:#161b22;--editor-soft:#1f2630;
+}
+html[data-theme="dark"] .editor-page .editor-panel{background:var(--editor-surface);border-color:var(--editor-line)}
+html[data-theme="dark"] .editor-page .editor-heading h1,
+html[data-theme="dark"] .editor-page .editor-group h2{color:var(--editor-ink)}
+html[data-theme="dark"] .editor-page .company-tabs{background:#1f2630;border-color:var(--editor-line)}
+html[data-theme="dark"] .editor-page .company-tabs button.active.exact{background:#2a313c;color:#ffb4b8}
+html[data-theme="dark"] .editor-page .company-tabs button.active.maxcare{background:#2a313c;color:#a9bfff}
+html[data-theme="dark"] .editor-page .shared-group,
+html[data-theme="dark"] .editor-page .quick-pricing{background:linear-gradient(135deg,#2a2025,#1f2630);border-color:#55343a}
+html[data-theme="dark"] .editor-page .editor-field>span{color:#c1c7d0}
+html[data-theme="dark"] .editor-page .editor-field input,
+html[data-theme="dark"] .editor-page .editor-field textarea,
+html[data-theme="dark"] .editor-page .editor-dynamic-row input,
+html[data-theme="dark"] .editor-page .editor-dynamic-row textarea,
+html[data-theme="dark"] .editor-page .apply-total input{background:#0d1117;color:#f1f3f5;border-color:#303947}
+html[data-theme="dark"] .editor-page .editor-totals{background:#1f2630;border-color:var(--editor-line)}
+html[data-theme="dark"] .editor-page .editor-totals strong{color:var(--editor-ink)}
+html[data-theme="dark"] .editor-page .editor-totals .grand,
+html[data-theme="dark"] .editor-page .editor-totals .grand strong{color:#ff9da4}
+html[data-theme="dark"] .editor-page .editor-add,
+html[data-theme="dark"] .editor-page .editor-reset,
+html[data-theme="dark"] .editor-page .remove-row{background:#1f2630;border-color:var(--editor-line)}
+html[data-theme="dark"] .editor-page .editor-add{color:#ffb4b8}
+html[data-theme="dark"] .editor-page .editor-reset{color:var(--editor-muted)}
+html[data-theme="dark"] .editor-page .editor-download{background:linear-gradient(0deg,#161b22 78%,rgba(22,27,34,0))}
+html[data-theme="dark"] .editor-page .preview-caption{color:var(--editor-ink)}
+@media(max-width:1050px){
+ .editor-page .editor-layout{grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:14px}
+ .editor-page .editor-panel{padding:17px}
+}
+@media(max-width:760px){
+ .editor-page .editor-layout{gap:14px}
+ .editor-page .editor-panel{padding:16px;border-radius:16px}
+ .editor-page .editor-group h2{font-size:13px}
+ .editor-page .editor-field>span{font-size:11px}
+ .editor-page .editor-field input,.editor-page .editor-field textarea,
+ .editor-page .editor-dynamic-row input,.editor-page .editor-dynamic-row textarea{font-size:13px}
+ .editor-page .editor-download{padding-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .editor-page *{scroll-behavior:auto!important;transition:none!important}
+}
