@@ -43,6 +43,7 @@ export default function Analytics() {
     let idleHandle = null
     let fallbackTimer = null
     let presenceTimer = null
+    let presencePublishTimer = null
     const refs = []
     const paths = {
       pdfDaily: 'analytics/pdf_generation/daily',
@@ -73,6 +74,10 @@ export default function Analytics() {
           ? previous
           : { active: activeCount, total: totalCount })
       }
+      const queuePresencePublish = () => {
+        if (presencePublishTimer !== null) window.clearTimeout(presencePublishTimer)
+        presencePublishTimer = window.setTimeout(publishPresence, 250)
+      }
       const handleUser = snapshot => {
         if (!active || !snapshot.key) return
         const sessions = snapshot.val() || {}
@@ -81,18 +86,18 @@ export default function Analytics() {
         Object.values(sessions).forEach(session => {
           if (!session || typeof session !== 'object') return
           total += 1
-          if (session.trafficClass === 'likely_human' && session.interactionVerified === true) {
+          if (session.online !== false && session.trafficClass === 'likely_human' && session.interactionVerified === true) {
             const lastSeen = Number(session.lastSeen)
             if (Number.isFinite(lastSeen)) verifiedLastSeen.push(lastSeen)
           }
         })
         users.set(snapshot.key, { total, verifiedLastSeen })
-        publishPresence()
+        queuePresencePublish()
       }
       const removeUser = snapshot => {
         if (!active || !snapshot.key) return
         users.delete(snapshot.key)
-        publishPresence()
+        queuePresencePublish()
       }
       const handleError = err => {
         if (active) setError(err.message || 'Visitor session details could not be read.')
@@ -165,6 +170,7 @@ export default function Analytics() {
       if (idleHandle !== null) window.cancelIdleCallback?.(idleHandle)
       if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
       if (presenceTimer !== null) window.clearInterval(presenceTimer)
+      if (presencePublishTimer !== null) window.clearTimeout(presencePublishTimer)
       refs.forEach(([ref, event, handler]) => ref.off(event, handler))
     }
   }, [refreshKey])
