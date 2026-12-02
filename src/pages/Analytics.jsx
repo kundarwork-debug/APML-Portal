@@ -140,16 +140,6 @@ export default function Analytics() {
       }
     }
 
-    const scheduleSessions = () => {
-      if (sessionsStarted) return
-      // Let the primary dashboard paint before requesting the larger session-history node.
-      if (typeof window.requestIdleCallback === 'function') {
-        idleHandle = window.requestIdleCallback(subscribeSessions, { timeout: 1200 })
-      } else {
-        fallbackTimer = window.setTimeout(subscribeSessions, 500)
-      }
-    }
-
     const finishInitialRead = key => {
       pending.delete(key)
       if (pending.size === 0) {
@@ -217,8 +207,8 @@ export default function Analytics() {
     const visits = entries.reduce((sum, detail) => sum + (detail?.trafficClass === 'likely_human' && detail?.interactionVerified === true ? Number(detail.visits) || 0 : 0), 0)
     return { date: row.date, visits }
   }), [daily, records.visitors])
-  const visitorDailyTotal = visitorDaily.reduce((sum, row) => sum + row.visits, 0)
-  const visitorPeak = visitorDaily.reduce((peak, row) => row.visits > peak.visits ? row : peak, { date: '', visits: 0 })
+  const visitorDailyTotal = useMemo(() => visitorDaily.reduce((sum, row) => sum + row.visits, 0), [visitorDaily])
+  const visitorPeak = useMemo(() => visitorDaily.reduce((peak, row) => row.visits > peak.visits ? row : peak, { date: '', visits: 0 }), [visitorDaily])
 
 
   const visitorRows = useMemo(() => {
@@ -250,7 +240,7 @@ export default function Analytics() {
   const lifetimePdf = Number(records.pdfLifetime) || 0
   const lifetimeMedia = Number(records.mediaLifetime) || 0
   const combined = totals.pdf + totals.media
-  const busiest = [...daily].sort((a, b) => (b.pdf + b.media) - (a.pdf + a.media))[0]
+  const busiest = useMemo(() => [...daily].sort((a, b) => (b.pdf + b.media) - (a.pdf + a.media))[0], [daily])
   const chartOptions = useMemo(() => ({
     chart: { type: 'area', toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif', foreColor: 'var(--analytics-muted)', animations: { enabled: false } },
     colors: ['#bd303b', '#3b82c4'],
