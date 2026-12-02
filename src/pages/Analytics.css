@@ -57,6 +57,7 @@
 .analytics-dashboard .analytics-error{margin:0 0 13px}
 .analytics-loading{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--analytics-muted);font-size:10px}
 .analytics-loading span{width:7px;height:7px;border-radius:50%;background:var(--analytics-accent);animation:analytics-pulse 1.4s infinite}
+@keyframes analytics-pulse{0%,100%{opacity:.35;transform:scale(.82)}50%{opacity:1;transform:scale(1.15)}}
 .analytics-bento-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
 .analytics-bento-grid>.analytics-kpis,.analytics-bento-grid>.analytics-insight-grid,.analytics-bento-grid>.analytics-lower-grid{display:contents}
 .analytics-dashboard .analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-column:1/-1;gap:12px;margin:0}
@@ -129,6 +130,7 @@
 .analytics-empty.compact{min-height:105px;border:0;background:var(--analytics-soft);padding:14px;text-align:center;font-size:9px}
 .analytics-dashboard .analytics-footer-note{grid-column:1/-1;margin:0;padding:4px 2px;color:var(--analytics-muted);font-size:9px;line-height:1.7}
 .analytics-dashboard .analytics-footer-note strong{color:var(--analytics-ink)}
+:root[data-theme=dark] .analytics-range-loading-card{--analytics-line:#343944;--analytics-accent:#e17b83;--analytics-panel:#1c2028;--analytics-ink:#eceef2;--analytics-muted:#a4a9b4}
 :root[data-theme=dark] .analytics-dashboard{
   --analytics-ink:#eceef2;--analytics-muted:#a4a9b4;--analytics-line:#343944;
   --analytics-panel:#1c2028;--analytics-soft:#252a33;--analytics-grid:#343944;
@@ -185,6 +187,7 @@
   .analytics-dashboard .analytics-hero h1{font-size:31px}
 }
 @media(prefers-reduced-motion:reduce){.analytics-loading span{animation:none}.analytics-dashboard *{scroll-behavior:auto!important;transition:none!important}}
+/* The blocking loading indicator remains animated even when the OS requests reduced motion. */
 
 /* Analytics layout stretch + paired panels */
 .analytics-dashboard .analytics-chart-panel{grid-column:1/-1;min-height:370px}
@@ -205,11 +208,11 @@
 }
 
 .analytics-range-loading{position:fixed;inset:0;z-index:20000;min-height:100dvh;display:grid;place-items:center;padding:20px;background:rgba(18,20,25,.38);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-.analytics-range-loading-card{display:flex;min-width:220px;align-items:center;flex-direction:column;gap:10px;padding:25px 30px;border:1px solid var(--analytics-line);border-radius:16px;background:var(--analytics-panel);color:var(--analytics-ink);box-shadow:0 18px 55px rgba(0,0,0,.2);text-align:center}
+.analytics-range-loading-card{--analytics-line:#e8e9ed;--analytics-accent:#a92d38;--analytics-panel:#fff;--analytics-ink:#20232b;--analytics-muted:#747986;display:flex;min-width:220px;align-items:center;flex-direction:column;gap:10px;padding:25px 30px;border:1px solid var(--analytics-line);border-radius:16px;background:var(--analytics-panel);color:var(--analytics-ink);box-shadow:0 18px 55px rgba(0,0,0,.2);text-align:center}
 .analytics-range-loading-card strong{font-size:13px;font-weight:750}.analytics-range-loading-card small{color:var(--analytics-muted);font-size:10px}
-.analytics-range-spinner{width:30px;height:30px;border:3px solid var(--analytics-line);border-top-color:var(--analytics-accent);border-radius:50%;animation:analytics-range-spin .75s linear infinite}
+.analytics-range-spinner{display:block;flex:0 0 36px;width:36px;height:36px;border:4px solid var(--analytics-line);border-top-color:var(--analytics-accent);border-right-color:var(--analytics-accent);border-radius:50%;animation:analytics-range-spin .7s linear infinite;will-change:transform}
 @keyframes analytics-range-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.analytics-range-spinner{animation:none}}
+
 
 /* Multi-visual analytics additions */
 .analytics-dashboard .analytics-visitors-bars{height:255px;min-height:230px}
@@ -537,3 +540,6 @@
 :root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-2{background:#991b1b!important}
 :root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-3{background:#b91c1c!important}
 :root[data-theme=dark] .analytics-dashboard .analytics-365-heatmap .analytics-heatmap-legend i.level-4{background:#ef4444!important}
+
+.analytics-chart-loading{width:100%;height:100%;min-height:70px;border-radius:8px;background:linear-gradient(90deg,transparent,rgba(120,125,135,.08),transparent);background-size:200% 100%;animation:analytics-chart-shimmer 1.3s ease-in-out infinite}
+@keyframes analytics-chart-shimmer{to{background-position:-200% 0}}

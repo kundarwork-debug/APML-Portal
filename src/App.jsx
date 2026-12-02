@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Shell from './components/Shell'
 import Home from './pages/Home'
@@ -8,7 +9,6 @@ import SystemHealth from './pages/SystemHealth'
 import QualityMonitor from './pages/QualityMonitor'
 import StorageManager from './pages/StorageManager'
 import Admin from './pages/Admin'
-import Analytics from './pages/Analytics'
 import LocalRate from './pages/LocalRate'
 import CarRate from './pages/CarRate'
 import DirectoryPortal from './pages/DirectoryPortal'
@@ -21,4 +21,6 @@ import CalculatorHub from './pages/CalculatorHub'
 import PolicyPage from './pages/PolicyPage'
 import NotFound from './pages/NotFound'
 import { Navigate } from 'react-router-dom'
-export default function App(){return <Routes><Route element={<Shell/>}><Route index element={<Home/>}/><Route path="editor" element={<EditorPage/>}/><Route path="system-health" element={<SystemHealth/>}/><Route path="admin" element={<Admin/>}><Route path="quality-monitor" element={<QualityMonitor/>}/><Route path="storage-manager" element={<StorageManager/>}/></Route><Route path="analytics" element={<Analytics/>}/><Route path="calculator-hub" element={<CalculatorHub/>}/><Route path="quality-monitor" element={<Navigate to="/admin/quality-monitor" replace/>}/><Route path="local-rate" element={<LocalRate/>}/><Route path="car-rate" element={<CarRate/>}/><Route path="directory" element={<DirectoryPortal/>}/><Route path="branch-directory" element={<Navigate to="/directory" replace/>}/><Route path="field-officer" element={<FieldOfficerPortal/>}/><Route path="branch-field-officer" element={<Navigate to="/field-officer" replace/>}/><Route path="drive" element={<DrivePortal/>}/><Route path="branch-drive" element={<Navigate to="/drive" replace/>}/><Route path="gallery" element={<GalleryPortal/>}/><Route path="branch-gallery" element={<Navigate to="/gallery" replace/>}/><Route path="apml-lite" element={<ApmlLite/>}/><Route path="bug-report" element={<BugReport/>}/><Route path="privacy" element={<PolicyPage/>}/><Route path="terms" element={<PolicyPage/>}/><Route path="cookies" element={<Navigate to="/privacy" replace/>}/><Route path="play" element={<NotFound/>}/><Route path=":id" element={<ModulePage/>}/><Route path="about" element={<InfoPage/>}/><Route path="*" element={<NotFound/>}/></Route></Routes>}
+
+const Analytics = lazy(() => import('./pages/Analytics'))
+export default function App(){return <Routes><Route element={<Shell/>}><Route index element={<Home/>}/><Route path="editor" element={<EditorPage/>}/><Route path="system-health" element={<SystemHealth/>}/><Route path="admin" element={<Admin/>}><Route path="quality-monitor" element={<QualityMonitor/>}/><Route path="storage-manager" element={<StorageManager/>}/></Route><Route path="analytics" element={<Suspense fallback={<div className="route-loading">Loading Analytics…</div>}><Analytics/></Suspense>}/><Route path="calculator-hub" element={<CalculatorHub/>}/><Route path="quality-monitor" element={<Navigate to="/admin/quality-monitor" replace/>}/><Route path="local-rate" element={<LocalRate/>}/><Route path="car-rate" element={<CarRate/>}/><Route path="directory" element={<DirectoryPortal/>}/><Route path="branch-directory" element={<Navigate to="/directory" replace/>}/><Route path="field-officer" element={<FieldOfficerPortal/>}/><Route path="branch-field-officer" element={<Navigate to="/field-officer" replace/>}/><Route path="drive" element={<DrivePortal/>}/><Route path="branch-drive" element={<Navigate to="/drive" replace/>}/><Route path="gallery" element={<GalleryPortal/>}/><Route path="branch-gallery" element={<Navigate to="/gallery" replace/>}/><Route path="apml-lite" element={<ApmlLite/>}/><Route path="bug-report" element={<BugReport/>}/><Route path="privacy" element={<PolicyPage/>}/><Route path="terms" element={<PolicyPage/>}/><Route path="cookies" element={<Navigate to="/privacy" replace/>}/><Route path="play" element={<NotFound/>}/><Route path=":id" element={<ModulePage/>}/><Route path="about" element={<InfoPage/>}/><Route path="*" element={<NotFound/>}/></Route></Routes>}
