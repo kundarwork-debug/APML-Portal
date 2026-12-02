@@ -337,7 +337,7 @@ export default function Shell(){
    </section>
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
-  {location.pathname!=="/about"&&<FloatingMascot pagePath={location.pathname}/>}
+  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
     <FuzzyCritterFooter
