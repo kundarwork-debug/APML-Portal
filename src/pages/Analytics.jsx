@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import ReactApexChart from 'react-apexcharts'
 import ViewportPortal from '../components/ViewportPortal'
+import { getApmlDatabase } from '../lib/firebase'
 import { Activity, Users, FileText, Download, Eye, RefreshCw, ArrowUpRight, Monitor, Smartphone, Tablet, FileDown, MapPin } from 'lucide-react'
 import './Analytics.css'
 
-const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyDgJ6uVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
-  authDomain: 'portalapml.firebaseapp.com',
-  databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'portalapml',
-  storageBucket: 'portalapml.firebasestorage.app',
-  messagingSenderId: '461187970356',
-  appId: '1:461187970356:web:e9dfc58a502fd3e04d2161'
-}
-const fmt = value => new Intl.NumberFormat('en-IN').format(Number(value) || 0)
+const numberFormatter = new Intl.NumberFormat('en-IN')
+const fmt = value => numberFormatter.format(Number(value) || 0)
 const istDateKey = (date = new Date()) => {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
   const get = type => parts.find(part => part.type === type)?.value || ''
@@ -26,38 +19,13 @@ const shiftDate = (key, amount) => {
 }
 const labelDate = key => new Date(key + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 const shortDate = key => new Date(key + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
-const loadScript = src => new Promise((resolve, reject) => {
-  if (src.includes('firebase-app') && window.firebase?.apps) return resolve()
-  if (src.includes('firebase-database') && window.firebase?.database) return resolve()
-  const existing = [...document.scripts].find(script => script.src === src)
-  if (existing) {
-    existing.addEventListener('load', resolve, { once: true })
-    existing.addEventListener('error', reject, { once: true })
-    if ((src.includes('firebase-app') && window.firebase?.apps) || (src.includes('firebase-database') && window.firebase?.database)) resolve()
-    return
-  }
-  const script = document.createElement('script')
-  script.src = src
-  script.async = true
-  script.onload = resolve
-  script.onerror = () => reject(new Error('Firebase SDK could not be loaded.'))
-  document.head.appendChild(script)
-})
-async function getNewDatabase() {
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-  const firebase = window.firebase
-  let app = firebase.apps.find(item => item.options?.projectId === FIREBASE_CONFIG.projectId)
-  if (!app) app = firebase.initializeApp(FIREBASE_CONFIG, 'portalapml-analytics-dashboard')
-  return firebase.database(app)
-}
 const unwrapSessions = value => Object.entries(value || {}).flatMap(([uid, sessions]) =>
   Object.entries(sessions || {}).filter(([, session]) => session && typeof session === 'object').map(([id, session]) => ({ ...session, uid, id }))
 )
 
 export default function Analytics() {
   const [range, setRange] = useState('30')
-  const [records, setRecords] = useState({ pdfDaily: {}, mediaDaily: {}, pdfLifetime: 0, mediaLifetime: 0, sessions: {}, visitors: {}, presence: {} })
+  const [records, setRecords] = useState({ pdfDaily: {}, mediaDaily: {}, pdfLifetime: 0, mediaLifetime: 0, sessions: {}, visitors: {} })
   const [loading, setLoading] = useState(true)
   const [rangeLoading, setRangeLoading] = useState(false)
   const [error, setError] = useState('')
@@ -72,47 +40,107 @@ export default function Analytics() {
   useEffect(() => {
     let active = true
     let database
+    let sessionsStarted = false
+    let idleHandle = null
+    let fallbackTimer = null
     const refs = []
     const paths = {
       pdfDaily: 'analytics/pdf_generation/daily',
       mediaDaily: 'analytics/media_downloads/daily',
       pdfLifetime: 'analytics/pdf_generation/lifetime',
       mediaLifetime: 'analytics/media_downloads/lifetime',
-      sessions: 'visitor_intelligence/sessions',
-      visitors: 'visitor_intelligence/daily',
-      presence: 'analytics/active_sessions',
+      visitors: 'visitor_intelligence/daily'
     }
+    const pending = new Set(Object.keys(paths))
+
+    const subscribeSessions = () => {
+      if (!active || sessionsStarted || !database) return
+      sessionsStarted = true
+      const ref = database.ref('visitor_intelligence/sessions')
+      const sessionsByUser = {}
+      const publishSessions = () => {
+        if (active) setRecords(previous => ({ ...previous, sessions: { ...sessionsByUser } }))
+      }
+      const handleUser = snapshot => {
+        if (!active || !snapshot.key) return
+        sessionsByUser[snapshot.key] = snapshot.val() || {}
+        publishSessions()
+      }
+      const removeUser = snapshot => {
+        if (!active || !snapshot.key) return
+        delete sessionsByUser[snapshot.key]
+        publishSessions()
+      }
+      const handleError = err => {
+        if (active) setError(err.message || 'Visitor session details could not be read.')
+      }
+      // Child events avoid re-downloading the entire visitor-session tree whenever one session changes.
+      ref.on('child_added', handleUser, handleError)
+      ref.on('child_changed', handleUser, handleError)
+      ref.on('child_removed', removeUser, handleError)
+      refs.push([ref, 'child_added', handleUser], [ref, 'child_changed', handleUser], [ref, 'child_removed', removeUser])
+    }
+
+    const scheduleSessions = () => {
+      if (sessionsStarted) return
+      // Let the primary dashboard paint before requesting the larger session-history node.
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(subscribeSessions, { timeout: 1200 })
+      } else {
+        fallbackTimer = window.setTimeout(subscribeSessions, 500)
+      }
+    }
+
+    const finishInitialRead = key => {
+      pending.delete(key)
+      if (pending.size === 0) {
+        setLoading(false)
+        scheduleSessions()
+      }
+    }
+
     const start = async () => {
       setLoading(true)
       setError('')
       try {
-        database = await getNewDatabase()
+        database = await getApmlDatabase()
         if (!active) return
-        // Historical visitor records are preserved. Unverified records are filtered from reports below.
-        if (!active) return
+        // The dashboard and heatmap display at most 365 days of visitor records.
+        const visitorStartDate = shiftDate(istDateKey(), -364)
         Object.entries(paths).forEach(([key, path]) => {
-          const ref = database.ref(path)
+          const baseRef = database.ref(path)
+          const ref = key === 'visitors'
+            ? baseRef.orderByKey().startAt(visitorStartDate)
+            : baseRef
           const handler = snapshot => {
             if (!active) return
-            setRecords(previous => ({ ...previous, [key]: snapshot.val() || (key.endsWith('Lifetime') ? 0 : {}) }))
-            setLoading(false)
+            setRecords(previous => ({
+              ...previous,
+              [key]: snapshot.val() || (key.endsWith('Lifetime') ? 0 : {})
+            }))
+            finishInitialRead(key)
           }
           ref.on('value', handler, err => {
             if (active) {
               setError(err.message || 'Some analytics data could not be read. Check the new Firebase read rules.')
-              setLoading(false)
+              finishInitialRead(key)
             }
           })
-          refs.push([ref, handler])
+          refs.push([ref, 'value', handler])
         })
       } catch (err) {
-        if (active) { setError(err.message || 'Could not connect to the new Firebase database.'); setLoading(false) }
+        if (active) {
+          setError(err.message || 'Could not connect to the new Firebase database.')
+          setLoading(false)
+        }
       }
     }
     start()
     return () => {
       active = false
-      refs.forEach(([ref, handler]) => ref.off('value', handler))
+      if (idleHandle !== null) window.cancelIdleCallback?.(idleHandle)
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
+      refs.forEach(([ref, event, handler]) => ref.off(event, handler))
     }
   }, [refreshKey])
 
@@ -170,7 +198,7 @@ export default function Analytics() {
   const combined = totals.pdf + totals.media
   const busiest = [...daily].sort((a, b) => (b.pdf + b.media) - (a.pdf + a.media))[0]
   const chartOptions = {
-    chart: { type: 'area', toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif', foreColor: 'var(--analytics-muted)', animations: { enabled: true, speed: 550 } },
+    chart: { type: 'area', toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif', foreColor: 'var(--analytics-muted)', animations: { enabled: false } },
     colors: ['#bd303b', '#3b82c4'],
     dataLabels: { enabled: false },
     stroke: { curve: 'smooth', width: 3, lineCap: 'round' },
@@ -185,7 +213,7 @@ export default function Analytics() {
   }
   const chartSeries = [{ name: 'PDF generated', data: daily.map(row => row.pdf) }, { name: 'Drive / Gallery downloads', data: daily.map(row => row.media) }]
   const visitorChartOptions = {
-    chart: { type: 'bar', toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif', foreColor: 'var(--analytics-muted)', animations: { enabled: true, speed: 500 } },
+    chart: { type: 'bar', toolbar: { show: false }, zoom: { enabled: false }, fontFamily: 'Plus Jakarta Sans, DM Sans, sans-serif', foreColor: 'var(--analytics-muted)', animations: { enabled: false } },
     colors: ['#8b5cf6'],
     plotOptions: { bar: { borderRadius: 5, columnWidth: '48%', distributed: false } },
     dataLabels: { enabled: false },
@@ -231,14 +259,14 @@ export default function Analytics() {
 
 
   const sparkOptions = {
-    chart: { type: 'area', sparkline: { enabled: true }, animations: { enabled: true, speed: 450 } },
+    chart: { type: 'area', sparkline: { enabled: true }, animations: { enabled: false } },
     stroke: { curve: 'smooth', width: 2.5, lineCap: 'round' },
     fill: { type: 'gradient', gradient: { opacityFrom: .3, opacityTo: .02, stops: [0, 100] } },
     dataLabels: { enabled: false }, markers: { size: 0 }, tooltip: { enabled: false },
     yaxis: { min: 0 }, grid: { show: false }
   }
   const onlineGaugeOptions = {
-    chart: { type: 'radialBar', sparkline: { enabled: true }, animations: { enabled: true, speed: 500 } },
+    chart: { type: 'radialBar', sparkline: { enabled: true }, animations: { enabled: false } },
     colors: ['#299b69'],
     plotOptions: { radialBar: { startAngle: -110, endAngle: 110, hollow: { size: '64%' }, track: { background: 'var(--analytics-soft)', strokeWidth: '100%', margin: 0 }, dataLabels: { name: { show: false }, value: { show: true, offsetY: 5, fontSize: '13px', fontWeight: 750, color: 'var(--analytics-ink)', formatter: value => Math.round(value) + '%' } } } },
     stroke: { lineCap: 'round' }
@@ -265,7 +293,7 @@ export default function Analytics() {
 
     <div className="analytics-toolbar"><div className="analytics-range-tabs">{[['7','7 days'],['30','30 days'],['90','3 months'],['180','6 months'],['365','1 year']].map(([value, label]) => <button key={value} className={range === value ? 'active' : ''} onClick={() => { if (range !== value) { setRangeLoading(true); setRange(value) } }}>{label}</button>)}</div><span className="analytics-period">{labelDate(startDate)} – {labelDate(endDate)} · IST</span></div>
     {error && <div className="analytics-error" role="alert">{error}</div>}
-    {loading && <div className="analytics-loading"><span/> Syncing live Firebase data…</div>}
+    {loading && <ViewportPortal><div className="analytics-range-loading" role="status" aria-live="polite"><div className="analytics-range-loading-card"><span className="analytics-range-spinner"/><strong>Loading analytics dashboard</strong><small>Connecting to live portal data…</small></div></div></ViewportPortal>}
 
     <div className="analytics-bento-grid">
     <section className="analytics-kpis">
