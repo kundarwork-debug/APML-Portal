@@ -202,7 +202,6 @@ export default function Directory(){
     <div className="directory-heading">
       <div className="directory-kicker"><MapPinned size={15}/> APML UNIFIED ENTERPRISE DIRECTORY · NEW DATABASE</div>
       <h1>APML Hub &amp; Branch <span>Directory</span></h1>
-      <p>Find branch locations and contact details in one place. This page uses the separate portalapml Firebase project. Search by city, branch, officer name or phone number.</p>
       <div className="directory-live"><i/> Firebase real-time sync <b>{activeCount.toLocaleString('en-IN')} active records</b></div>
       <button className={admin?'directory-admin directory-admin-active':'directory-admin directory-google-admin'} onClick={toggleAdmin} disabled={busy} title={admin?'Exit admin view':'Sign in with Google'} aria-label={admin?'Exit admin view':'Sign in with Google'}>{busy?<span className="admin-button-spinner"/>:admin?<LogOut size={17}/>:<GoogleMark/>}</button>
     </div>
