@@ -223,3 +223,7 @@ html[data-theme="dark"] .directory-error{color:#ff9298}
  .directory-heading p{font-size:11px}
  .directory-heading .directory-admin{top:11px;right:11px}
 }
+
+/* Hub directory header: use an opaque solid surface like Field Officer. */
+.directory-heading{background:#fff!important}
+html[data-theme="dark"] .directory-heading{background:#202630!important}
