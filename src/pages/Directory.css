@@ -208,3 +208,18 @@ html[data-theme="dark"] .directory-error{color:#ff9298}
 .directory-address a{font-weight:800}
 .directory-form-grid label small{font-size:10px;font-weight:500;line-height:1.5;color:var(--muted)}
 @media(max-width:620px){.directory-heading{padding:20px 16px 18px}.directory-admin{right:14px;top:14px}.directory-heading p{padding-right:0}.directory-panel{padding:15px}}
+
+
+/* Compact header: bring the directory title area closer to the scale of the existing portal pages. */
+.directory-heading{padding:16px 20px 15px;margin-bottom:16px;border-radius:14px;box-shadow:0 4px 14px #20212408}
+.directory-kicker{font-size:9px;margin-bottom:5px;letter-spacing:.13em}
+.directory-heading h1{font-size:clamp(25px,3vw,32px);line-height:1.12}
+.directory-heading p{font-size:12px;line-height:1.5;margin:6px 0 9px;max-width:680px}
+.directory-live{padding:5px 9px;font-size:10px}
+.directory-heading .directory-admin{top:14px;right:16px}
+@media(max-width:620px){
+ .directory-heading{padding:15px 14px 13px;margin-bottom:14px}
+ .directory-heading h1{font-size:26px}
+ .directory-heading p{font-size:11px}
+ .directory-heading .directory-admin{top:11px;right:11px}
+}
