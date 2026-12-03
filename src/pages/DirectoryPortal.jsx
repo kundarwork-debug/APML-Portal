@@ -16,7 +16,7 @@ const firebaseConfig = {
   measurementId: 'G-GXLWXXBT7P'
 }
 const CITIES = ['Mumbai','Pune','Gurgaon','Ahmedabad','Delhi','Bangalore','Kolkata','Hyderabad','Chennai','Indore','Jaipur','Nagpur','Surat','Lucknow']
-const EMPTY = { category:'', location:'', region:'', designation:'', name:'', contact:'', address:'', isDeleted:false }
+const EMPTY = { category:'', location:'', region:'', designation:'', name:'', contact:'', address:'', mapLink:'', isDeleted:false }
 let firebasePromise
 function loadScript(src) {
   if (!firebasePromise) firebasePromise = (async () => {
@@ -112,6 +112,10 @@ export default function Directory(){
   async function saveRecord(record){
     if(!db){notify('Directory is not connected.');return}
     if(!record.name.trim()||!record.location.trim()){notify('Name and location are required.');return}
+    if(record.mapLink?.trim()){
+      try{const url=new URL(record.mapLink.trim());if(url.protocol!=='https:'||!/(^|\\.)google\\.com$|(^|\\.)goo\\.gl$/.test(url.hostname))throw new Error();record={...record,mapLink:url.toString()}}
+      catch{notify('Enter a valid Google Maps link (https://maps.google.com or https://www.google.com/maps/...).');return}
+    }
     try{
       setBusy(true)
       if(record.id) await db.child(record.id).set({...record,isDeleted:deleted(record)})
@@ -144,7 +148,7 @@ export default function Directory(){
       const missing=required.filter(h=>!headers.includes(h));if(missing.length)throw new Error('Missing columns: '+missing.join(', '))
       const normalized=source.map((row,index)=>{
         const get=k=>{const key=Object.keys(row).find(h=>String(h).trim().toLowerCase()===k);return key?String(row[key]??'').trim():''}
-        return {rowNumber:index+2,record:{category:get('category'),name:get('contactname'),contact:get('contactnumber').replace(/\s+/g,''),designation:get('designation'),address:get('fulladdress'),location:get('location'),region:get('region'),isDeleted:false}}
+        return {rowNumber:index+2,record:{category:get('category'),name:get('contactname'),contact:get('contactnumber').replace(/\s+/g,''),designation:get('designation'),address:get('fulladdress'),mapLink:get('googlemapslink'),location:get('location'),region:get('region'),isDeleted:false}}
       })
       const invalid=normalized.filter(x=>!x.record.category||!x.record.name||!x.record.contact)
       const existing=new Set(rows.filter(r=>!deleted(r)).map(r=>String(r.contact||'').replace(/\D/g,'')+'|'+String(r.location||'').trim().toLowerCase()))
@@ -221,14 +225,14 @@ export default function Directory(){
             <div className="directory-person"><div className="directory-avatar">{initials}</div><div><b>{name}{isDeleted?' · DELETED':''}</b><small>{item.designation||item.category||'Record'}</small></div></div>
             <div className="directory-location"><b>{item.location||'N/A'}</b><small>{item.region||''}</small></div>
             {item.contact?<button type="button" className="directory-phone directory-copy-phone" onClick={()=>copyNumber(item.contact)} title="Copy phone number" aria-label={'Copy phone number '+item.contact}><Phone size={14}/>{item.contact}</button>:<span className="directory-phone"><Phone size={14}/>No number</span>}
-            <div className="directory-address"><span>{item.address||'No address specified'}</span><div><a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(item.address||item.location||'')} target="_blank" rel="noreferrer"><MapPin size={13}/> Maps <ExternalLink size={11}/></a><button onClick={()=>copyAddress(item.address||'')}><Copy size={13}/> Copy</button></div></div>
+            <div className="directory-address"><span>{item.address||'No address specified'}</span><div><a href={item.mapLink||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(item.address||item.location||''))} target="_blank" rel="noreferrer"><MapPin size={13}/> Maps <ExternalLink size={11}/></a><button onClick={()=>copyAddress(item.address||'')}><Copy size={13}/> Copy</button></div></div>
             <div className="directory-row-actions">{isDeleted?(admin?<><button title="Restore contact" onClick={()=>updateFlag(item.id,{isDeleted:false})}><RotateCcw size={16}/></button><button className="danger" title="Delete permanently" onClick={()=>permanentlyDelete(item.id)}><Trash2 size={16}/></button></>:null):<><button title="Edit contact" onClick={()=>setEdit({...item})}><Pencil size={16}/></button><button className="danger" title="Delete contact" onClick={()=>updateFlag(item.id,{isDeleted:true})}><Trash2 size={16}/></button></>}</div>
           </article>
         })}
       </div>}
       <div className="directory-footer-count">Showing {visible.length.toLocaleString('en-IN')} of {(admin?rows.length:rows.filter(r=>!deleted(r)).length).toLocaleString('en-IN')} directory records{admin?' · Admin view includes deleted contacts':''}</div>
     </section>
-    {edit&&<ViewportPortal onEscape={() => setEdit(null)}><div className="directory-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEdit(null)}}><form className="directory-modal" onSubmit={e=>{e.preventDefault();saveRecord(edit)}}><div className="directory-modal-head"><div><b>{edit.id?'Edit contact':'Create new contact'}</b><small>Directory record details</small></div><button type="button" onClick={()=>setEdit(null)} aria-label="Close"><X size={19}/></button></div><div className="directory-form-grid">{[['category','Category'],['location','Location / Branch'],['region','Region'],['designation','Designation / Role'],['name','Contact person name'],['contact','Contact number']].map(([key,label])=><label key={key}>{label}<input required={key==='location'||key==='name'} value={edit[key]||''} onChange={e=>setEdit(v=>({...v,[key]:e.target.value}))}/></label>)}<label className="wide">Full address<textarea rows="3" value={edit.address||''} onChange={e=>setEdit(v=>({...v,address:e.target.value}))}/></label></div><div className="directory-modal-actions"><button type="button" className="directory-btn" onClick={()=>setEdit(null)}>Cancel</button><button type="submit" className="directory-btn create" disabled={busy}>{busy?'Saving…':'Save contact'}</button></div></form></div></ViewportPortal>}
+    {edit&&<ViewportPortal onEscape={() => setEdit(null)}><div className="directory-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEdit(null)}}><form className="directory-modal" onSubmit={e=>{e.preventDefault();saveRecord(edit)}}><div className="directory-modal-head"><div><b>{edit.id?'Edit contact':'Create new contact'}</b><small>Directory record details</small></div><button type="button" onClick={()=>setEdit(null)} aria-label="Close"><X size={19}/></button></div><div className="directory-form-grid">{[['category','Category'],['location','Location / Branch'],['region','Region'],['designation','Designation / Role'],['name','Contact person name'],['contact','Contact number']].map(([key,label])=><label key={key}>{label}<input required={key==='location'||key==='name'} value={edit[key]||''} onChange={e=>setEdit(v=>({...v,[key]:e.target.value}))}/></label>)}<label className="wide">Full address<textarea rows="3" value={edit.address||''} onChange={e=>setEdit(v=>({...v,address:e.target.value}))}/></label><label className="wide">Google Maps link <input type="url" inputMode="url" placeholder="https://www.google.com/maps/..." value={edit.mapLink||''} onChange={e=>setEdit(v=>({...v,mapLink:e.target.value}))}/><small>Paste the branch’s Google Maps share link. If left blank, Maps will search using the address/location.</small></label></div><div className="directory-modal-actions"><button type="button" className="directory-btn" onClick={()=>setEdit(null)}>Cancel</button><button type="submit" className="directory-btn create" disabled={busy}>{busy?'Saving…':'Save contact'}</button></div></form></div></ViewportPortal>}
     {toast&&<div className="directory-toast">{toast}</div>}
     {busy&&<div className="directory-busy"><LoaderCircle size={20}/> Working…</div>}
   </div>
