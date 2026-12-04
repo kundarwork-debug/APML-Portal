@@ -181,9 +181,14 @@ const download=async()=>{
    .sort((a,b)=>a-b);
   let pageStart=0,pageIndex=0;
   while(pageStart<canvas.height){
-   const idealEnd=Math.min(canvas.height,pageStart+pagePixelHeight);
+   const remainingHeight=canvas.height-pageStart;
+   // html2canvas can round an exact A4-height element up by a few pixels.
+   // Treat that tiny remainder as part of the current page instead of
+   // creating a practically empty trailing page.
+   const isFinalPage=remainingHeight<=pagePixelHeight+8;
+   const idealEnd=isFinalPage?canvas.height:Math.min(canvas.height,pageStart+pagePixelHeight);
    let pageEnd=idealEnd;
-   if(idealEnd<canvas.height){
+   if(!isFinalPage&&idealEnd<canvas.height){
     // Prefer ending after a complete table row, paragraph or terms item.
     // Avoid an excessively short page if the previous safe boundary is far away.
     const safe=safeBreaks.filter(y=>y>pageStart+pagePixelHeight*.55&&y<=idealEnd);
