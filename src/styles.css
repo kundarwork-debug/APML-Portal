@@ -1395,3 +1395,59 @@ html[data-theme="dark"] .apml-mascot-name-form .apml-mascot-name-cancel{border-c
 /* Shared Lucide module icon tile used by homepage and Calculator Hub */
 .apml-module-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;padding:0;border:1px solid #f0d7d4;border-radius:14px;background:#fff5f4;color:#b4232c;box-sizing:border-box}
 html[data-theme="dark"] .apml-module-icon{border-color:rgba(252,165,165,.2);background:rgba(185,28,28,.16);color:#fca5a5}
+
+
+/* Homepage motion polish — Echo-inspired, APML-native and intentionally restrained. */
+.home-page .apml-mascot-halo{
+  animation:apmlHomeHalo 5.8s ease-in-out infinite;
+}
+.home-page .apml-mascot-squash{
+  animation:apmlHomeMascotFloat 4.8s ease-in-out infinite;
+}
+.home-page .legacy-tool-card.apml-reveal{
+  transition-delay:var(--tool-delay,0ms);
+  will-change:opacity,transform;
+}
+.home-page .legacy-tool-card{
+  transition:
+    opacity .62s ease,
+    transform .62s cubic-bezier(.2,.7,.2,1),
+    box-shadow .24s ease,
+    border-color .24s ease;
+}
+.home-page .legacy-tool-card.apml-reveal:not(.is-visible){
+  transform:translate3d(0,22px,0) scale(.99);
+}
+.home-page .legacy-tool-card.apml-reveal.is-visible{
+  transform:translate3d(0,0,0) scale(1);
+}
+.home-page .legacy-tool-card.apml-reveal.is-visible:hover{
+  transform:translate3d(0,-4px,0) scale(1);
+}
+.home-page .legacy-telemetry>div{
+  transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease;
+}
+.home-page .legacy-telemetry-link:hover .legacy-telemetry>div{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--apml-red-500) 30%,var(--apml-border));
+}
+@keyframes apmlHomeMascotFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-5px)}
+}
+@keyframes apmlHomeHalo{
+  0%,100%{opacity:.72;transform:scale(.96)}
+  50%{opacity:1;transform:scale(1.06)}
+}
+@media(max-width:600px){
+  .home-page .legacy-tool-card.apml-reveal{transition-delay:0ms}
+  .home-page .legacy-tool-card.apml-reveal:not(.is-visible){transform:translate3d(0,14px,0)}
+  .home-page .legacy-tool-card.apml-reveal.is-visible:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .home-page .apml-mascot-halo,
+  .home-page .apml-mascot-squash{animation:none!important}
+  .home-page .legacy-tool-card,
+  .home-page .legacy-telemetry>div{transition:none!important}
+  .home-page .legacy-tool-card.apml-reveal:not(.is-visible){transform:none}
+}
