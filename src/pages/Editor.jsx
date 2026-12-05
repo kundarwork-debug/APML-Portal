@@ -133,92 +133,132 @@ const reset=async()=>{const result=await editorAlert({icon:'warning',title:'Rese
 const download=async()=>{
  if(!shared.custName.trim()||!shared.fromCity.trim()||!shared.toCity.trim()){await editorAlert({icon:'warning',title:'Fill in the quotation details',text:'Please enter the customer name, moving-from location and moving-to location before generating the PDF.'});return}
  if(t.grand<=0){await editorAlert({icon:'warning',title:'Fill in the amount',text:'Please enter a valid quotation amount before generating the PDF.'});return}
- setBusy(true);setStatus('Preparing A4 PDF…');
+ setBusy(true);setStatus('Preparing vector A4 PDF…');
  const showGenerationResult=async options=>{setBusy(false);await new Promise(resolve=>requestAnimationFrame(()=>resolve()));await editorAlert(options)};
- let exportStage=null;
  try{
   const load=(src,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=()=>ok()?res():rej(Error('PDF library failed'));e.onerror=()=>rej(Error('Could not load PDF library'));document.head.append(e)});
-  await Promise.all([load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>!!window.html2canvas),load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>!!window.jspdf?.jsPDF)]);
-  const issuedDocNo=await reserveQuotationNumber(company)
-  patch('docNo',issuedDocNo)
-  setStatus('Reserved quotation number '+issuedDocNo+' — preparing PDF…')
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-  const source=preview.current?.querySelector('.quote-document');
-  if(!source)throw Error('Quotation preview is not ready.');
-  if(document.fonts?.ready)await document.fonts.ready;
-  // Export an unscaled copy. The live preview is responsively transformed on
-  // tablet/mobile; capturing it directly makes html2canvas shrink the PDF.
-  exportStage=document.createElement('div');
-  exportStage.setAttribute('aria-hidden','true');
-  exportStage.style.cssText='position:fixed;left:-12000px;top:0;width:794px;min-height:1123px;margin:0;padding:0;overflow:visible;background:#fff;z-index:-1;transform:none;zoom:1;pointer-events:none;';
-  const exportNode=source.cloneNode(true);
-  // Ensure the freshly reserved number is present in the PDF snapshot even if React has not committed its state update yet.
-  const numberWalker=document.createTreeWalker(exportNode,NodeFilter.SHOW_TEXT);
-  let numberTextNode;
-  while((numberTextNode=numberWalker.nextNode())){
-   if(numberTextNode.nodeValue?.includes(d.docNo))numberTextNode.nodeValue=numberTextNode.nodeValue.replaceAll(d.docNo,issuedDocNo);
-  }
-  exportNode.style.cssText+=';display:block!important;position:relative!important;left:auto!important;top:auto!important;width:794px!important;min-width:794px!important;max-width:794px!important;min-height:1123px!important;height:auto!important;margin:0!important;padding-bottom:40px!important;transform:none!important;zoom:1!important;box-sizing:border-box!important;overflow:visible!important;';
-  exportStage.appendChild(exportNode);
-  document.body.appendChild(exportStage);
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const exportHeight=Math.max(1123,exportNode.scrollHeight,Math.ceil(exportNode.getBoundingClientRect().height));
-  const canvas=await window.html2canvas(exportNode,{scale:2,useCORS:true,backgroundColor:'#ffffff',width:794,height:exportHeight,windowWidth:1200,windowHeight:Math.max(1200,exportHeight),scrollX:0,scrollY:0,logging:false});
-  if(!canvas.width||!canvas.height)throw Error('Could not render the quotation page.');
-  const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+  await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>!!window.jspdf?.jsPDF);
+  await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js',()=>!!window.jspdf?.jsPDF?.API?.autoTable);
+  const issuedDocNo=await reserveQuotationNumber(company);
+  patch('docNo',issuedDocNo);
+  setStatus('Reserved quotation number '+issuedDocNo+' — building vector PDF…');
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
   const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight();
-  // Keep the quotation at a constant A4 width. Split tall content across
-  // pages instead of scaling the entire quotation down to fit one page.
-  const pxPerMm=canvas.width/pageW;
-  const pagePixelHeight=pageH*pxPerMm;
-  const scaleToExport=canvas.width/794;
-  const safeBreaks=[...exportNode.querySelectorAll('tr, li, p, .doc-footer')]
-   .map(element=>{
-    const rect=element.getBoundingClientRect(),root=exportNode.getBoundingClientRect();
-    return Math.round((rect.bottom-root.top)*scaleToExport);
-   })
-   .filter(y=>y>0&&y<canvas.height)
-   .sort((a,b)=>a-b);
-  let pageStart=0,pageIndex=0;
-  while(pageStart<canvas.height){
-   const remainingHeight=canvas.height-pageStart;
-   // html2canvas can round an exact A4-height element up by a few pixels.
-   // Treat that tiny remainder as part of the current page instead of
-   // creating a practically empty trailing page.
-   const isFinalPage=remainingHeight<=pagePixelHeight+8;
-   const idealEnd=isFinalPage?canvas.height:Math.min(canvas.height,pageStart+pagePixelHeight);
-   let pageEnd=idealEnd;
-   if(!isFinalPage&&idealEnd<canvas.height){
-    // Prefer ending after a complete table row, paragraph or terms item.
-    // Avoid an excessively short page if the previous safe boundary is far away.
-    const safe=safeBreaks.filter(y=>y>pageStart+pagePixelHeight*.55&&y<=idealEnd);
-    if(safe.length)pageEnd=safe[safe.length-1];
+  const left=16,right=pageW-16,contentW=right-left;
+  const exact=company==='exact';
+  const ink=exact?[26,26,26]:[22,35,74];
+  const accent=exact?[185,28,28]:[30,64,175];
+  const moneyText=value=>money(value);
+  const drawHeader=()=>{
+   if(exact){
+    pdf.setFillColor(255,253,248);pdf.rect(0,0,pageW,29,'F');
+    pdf.setTextColor(...accent);pdf.setFont('helvetica','bold');pdf.setFontSize(17);
+    pdf.text(String(d.companyName).toUpperCase(),pageW/2,15,{align:'center',maxWidth:contentW});
+    pdf.setTextColor(...ink);pdf.setFontSize(9);pdf.text(String(d.cin||''),pageW/2,22,{align:'center'});
+    pdf.setDrawColor(26,26,26);pdf.setLineWidth(.8);pdf.line(0,29,pageW,29);
+   }else{
+    pdf.setFillColor(255,247,207);pdf.rect(0,0,pageW,34,'F');
+    pdf.setTextColor(...accent);pdf.setFont('helvetica','bold');pdf.setFontSize(17);
+    pdf.text(String(d.companyName).toUpperCase(),pageW/2,14,{align:'center',maxWidth:contentW});
+    pdf.setTextColor(34,34,34);pdf.setFont('helvetica','normal');pdf.setFontSize(8.5);
+    const details=[d.cin,'Regd. Office: '+d.addr,'Phone: '+d.phone+(d.showEmail&&d.email?' · Email: '+d.email:'')].filter(Boolean).join('  |  ');
+    const lines=pdf.splitTextToSize(details,contentW-8).slice(0,2);
+    pdf.text(lines,pageW/2,20,{align:'center',lineHeightFactor:1.25});
+    pdf.setDrawColor(...accent);pdf.setLineWidth(1);pdf.line(0,34,pageW,34);
    }
-   if(pageEnd<=pageStart)pageEnd=idealEnd;
-   const sliceHeight=Math.ceil(pageEnd-pageStart);
-   const pageCanvas=document.createElement('canvas');
-   pageCanvas.width=canvas.width;
-   pageCanvas.height=sliceHeight;
-   const context=pageCanvas.getContext('2d');
-   if(!context)throw Error('Could not prepare an A4 PDF page.');
-   context.fillStyle='#ffffff';
-   context.fillRect(0,0,pageCanvas.width,pageCanvas.height);
-   context.drawImage(canvas,0,pageStart,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
-   if(pageIndex>0)pdf.addPage();
-   const pageImage=pageCanvas.toDataURL('image/jpeg',.96);
-   pdf.addImage(pageImage,'JPEG',0,0,pageW,Math.min(pageH,sliceHeight/pxPerMm),undefined,'FAST');
-   pageCanvas.width=0;
-   pageCanvas.height=0;
-   pageStart=pageEnd;
-   pageIndex++;
+  };
+  const bodyTop=exact?36:41;
+  drawHeader();
+  let y=bodyTop;
+  pdf.setTextColor(...ink);pdf.setFont('helvetica','normal');pdf.setFontSize(9.5);
+  const leftMeta=exact?'Date: '+shared.date:d.gstLabel+': '+d.gstNo;
+  const rightMeta=exact?d.docNoLabel+': '+issuedDocNo:'Date: '+shared.date;
+  pdf.text(leftMeta,left,y);pdf.text(rightMeta,right,y,{align:'right'});y+=8;
+  if(exact){pdf.text('GST No: '+d.gstNo,left,y);y+=5}
+  pdf.setFont('helvetica','normal');pdf.text(exact?'MR. / MS.:':'TO:',left,y);
+  pdf.setFont('helvetica','bold');pdf.text(String(shared.custName||''),left+(exact?24:10),y);y+=5;
+  pdf.setFont('helvetica','normal');
+  pdf.text('Company Name: '+String(shared.custCompany||''),left,y);y+=5;
+  pdf.text('GST No: '+String(shared.custGst||''),left,y);y+=5;
+  if(!exact){pdf.text(d.docNoLabel+': '+issuedDocNo,left,y);y+=5}
+  y+=2;
+  pdf.setFont('helvetica','bold');pdf.setFontSize(exact?13:14);pdf.setTextColor(...accent);
+  pdf.text('QUOTATION',pageW/2,y,{align:'center'});y+=7;
+  pdf.setTextColor(...ink);pdf.setFont('helvetica','normal');pdf.setFontSize(9.5);
+  const intro=exact
+   ?'Dear Sir / Mam?\n\nBelow are our best prices for moving your '+shared.fromCity+' to '+shared.toCity+'. We hope you will find our price competitive enough and will give us an opportunity to service you.'
+   :'We thank you for your inquiry to move your household goods from '+shared.fromCity+' to '+shared.toCity+'. We have pleasure in quoting our charges as follows:';
+  const introLines=pdf.splitTextToSize(intro.replace('Dear Sir / Mam?','Dear Sir / Mam,'),contentW);
+  pdf.text(introLines,left,y,{lineHeightFactor:1.35});y+=introLines.length*4.4+5;
+  const tableBody=d.costItems.map((item,index)=>exact
+   ?[String(item.label||''),moneyText(item.amount)]
+   :[String(index+1),String(item.label||''),moneyText(item.amount)]);
+  if(exact){
+   tableBody.push(['Total',moneyText(t.subtotal)],['GST Charges @ '+(Number(d.gstPercent)||0)+'%',moneyText(t.gst)],['Total with GST',moneyText(t.grand)]);
+  }else{
+   tableBody.push([String(d.costItems.length+1),'Total',moneyText(t.subtotal)],[String(d.costItems.length+2),'GST Charges @ '+(Number(d.gstPercent)||0)+'%',moneyText(t.gst)],[ '', 'Total with GST',moneyText(t.grand)]);
+  }
+  pdf.autoTable({
+   startY:y,
+   head:[exact?['Cost Item','Amount (INR)']:['S.No','Particulars','Amount (INR)']],
+   body:tableBody,
+   theme:'grid',
+   margin:{left,right,top:exact?36:41,bottom:16},
+   styles:{font:'helvetica',fontSize:9,cellPadding:2.1,textColor:ink,lineColor:ink,lineWidth:.2,overflow:'linebreak',valign:'middle'},
+   headStyles:{fillColor:exact?[241,237,227]:[30,64,175],textColor:exact?[17,17,17]:[255,255,255],fontStyle:'bold'},
+   columnStyles:exact?{0:{cellWidth:contentW-42},1:{cellWidth:42,halign:'right'}}:{0:{cellWidth:14,halign:'center'},1:{cellWidth:contentW-56},2:{cellWidth:42,halign:'right'}},
+   didParseCell:data=>{
+    if(data.section==='body'&&data.row.index>=tableBody.length-3){
+     data.cell.styles.fontStyle='bold';
+     if(data.row.index===tableBody.length-1)data.cell.styles.fillColor=exact?[247,243,234]:[244,217,62];
+     else if(data.row.index===tableBody.length-3)data.cell.styles.fillColor=exact?[255,255,255]:[255,255,255];
+    }
+   },
+   didDrawPage:()=>drawHeader()
+  });
+  y=(pdf.lastAutoTable?.finalY||y)+7;
+  const ensureSpace=height=>{
+   if(y+height>pageH-14){pdf.addPage();drawHeader();y=bodyTop+3}
+  };
+  ensureSpace(9);
+  pdf.setTextColor(...ink);pdf.setFont('helvetica','bold');pdf.setFontSize(10.5);
+  pdf.text('TERMS & CONDITION:',left,y);y+=6;
+  pdf.setFont('helvetica','normal');pdf.setFontSize(exact?8.7:8.4);
+  const terms=Array.isArray(d.terms)?d.terms:[];
+  terms.forEach((term,index)=>{
+   const lines=pdf.splitTextToSize((index+1)+'. '+String(term||''),contentW-3);
+   const height=lines.length*(exact?3.8:4)+2;
+   ensureSpace(height);
+   pdf.text(lines,left+1,y,{lineHeightFactor:1.25});
+   y+=height;
+  });
+  y+=4;
+  if(exact){
+   const footer=''+d.addrLabel+': '+d.addr+'\nPhone: '+d.phone;
+   const lines=pdf.splitTextToSize(footer,contentW);
+   ensureSpace(lines.length*4.2+4);
+   pdf.setFontSize(9);pdf.text(lines,left,y,{lineHeightFactor:1.35});
+  }else{
+   const footer='Thanking you and looking forward to rendering our service to you.\nWith Regards,';
+   const lines=pdf.splitTextToSize(footer,contentW);
+   ensureSpace(lines.length*4.2+24);
+   pdf.setFontSize(9);pdf.text(lines,left,y,{lineHeightFactor:1.35});
+   y+=lines.length*4.2+13;
+   pdf.setFont('helvetica','bold');pdf.text('M/s '+d.companyName,right,y,{align:'right'});
+  }
+  const totalPages=pdf.getNumberOfPages();
+  for(let page=1;page<=totalPages;page++){
+   pdf.setPage(page);pdf.setFont('helvetica','normal');pdf.setFontSize(7);pdf.setTextColor(110,110,110);
+   pdf.text('Page '+page+' of '+totalPages,pageW-12,pageH-7,{align:'right'});
   }
   const clean=x=>String(x||'').replace(/[^a-zA-Z0-9 ]/g,'').trim()||'Customer';
-  const name=clean(shared.custName)+'_'+clean(d.companyName)+'.pdf',file=pdf.output('blob'),url=URL.createObjectURL(file),a=document.createElement('a');
+  const name=clean(shared.custName)+'_'+clean(d.companyName)+'.pdf';
+  const file=pdf.output('blob'),url=URL.createObjectURL(file),a=document.createElement('a');
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
-  setStatus('PDF downloaded. Updating the generated-PDF count in the background…');
+  setStatus('Vector PDF downloaded. Updating the generated-PDF count in the background…');
   setBusy(false);
   if(window.APMNotify?.send){try{window.APMNotify.send({type:'pdf',title:'PDF generated',file:name,details:{Customer:shared.custName,Company:d.companyName,Route:shared.fromCity+' to '+shared.toCity}})}catch{}}
-  // Fire-and-forget delayed Telegram document delivery. It must not delay the user's PDF.
   void queueQuotationPdfForTelegram(file,name,{quotationNo:issuedDocNo,customer:shared.custName,company:d.companyName,route:shared.fromCity+' to '+shared.toCity,total:'INR '+money(t.grand)});
   void (async()=>{
    let countError=null,driveError=null;
@@ -226,13 +266,13 @@ const download=async()=>{
    void logApmlAction({action:'PDF generated',module:'Editor',item:name,details:d.companyName,fileName:name,folder:'Quotation',fileSize:file.size,fileType:'application/pdf'})
    setStatus('PDF downloaded. Saving a copy to Drive/Quotation in the background…');
    try{await saveQuotationToDrive(file,name)}catch(error){driveError=error;console.warn('Quotation Drive save failed:',error)}
-   const countStatus=countError?`PDF count update failed: ${countError.message||countError}`:'PDF generated count updated';
-   const driveStatus=driveError?`Drive save failed: ${driveError.message||driveError}`:'saved to Drive/Quotation';
-   setStatus(`PDF downloaded. ${countStatus}; ${driveStatus}.`);
+   const countStatus=countError?'PDF count update failed: '+(countError.message||countError):'PDF generated count updated';
+   const driveStatus=driveError?'Drive save failed: '+(driveError.message||driveError):'saved to Drive/Quotation';
+   setStatus('PDF downloaded. '+countStatus+'; '+driveStatus+'.');
   })();
-  await showGenerationResult({icon:'success',title:'PDF downloaded',text:'Your quotation is ready! 💛 Your PDF is downloading now. We’re taking care of the remaining saves in the background.'});
+  await showGenerationResult({icon:'success',title:'PDF downloaded',text:'Your quotation is ready! 💛 Your selectable-text, vector-based PDF is downloading now. We’re taking care of the remaining saves in the background.'});
  }catch(e){console.error(e);await showGenerationResult({icon:'error',title:'PDF generation failed',text:e?.message||'Please try again.'})}
- finally{exportStage?.remove();setBusy(false)}
+ finally{setBusy(false)}
 }
 return <div className="editor-page"><div className={`editor-layout mobile-${mobileView}`}><section className="editor-panel">
 <div className="mobile-editor-switch"><button className={mobileView==='edit'?'active':''} onClick={()=>setMobileView('edit')}>Edit quotation</button><button className={mobileView==='preview'?'active':''} onClick={()=>setMobileView('preview')}>Preview</button></div><div className="company-tabs"><button className={company==='exact'?'active exact':'exact'} onClick={()=>{setCompany('exact');setStatus('')}}>Exact Container<br/>Logistics</button><button className={company==='maxcare'?'active maxcare':'maxcare'} onClick={()=>{setCompany('maxcare');setStatus('')}}>Maxcare Packers<br/>&amp; Movers</button></div>
