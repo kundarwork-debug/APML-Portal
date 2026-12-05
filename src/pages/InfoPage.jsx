@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Grid2X2, UserRound, ExternalLink, Sparkles, Coffee, Pizza, QrCode, X } from 'lucide-react'
+import { Grid2X2, UserRound, ExternalLink, Sparkles, Coffee, QrCode, X } from 'lucide-react'
 import ViewportPortal from '../components/ViewportPortal'
 import './InfoPage.css'
 import { InfiniteSlider } from '../components/core/infinite-slider'
 
-const aboutIcons={grid_view:Grid2X2,person:UserRound,open_in_new:ExternalLink,auto_awesome:Sparkles,coffee:Coffee,local_pizza:Pizza,qr_code_2:QrCode,close:X}
+const aboutIcons={grid_view:Grid2X2,person:UserRound,open_in_new:ExternalLink,auto_awesome:Sparkles,coffee:Coffee,qr_code_2:QrCode,close:X}
 function LucideIcon({name,size=20}){const Icon=aboutIcons[name]||Grid2X2;return <span className="about-lucide-icon" aria-hidden="true"><Icon size={size} strokeWidth={1.9}/></span>}
 
 const technologies = [{"name":"React","slug":"react","color":"61DAFB"},{"name":"Vite","slug":"vite","color":"646CFF"},{"name":"Firebase","slug":"firebase","color":"FFCA28"},{"name":"Cloudflare","slug":"cloudflare","color":"F38020"},{"name":"Vercel","slug":"vercel","color":"FFFFFF"}]
@@ -52,7 +52,6 @@ export default function InfoPage(){
     <p>If APML Portal has been useful to you, you can support its continued development with a small treat.</p>
     <div className="product-about-support-actions">
      <a className="product-about-support-button" href="https://buymeacoffee.com/kundarwork" target="_blank" rel="noopener noreferrer"><LucideIcon name="coffee" size={17}/> Buy me a coffee</a>
-     <a className="product-about-support-button" href="https://bondin.io/kundarwork/support" target="_blank" rel="noopener noreferrer"><LucideIcon name="local_pizza" size={17}/> Buy me a pizza</a>
     </div>
    </div>
    <button type="button" className="product-about-qr" onClick={()=>setQrOpen(true)} aria-label="Open large UPI payment QR code">
