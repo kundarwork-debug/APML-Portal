@@ -137,10 +137,8 @@ const download=async()=>{
  const showGenerationResult=async options=>{setBusy(false);await new Promise(resolve=>requestAnimationFrame(()=>resolve()));await editorAlert(options)};
  try{
   const load=(src,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=()=>ok()?res():rej(Error('PDF library failed'));e.onerror=()=>rej(Error('Could not load PDF library'));document.head.append(e)});
-  await Promise.all([
-   load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>!!window.jspdf?.jsPDF),
-   load('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js',()=>!!window.jspdf?.jsPDF?.API?.autoTable)
-  ]);
+  await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>!!window.jspdf?.jsPDF);
+  await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js',()=>!!window.jspdf?.jsPDF?.API?.autoTable);
   const issuedDocNo=await reserveQuotationNumber(company);
   patch('docNo',issuedDocNo);
   setStatus('Reserved quotation number '+issuedDocNo+' — building vector PDF…');
