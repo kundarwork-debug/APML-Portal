@@ -15,7 +15,7 @@ export default function StorageRate(){
     const storage=storagePerMonth*duration, fov=fovPerMonth*duration, subtotal=storage+fov, gst=subtotal*.18
     return {cft,value,duration,chargeableCft,storage,fov,subtotal,gst,total:subtotal+gst}
   },[volume,goodsValue,months])
-  const valid=result.cft>0&&result.value>0&&result.duration>0
+  const valid=result.cft>0&&result.duration>0
   return <main className="storage-rate-page">
     <header className="storage-rate-hero">
       <Link className="storage-rate-back" to="/calculator-hub"><ArrowLeft size={15}/> Calculator Hub</Link>
@@ -44,12 +44,12 @@ export default function StorageRate(){
         </div>
         <div className="storage-rate-lines">
           <div><span>Storage charge <small>{result.chargeableCft.toLocaleString('en-IN')} CFT × ₹15 × {result.duration} month(s)</small></span><b>{valid?money(result.storage):'—'}</b></div>
-          <div><span>FOV <small>1% × {money(result.value)} × {result.duration} month(s)</small></span><b>{valid?money(result.fov):'—'}</b></div>
-          <div><span>Subtotal</span><b>{valid?money(result.subtotal):'—'}</b></div>
-          <div><span>GST <small>18%</small></span><b>{valid?money(result.gst):'—'}</b></div>
+          <div><span>FOV (Extra) <small>1% × declared goods value × {result.duration} month(s) · charged separately</small></span><b>{valid&&result.value>0?money(result.fov):'Enter goods value'}</b></div>
+          <div><span>Storage subtotal</span><b>{valid?money(result.storage):'—'}</b></div>
+          <div><span>GST on storage <small>18%</small></span><b>{valid?money(result.storage*.18):'—'}</b></div>
         </div>
-        <div className="storage-rate-total"><span>Estimated total</span><strong>{valid?money(result.total):'—'}</strong></div>
-        <p className="storage-rate-disclaimer">Estimate based on the APML warehouse tariff supplied. Final billing is subject to confirmation by APML.</p>
+        <div className="storage-rate-total"><span>Estimated total (excluding FOV)</span><strong>{valid?money(result.storage+result.storage*.18):'—'}</strong></div>
+        <p className="storage-rate-disclaimer">FOV is an additional charge and is not included in the estimated total above. Enter the declared goods value to calculate FOV separately. Final billing is subject to confirmation by APML.</p>
       </section>
     </div>
     <section className="storage-rate-card storage-rate-reference">
