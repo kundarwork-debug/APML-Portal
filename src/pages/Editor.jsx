@@ -70,9 +70,28 @@ async function getBranchDriveDatabase(){
    return undefined
   })))
  }
+ // Do not re-import quotation PDFs from the static legacy snapshot. The Worker
+ // now owns quotation retention, and merging these records could resurrect files
+ // that the retention job has correctly removed from Firebase and Cloudinary.
+ const legacyFolders=legacyDriveExport.folders||{}
+ const legacyQuotationFolderIds=new Set(Object.entries(legacyFolders)
+  .filter(([,folder])=>['quotation','quotations'].includes(String(folder?.name||'').trim().toLowerCase()))
+  .map(([id])=>id))
+ let foundQuotationFolder=true
+ while(foundQuotationFolder){
+  foundQuotationFolder=false
+  for(const [id,folder] of Object.entries(legacyFolders)){
+   if(legacyQuotationFolderIds.has(folder?.parentId)&&!legacyQuotationFolderIds.has(id)){
+    legacyQuotationFolderIds.add(id)
+    foundQuotationFolder=true
+   }
+  }
+ }
+ const legacyNonQuotationFiles=Object.fromEntries(Object.entries(legacyDriveExport.files||{})
+  .filter(([,file])=>!legacyQuotationFolderIds.has(file?.parentId)))
  await Promise.all([
   mergeNode('catbox_gdrive_folders',legacyDriveExport.folders),
-  mergeNode('catbox_gdrive_files',legacyDriveExport.files)
+  mergeNode('catbox_gdrive_files',legacyNonQuotationFiles)
  ])
  return db
 }
