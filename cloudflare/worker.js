@@ -933,7 +933,6 @@ async function handleNotify(request, env) {
 
   const priorityPrefix = notifiedItems.some(x => x && ['bug', 'error'].includes(x.type)) ? '🚨 <b>HIGH PRIORITY</b>\n' : '';
 
-  const bugItem=notifiedItems.find(item=>item&&item.type==='bug');
   const caption=priorityPrefix+tgMessage(bugItem||notificationBody,tgPlace(request),stats);
   const sent=bugItem&&bugItem.image
     ? await tgSendPhoto(env,env.TELEGRAM_CHAT_ID,bugItem.image.replace('/upload/','/upload/f_jpg,q_auto:good/'),caption.slice(0,1000))
