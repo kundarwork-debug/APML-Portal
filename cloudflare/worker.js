@@ -202,8 +202,129 @@ async function getFirebaseAdminEmail(request) {
 }
 
 async function trimQuotations(env) {
-  // Automatic quotation deletion has been disabled. No files or Cloudinary assets are removed.
-  return { trimmed: 0, disabled: true, note: 'Quotation cleanup is disabled.' };
+  if (!env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+    return { ok: false, error: 'Cloudinary Admin API credentials are missing; no quotation records were changed.' };
+  }
+
+  const galleryPaths = [
+    'apml_ranked_gallery',
+    'apml_hybrid_gallery',
+    'apml_direct_browser_gallery',
+    'apml_permanent_gallery',
+    'apml_split_gallery'
+  ];
+  const paths = ['catbox_gdrive_folders', 'catbox_gdrive_files', ...galleryPaths];
+  const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json')));
+  const failed = responses.find(response => !response.ok);
+  if (failed) return { ok: false, error: 'Firebase reference scan failed with HTTP ' + failed.status + '; no quotation records were changed.' };
+
+  const values = await Promise.all(responses.map(response => response.json()));
+  const folders = values[0] && typeof values[0] === 'object' ? values[0] : {};
+  const files = values[1] && typeof values[1] === 'object' ? values[1] : {};
+  const galleries = values.slice(2);
+  const folderNames = new Set(CONFIG.QUOTATION_FOLDER_NAMES.map(name => String(name).toLowerCase()));
+  const quotationFolderIds = new Set();
+
+  for (const [id, folder] of Object.entries(folders)) {
+    if (folder && folderNames.has(String(folder.name || '').trim().toLowerCase())) quotationFolderIds.add(id);
+  }
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [id, folder] of Object.entries(folders)) {
+      if (folder && quotationFolderIds.has(folder.parentId) && !quotationFolderIds.has(id)) {
+        quotationFolderIds.add(id);
+        changed = true;
+      }
+    }
+  }
+
+  const isPdf = file => {
+    const name = String(file?.name || file?.fileName || '').toLowerCase();
+    const url = String(file?.fileId || file?.url || file?.secure_url || '').toLowerCase();
+    return name.endsWith('.pdf') || url.split('?')[0].endsWith('.pdf') || String(file?.mimeType || '').toLowerCase() === 'application/pdf';
+  };
+  const quotationFiles = Object.entries(files).filter(([, file]) =>
+    file && quotationFolderIds.has(file.parentId) && isPdf(file)
+  ).map(([key, file]) => {
+    const url = file.fileId || file.url || file.secure_url || '';
+    return { key, file, asset: parseCloudinaryUrl(url), timestamp: Number(file.timestamp || file.createdAt || file.uploadedAt || 0) };
+  });
+
+  if (quotationFiles.length <= CONFIG.QUOTATION_CAP) {
+    return { ok: true, scanned: quotationFiles.length, kept: quotationFiles.length, trimmed: 0, cloudinaryDeleted: 0, sharedAssetsPreserved: 0 };
+  }
+  if (quotationFiles.some(item => !Number.isFinite(item.timestamp) || item.timestamp <= 0)) {
+    return { ok: false, scanned: quotationFiles.length, error: 'Some quotation PDFs have no valid upload timestamp. Cleanup was stopped to avoid deleting the wrong files.' };
+  }
+
+  const oldest = quotationFiles.sort((a, b) => a.timestamp - b.timestamp || a.key.localeCompare(b.key));
+  const toDelete = oldest.slice(0, quotationFiles.length - CONFIG.QUOTATION_CAP);
+  const deletingKeys = new Set(toDelete.map(item => item.key));
+  const retainedAssets = new Set();
+
+  const addRetainedReference = url => {
+    const parsed = parseCloudinaryUrl(url);
+    if (parsed) retainedAssets.add(parsed.resourceType + '/' + parsed.publicId);
+  };
+  for (const [key, file] of Object.entries(files)) {
+    if (!file || deletingKeys.has(key)) continue;
+    addRetainedReference(file.fileId || file.url || file.secure_url || '');
+  }
+  for (const gallery of galleries) {
+    if (!gallery || typeof gallery !== 'object') continue;
+    for (const item of Object.values(gallery)) {
+      if (item && typeof item === 'object') addRetainedReference(item.url || item.fileUrl || item.secure_url || item.fileId || '');
+    }
+  }
+
+  let trimmed = 0, cloudinaryDeleted = 0, cloudinaryAlreadyMissing = 0, sharedAssetsPreserved = 0;
+  const errors = [];
+  for (const item of toDelete) {
+    if (!item.asset) {
+      errors.push({ key: item.key, error: 'Quotation PDF URL is not a supported Cloudinary URL; record retained.' });
+      continue;
+    }
+    const assetKey = item.asset.resourceType + '/' + item.asset.publicId;
+    if (retainedAssets.has(assetKey)) {
+      sharedAssetsPreserved++;
+    } else {
+      let results;
+      try {
+        results = await cloudinaryDelete(env, [item.asset]);
+      } catch (error) {
+        errors.push({ key: item.key, error: 'Cloudinary deletion failed: ' + String(error?.message || error) });
+        continue;
+      }
+      const result = results.find(entry => entry.type === item.asset.resourceType);
+      const deleted = result?.deleted?.includes(item.asset.publicId);
+      const notFound = result?.notFound?.includes(item.asset.publicId);
+      if (!result?.ok || (!deleted && !notFound)) {
+        errors.push({ key: item.key, error: result?.error || 'Cloudinary did not confirm deletion.' });
+        continue;
+      }
+      if (deleted) cloudinaryDeleted++;
+      if (notFound) cloudinaryAlreadyMissing++;
+    }
+
+    try {
+      const response = await fetch(CONFIG.FIREBASE_DB_URL + '/catbox_gdrive_files/' + encodeURIComponent(item.key) + '.json', { method: 'DELETE' });
+      if (!response.ok) {
+        errors.push({ key: item.key, error: 'Cloudinary step completed but Firebase returned HTTP ' + response.status + '; record may need retry.' });
+        continue;
+      }
+      trimmed++;
+    } catch (error) {
+      errors.push({ key: item.key, error: 'Cloudinary step completed but Firebase deletion failed: ' + String(error?.message || error) });
+    }
+  }
+
+  const remaining = quotationFiles.length - trimmed;
+  const ok = errors.length === 0 && remaining <= CONFIG.QUOTATION_CAP;
+  const summary = { ok, scanned: quotationFiles.length, kept: remaining, trimmed, cloudinaryDeleted, cloudinaryAlreadyMissing, sharedAssetsPreserved, errors };
+  if (!ok) console.error('APML quotation retention cleanup incomplete:', JSON.stringify(summary));
+  else console.log('APML quotation retention cleanup completed:', JSON.stringify(summary));
+  return summary;
 }
 
 const TRASH_RETENTION_MS = 60 * 24 * 60 * 60 * 1000;
@@ -2488,9 +2609,9 @@ export default {
       }
 
       if (path === '/trim-quotations') {
-
+        const admin = await getFirebaseAdminEmail(request);
+        if (!admin) return json({ ok: false, error: 'Admin login required' }, 401);
         return json(await trimQuotations(env));
-
       }
 
       return json({ error: 'Not found' }, 404);
@@ -2505,9 +2626,41 @@ export default {
 
   async scheduled(event, env, ctx) {
 
-    // One-minute delayed PDF delivery is independent from hourly analytics.
+    // Keep one-minute delayed PDF delivery independent from retention cleanup.
     ctx.waitUntil(processQuotationPdfJobs(env));
-    if (new Date(event.scheduledTime).getUTCMinutes() === 30) ctx.waitUntil(sendHourlyAnalyticsSummary(env));
+    const scheduledAt = new Date(event.scheduledTime);
+    if (scheduledAt.getUTCMinutes() === 30) ctx.waitUntil(sendHourlyAnalyticsSummary(env));
+
+    // Bootstrap one cleanup after deployment, then repeat daily at 00:00 Asia/Kolkata (18:30 UTC).
+    ctx.waitUntil((async () => {
+      const kv = env.ANNOUNCE_KV;
+      if (!kv) {
+        if (scheduledAt.getUTCHours() === 18 && scheduledAt.getUTCMinutes() === 30) await trimQuotations(env);
+        return;
+      }
+      const dailyDue = scheduledAt.getUTCHours() === 18 && scheduledAt.getUTCMinutes() === 30;
+      const localDate = scheduledAt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      const initialKey = 'quotation_cleanup_initial_done_v1';
+      const dailyKey = 'quotation_cleanup_daily_done:' + localDate;
+      const initialDone = await kv.get(initialKey);
+      const dailyDone = dailyDue ? await kv.get(dailyKey) : 'done';
+      if (initialDone && (!dailyDue || dailyDone)) return;
+
+      const lockKey = 'quotation_cleanup_lock_v1';
+      if (await kv.get(lockKey)) return;
+      await kv.put(lockKey, '1', { expirationTtl: 900 });
+      try {
+        const result = await trimQuotations(env);
+        if (result.ok) {
+          await kv.put(initialKey, new Date().toISOString());
+          if (dailyDue) await kv.put(dailyKey, 'done', { expirationTtl: 172800 });
+        } else {
+          console.error('APML quotation cleanup will retry:', JSON.stringify(result));
+        }
+      } finally {
+        await kv.delete(lockKey);
+      }
+    })());
 
   },
 
