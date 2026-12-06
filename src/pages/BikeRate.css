@@ -1,0 +1,62 @@
+.bike-rate-page{width:min(1120px,100%);margin:0 auto;padding:20px clamp(15px,3vw,34px) 60px;color:var(--text-main)}
+.bike-rate-hero{padding:2px 0 21px;border-bottom:1px solid var(--border-subtle,#e8e1dc)}
+.bike-rate-back{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:11px;text-decoration:none;margin-bottom:18px}
+.bike-rate-back:hover{color:#b4232c}
+.bike-rate-kicker{display:flex;align-items:center;gap:7px;color:#b4232c;font-size:9px;font-weight:850;letter-spacing:.13em}
+.bike-rate-hero h1{font-size:clamp(27px,4vw,36px);letter-spacing:-.05em;line-height:1.1;margin:8px 0}
+.bike-rate-hero h1 span{color:#b4232c}
+.bike-rate-hero>p{color:var(--text-muted);font-size:12px;line-height:1.65;margin:0;max-width:650px}
+.bike-rate-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);gap:16px;margin-top:19px;align-items:start}
+.bike-rate-card{min-width:0;padding:21px;border:1px solid var(--border-subtle,#e8e1dc);border-radius:17px;background:var(--surface-card,#fff);box-shadow:0 5px 22px rgba(25,20,15,.035)}
+.bike-rate-card-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:19px}
+.bike-rate-step{display:block;color:#b4232c;font-size:9px;font-weight:850;letter-spacing:.12em;margin-bottom:6px}
+.bike-rate-card-heading h2,.bike-rate-matrix-heading h2{display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:-.025em;margin:0}
+.bike-rate-card-heading h2 svg,.bike-rate-matrix-heading h2 svg{color:#b4232c}
+.bike-rate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.bike-rate-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.bike-rate-field label{font-size:11px;font-weight:750;color:var(--text-main)}
+.bike-rate-field input{width:100%;height:43px;padding:0 12px;border:1px solid var(--border-subtle,#dedbd7);border-radius:10px;background:var(--surface-subtle,#faf9f7);color:var(--text-main);font:inherit;font-size:14px;outline:none}
+.bike-rate-field input:focus{border-color:#b4232c;box-shadow:0 0 0 3px rgba(180,35,44,.1)}
+.bike-rate-field small{font-size:10px;line-height:1.5;color:var(--text-muted)}
+.bike-rate-check{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:13px;border:1px solid var(--border-subtle,#e8e1dc);border-radius:11px;background:var(--surface-subtle,#faf9f7);cursor:pointer}
+.bike-rate-check input{accent-color:#b4232c;margin:3px 0 0}
+.bike-rate-check span{display:flex;flex-direction:column;gap:4px}
+.bike-rate-check b{font-size:11px}.bike-rate-check small{font-size:10px;line-height:1.5;color:var(--text-muted)}
+.bike-rate-divider{height:1px;background:var(--border-subtle,#e8e1dc);margin:21px 0}
+.bike-rate-branch-heading{margin-bottom:10px}
+.bike-rate-helper{font-size:10px;line-height:1.6;color:var(--text-muted);margin:0 0 14px}
+.bike-rate-info{display:flex;align-items:flex-start;gap:8px;padding:11px;margin-top:15px;border-radius:10px;background:rgba(180,35,44,.055);color:var(--text-muted);font-size:10px;line-height:1.55}
+.bike-rate-info svg{flex:0 0 auto;color:#b4232c}
+.bike-rate-result{position:sticky;top:18px}
+.bike-rate-live{padding:5px 8px;border-radius:99px;background:rgba(34,145,92,.1);color:#21845a;font-size:8px;font-weight:850;letter-spacing:.08em;white-space:nowrap}
+.bike-rate-summary{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:13px;border-radius:11px;background:var(--surface-subtle,#faf9f7);margin-bottom:17px}
+.bike-rate-summary>div{display:flex;flex-direction:column;gap:5px}.bike-rate-summary span{font-size:9px;color:var(--text-muted)}.bike-rate-summary b{font-size:12px}
+.bike-rate-price-lines{display:flex;flex-direction:column;gap:14px}
+.bike-rate-price-lines>div{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;font-size:11px}
+.bike-rate-price-lines>div>span{color:var(--text-muted)}.bike-rate-price-lines>div>b{font-size:11px;text-align:right;white-space:nowrap}
+.bike-rate-price-lines small{display:block;font-size:9px;color:var(--text-muted);margin-top:3px}
+.bike-rate-total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding:16px 0 2px;border-top:1px solid var(--border-subtle,#e8e1dc)}
+.bike-rate-total span{font-size:12px;font-weight:750}.bike-rate-total strong{font-size:25px;letter-spacing:-.04em;color:#b4232c}
+.bike-rate-actual{padding:17px;border-radius:12px;background:rgba(180,35,44,.06);margin:12px 0}
+.bike-rate-actual b{font-size:20px;color:#b4232c}.bike-rate-actual p{font-size:10px;line-height:1.6;color:var(--text-muted);margin:6px 0 0}
+.bike-rate-disclaimer{font-size:9px;line-height:1.6;color:var(--text-muted);margin:14px 0 0}
+.bike-rate-matrix{margin-top:16px}
+.bike-rate-matrix-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.bike-rate-matrix-heading>span{font-size:9px;color:var(--text-muted)}
+.bike-rate-table-wrap{overflow-x:auto}
+.bike-rate-table-wrap table{width:100%;border-collapse:collapse;min-width:620px;font-size:11px}
+.bike-rate-table-wrap th,.bike-rate-table-wrap td{padding:12px 10px;text-align:center;border-bottom:1px solid var(--border-subtle,#e8e1dc);white-space:nowrap}
+.bike-rate-table-wrap th{background:var(--surface-subtle,#faf9f7);font-size:9px;color:var(--text-muted);font-weight:800}
+.bike-rate-table-wrap th:first-child,.bike-rate-table-wrap td:first-child{text-align:left;font-weight:750}
+.bike-rate-table-wrap tr.bike-rate-selected td{background:rgba(180,35,44,.055);color:#b4232c;font-weight:800}
+.bike-rate-table-wrap .bike-rate-actual-row td{color:var(--text-muted);font-style:italic}
+.bike-rate-notes{padding:14px 15px;margin-top:16px;border-radius:11px;background:var(--surface-subtle,#faf9f7);font-size:10px;line-height:1.65;color:var(--text-muted)}
+.bike-rate-notes>b{color:var(--text-main);font-size:11px}.bike-rate-notes ul{padding-left:17px;margin:7px 0 0}.bike-rate-notes li+li{margin-top:4px}
+html[data-theme="dark"] .bike-rate-page{color:var(--apml-ink)}
+html[data-theme="dark"] .bike-rate-hero{border-color:var(--apml-border)}
+html[data-theme="dark"] .bike-rate-card{background:var(--apml-surface);border-color:var(--apml-border)}
+html[data-theme="dark"] .bike-rate-field input,html[data-theme="dark"] .bike-rate-check,html[data-theme="dark"] .bike-rate-summary,html[data-theme="dark"] .bike-rate-notes{background:var(--apml-surface-soft);border-color:var(--apml-border);color:var(--apml-ink)}
+html[data-theme="dark"] .bike-rate-divider,html[data-theme="dark"] .bike-rate-total,html[data-theme="dark"] .bike-rate-table-wrap td,html[data-theme="dark"] .bike-rate-table-wrap th{border-color:var(--apml-border)}
+html[data-theme="dark"] .bike-rate-table-wrap th{background:var(--apml-surface-soft)}
+@media(max-width:760px){.bike-rate-layout{grid-template-columns:1fr}.bike-rate-result{position:static;grid-row:1}.bike-rate-card{padding:17px}.bike-rate-matrix-heading{align-items:flex-start;flex-direction:column;gap:6px}}
+@media(max-width:430px){.bike-rate-fields{grid-template-columns:1fr}.bike-rate-summary{gap:10px}.bike-rate-total strong{font-size:22px}}
