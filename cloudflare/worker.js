@@ -2607,39 +2607,25 @@ export default {
 
   async scheduled(event, env, ctx) {
 
-    // Keep one-minute delayed PDF delivery independent from retention cleanup.
+    // Keep one-minute delayed PDF delivery independent from quotation retention.
     ctx.waitUntil(processQuotationPdfJobs(env));
-    const scheduledAt = new Date(event.scheduledTime);
-    // Hourly Telegram activity reports have been disabled; analytics collection remains active.
 
-    // Bootstrap one cleanup after deployment, then repeat daily at 00:00 Asia/Kolkata (18:30 UTC).
+    // Check the quotation cap on every scheduled run (the Worker cron is every minute).
+    // Once the folder exceeds 200 PDFs, trimQuotations removes the oldest excess PDFs.
+    // No midnight or one-time bootstrap cleanup is used.
     ctx.waitUntil((async () => {
       const kv = env.ANNOUNCE_KV;
-      if (!kv) {
-        if (scheduledAt.getUTCHours() === 18 && scheduledAt.getUTCMinutes() === 30) await trimQuotations(env);
-        return;
-      }
-      const dailyDue = scheduledAt.getUTCHours() === 18 && scheduledAt.getUTCMinutes() === 30;
-      const localDate = scheduledAt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-      const initialKey = 'quotation_cleanup_initial_done_v1';
-      const dailyKey = 'quotation_cleanup_daily_done:' + localDate;
-      const initialDone = await kv.get(initialKey);
-      const dailyDone = dailyDue ? await kv.get(dailyKey) : 'done';
-      if (initialDone && (!dailyDue || dailyDone)) return;
-
       const lockKey = 'quotation_cleanup_lock_v1';
-      if (await kv.get(lockKey)) return;
-      await kv.put(lockKey, '1', { expirationTtl: 900 });
+      if (kv && await kv.get(lockKey)) return;
+      if (kv) await kv.put(lockKey, '1', { expirationTtl: 90 });
       try {
         const result = await trimQuotations(env);
-        if (result.ok) {
-          await kv.put(initialKey, new Date().toISOString());
-          if (dailyDue) await kv.put(dailyKey, 'done', { expirationTtl: 172800 });
-        } else {
-          console.error('APML quotation cleanup will retry:', JSON.stringify(result));
-        }
+        if (!result.ok) console.error('APML quotation threshold cleanup failed:', JSON.stringify(result));
+        else if (result.trimmed) console.log('APML quotation threshold cleanup:', JSON.stringify(result));
+      } catch (error) {
+        console.error('APML quotation threshold cleanup error:', error?.message || String(error));
       } finally {
-        await kv.delete(lockKey);
+        if (kv) await kv.delete(lockKey);
       }
     })());
 
