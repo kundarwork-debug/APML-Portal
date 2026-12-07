@@ -199,3 +199,9 @@ html[data-theme="dark"] .drive-preview-audio-art{background:#42272c;color:#ff929
  .drive-preview-toolbar button{min-width:29px;height:29px}
 }
 @media(prefers-reduced-motion:reduce){.drive-preview-loading svg{animation:none}}
+
+
+/* Clear feedback while a Drive file is being fetched and prepared. */
+.apml-download-btn:disabled{opacity:.78;cursor:wait;pointer-events:none}
+.apml-download-spinner{display:inline-block;width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:apml-download-spin .7s linear infinite;vertical-align:middle}
+@keyframes apml-download-spin{to{transform:rotate(360deg)}}
