@@ -72,7 +72,9 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
  async function adminToggle(){setBusy(true);try{if(admin){await signOut();if(parent==='deleted')setParent('root')}else{await signIn()}}catch(e){try{await driveAlert('Admin sign-in failed',e.message,'error')}catch{setStatus(e.message)}}finally{setBusy(false)}}
  async function downloadFile(item){
   if(!item?.fileId){await driveAlert('File unavailable','The file URL is missing.','error');return}
+  if(downloadingKey)return;
   const name=item.name||'apml-file';
+  setDownloadingKey(item.key||item.fileId);
   try{
    if(window.ApmNativeDownload?.start){
     await Promise.resolve(window.ApmNativeDownload.start(item.fileId,name));
@@ -89,13 +91,15 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
    const url=URL.createObjectURL(blob),a=document.createElement('a');
    a.href=url;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();
    void incrementApmlMediaDownload().catch(e=>console.warn('Drive download counter unavailable',e))
-   setTimeout(()=>URL.revokeObjectURL(url),10000);
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
    void logApmlAction({action:'File downloaded',module:'Drive',item:name});
    window.APMNotify?.send?.({type:'drive',title:'Drive file downloaded',file:name,folder:folders.find(folder=>folder.key===(item.parentId||'root'))?.name||'APML Drive'});
    await driveToast('Download started');
   }catch(e){
    console.warn('Drive download fallback',e);
-   await driveAlert('Download could not start','Your browser blocked the download. Use the Open file icon to view or save it.','warning');
+   await driveAlert('Download could not start',e.message||'Please try again or use the Open file icon.','warning');
+  }finally{
+   setDownloadingKey(null);
   }
  }
  async function createFolder(){try{const name=await driveInput('Create new folder',{placeholder:'Folder name',confirmText:'Create folder'});if(!name)return;await getPortalDriveDb().ref('catbox_gdrive_folders').push({name,parentId:parent,timestamp:Date.now()});void logApmlAction({action:'Folder created',module:'Drive',item:name});await driveToast('Folder created')}catch(e){await driveAlert('Could not create folder',e.message,'error')}}
@@ -200,7 +204,7 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
       {isImage(x)?<img src={x.fileId} alt={x.name||'Drive image'} loading="lazy"/>:isVideo(x)?<video src={x.fileId} muted playsInline preload="metadata"/>:<span className="drive-file-type-icon">{fileIcon(x)}<small>{(x.name||'FILE').split('.').pop().slice(0,6).toUpperCase()}</small><em>Preview</em></span>}
      </button>
      <div className="drive-file-body"><strong className="drive-file-name" title={x.name}>{x.name}</strong><span className="drive-file-date">{isQuotationFile(x)&&/\.pdf/i.test((x.name||'')+' '+(x.fileId||''))?new Date(x.timestamp||Date.now()).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):new Date(x.timestamp||Date.now()).toLocaleDateString()}</span><div className="drive-file-meta"><span className="drive-file-type">{(x.name||'FILE').split('.').pop().slice(0,6).toUpperCase()}</span><span>{x.size?((x.size/1048576).toFixed(1)+' MB'):'Size unavailable'}</span></div></div>
-     <div className="drive-file-footer"><button className="drive-download apml-download-btn" onClick={()=>downloadFile(x)}><div className="button-content"><div className="text-container"><div className="text">Download</div></div><div className="svg-container"><svg className="download-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z"></path></svg></div></div></button><a className="drive-open-link" href={x.fileId} target="_blank" rel="noreferrer" aria-label={'Open '+x.name}><ExternalLink size={15}/></a>
+     <div className="drive-file-footer"><button type="button" className="drive-download apml-download-btn" onClick={()=>downloadFile(x)} disabled={Boolean(downloadingKey)} aria-live="polite" aria-label={downloadingKey===(x.key||x.fileId)?`Preparing download: ${x.name||"file"}`:`Download ${x.name||"file"}`}><div className="button-content"><div className="text-container"><div className="text">{downloadingKey===(x.key||x.fileId)?"Preparing…":"Download"}</div></div><div className="svg-container">{downloadingKey===(x.key||x.fileId)?<span className="apml-download-spinner" aria-hidden="true"/>:<svg className="download-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z"></path></svg></div></div></button><a className="drive-open-link" href={x.fileId} target="_blank" rel="noreferrer" aria-label={'Open '+x.name}><ExternalLink size={15}/></a>
       {<div className="drive-admin-actions">{trash?<><button title="Restore file" onClick={()=>restore(x,'file')}><RotateCcw size={14}/></button><button title="Delete permanently" onClick={()=>permanent(x,'file')}><Trash2 size={14}/></button></>:<><button title="Rename file" onClick={()=>rename(x,'file')}><Pencil size={14}/></button>{(admin||!isQuotationFile(x))&&<button title="Move to trash" onClick={()=>move(x,'file')}><Trash2 size={14}/></button>}</>}</div>}
      </div>
     </article>)}
