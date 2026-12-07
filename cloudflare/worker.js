@@ -1965,24 +1965,6 @@ async function handleTelegramWebhook(request, env, ctx) {
 
     }
 
-    if (command.cmd === 'alerts') {
-
-      if (!env.ANNOUNCE_KV) { await reply('KV storage is required for alert preferences.'); return ok(); }
-
-      const action = command.rest.trim().toLowerCase();
-
-      if (action === 'on') await env.ANNOUNCE_KV.put('alerts_enabled', 'true');
-
-      else if (action === 'off') await env.ANNOUNCE_KV.put('alerts_enabled', 'false');
-
-      const value = (await env.ANNOUNCE_KV.get('alerts_enabled')) || 'true';
-
-      await reply('Hourly Telegram analytics alerts: ' + (value === 'false' ? 'OFF' : 'ON') + '\nUse /alerts on or /alerts off.');
-
-      return ok();
-
-    }
-
     await reply('Unknown command. Send /help to see the APML admin commands.');
 
     return ok();
@@ -2628,7 +2610,7 @@ export default {
     // Keep one-minute delayed PDF delivery independent from retention cleanup.
     ctx.waitUntil(processQuotationPdfJobs(env));
     const scheduledAt = new Date(event.scheduledTime);
-    if (scheduledAt.getUTCMinutes() === 30) ctx.waitUntil(sendHourlyAnalyticsSummary(env));
+    // Hourly Telegram activity reports have been disabled; analytics collection remains active.
 
     // Bootstrap one cleanup after deployment, then repeat daily at 00:00 Asia/Kolkata (18:30 UTC).
     ctx.waitUntil((async () => {
