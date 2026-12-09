@@ -42,10 +42,12 @@ export default function AIUsage(){
  if(!sessionReady)return <section className="ai-usage-connect"><RefreshCw className="admin-spin"/> Loading AI administrator session…</section>
  if(!session?.access_token)return <section className="ai-usage-connect"><Activity size={28}/><h2>Connect your RateMate session</h2><p>First sign in to APML RateMate with your approved Google account. Then return here to view provider usage.</p><Link to="/ai">Open APML RateMate sign-in →</Link></section>
  const tavily=data?.tavily||{}
+ const tavilyDaily=data?.tavilyDaily||{}
  const geo=data?.geoapify||{}
  const performance=data?.performance||{}
  const supabase=data?.supabase||{}
  const tavilyUsed=Number(tavily.used||0),tavilyLimit=Number(tavily.limit||0)
+ const dailySearchUsed=Number(tavilyDaily.used||0),dailySearchLimit=Number(tavilyDaily.limit||50)
  const geoDaily=Number(geo.daily_credits_estimated||0),geoLimit=3000
  const hasPerformance=Number(performance.requests_today||0)>0
  return <section className="ai-usage-page">
@@ -61,6 +63,9 @@ export default function AIUsage(){
      <div className="ai-usage-meta"><span>{tavilyLimit?number(Math.max(0,tavilyLimit-tavilyUsed))+' credits remaining':'Limit not reported'}</span><span>{tavilyLimit?Math.round(percent(tavilyUsed,tavilyLimit))+'% used':'—'}</span></div>
      <div className="ai-usage-details"><div className="ai-usage-detail"><small>Current plan</small><b>{tavily.plan||'—'}</b></div><div className="ai-usage-detail"><small>Pay-as-you-go usage</small><b>{number(tavily.paygoUsage)} credits</b></div></div>
     </>:<p className="ai-usage-note">Tavily's live usage endpoint could not be reached. Check the Tavily dashboard or refresh later.</p>}
+    <div className="ai-usage-details"><div className="ai-usage-detail"><small>RateMate shared daily search cap</small><b>{number(dailySearchUsed)} / {number(dailySearchLimit)} requests</b></div><div className="ai-usage-detail"><small>Searches remaining today</small><b>{number(Math.max(0,dailySearchLimit-dailySearchUsed))}</b></div></div>
+    <div className="ai-usage-track"><div className="ai-usage-fill" style={{width:percent(dailySearchUsed,dailySearchLimit)+'%'}}/></div>
+    <p className="ai-usage-note">Shared across all employees. Counts Tavily search attempts and resets at midnight India time. Ordinary chats do not use this allowance.</p>
     <p className="ai-usage-note">Monthly account credits are read directly from Tavily's usage endpoint.</p>
    </article>
    <article className="ai-usage-card">
