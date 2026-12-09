@@ -4,7 +4,8 @@ import { Footer } from './ui/footer'
 const FuzzyCritterFooter = lazy(() => import('./ui/fuzzy-critter-footer'))
 import { getApmlPresenceServices } from '../lib/firebase'
 import VisitorAnalyticsTracker from './VisitorAnalyticsTracker'
-import { Calculator, ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Activity, MapPinned, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight } from 'lucide-react'
+import { Calculator, ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Activity, MapPinned, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight, Sparkles } from 'lucide-react'
+import AIAssistantDrawer from './AIAssistantDrawer'
 
 const links = [
  {to:'/',label:'Home',icon:Home},{to:'/editor',label:'Quotation Editor',icon:FileText},
@@ -234,6 +235,7 @@ function FloatingMascot({pagePath}){
 
 export default function Shell(){
  const [installEvent,setInstallEvent]=useState(null),[showInstall,setShowInstall]=useState(false)
+ const [aiAssistantOpen,setAiAssistantOpen]=useState(false)
  const [darkTheme,setDarkTheme]=useState(()=>{try{return localStorage.getItem('apml-theme')==='dark'}catch(_){return false}})
  const [paletteOpen,setPaletteOpen]=useState(false),[paletteQuery,setPaletteQuery]=useState(''),[paletteIndex,setPaletteIndex]=useState(0)
  const paletteInput=useRef(null)
@@ -326,7 +328,7 @@ export default function Shell(){
   {showInstall&&installEvent&&<aside className="install-prompt"><div><strong>Install APML Portal</strong><span>Add the workspace to your phone for quick access.</span></div><button onClick={installPortal}>Install</button><button className="install-dismiss" onClick={()=>setShowInstall(false)} aria-label="Dismiss install prompt">×</button></aside>}
   <header className="portal-header"><div className="portal-header-inner">
    <Link to="/" className="portal-brand"><img className="apml-rotating-logo" src={import.meta.env.BASE_URL+'logo.svg'} alt="APML Portal"/><span><b>APML <i>Portal</i></b></span></Link>
-   <div className="portal-header-actions"><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
+   <div className="portal-header-actions"><button type="button" className="apml-ai-launcher" onClick={()=>setAiAssistantOpen(true)} aria-label="Open APML RateMate"><Sparkles size={16}/><span>RateMate</span></button><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
   </div></header> 
   {paletteOpen&&<div className="apml-command-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setPaletteOpen(false);setPaletteQuery('')}}}>
    <section className="apml-command-dialog" role="dialog" aria-modal="true" aria-label="Search APML Portal">
@@ -337,6 +339,7 @@ export default function Shell(){
    </section>
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
+  <AIAssistantDrawer open={aiAssistantOpen} onClose={()=>setAiAssistantOpen(false)}/>
   {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
