@@ -108,7 +108,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
     setSigningIn(true)
     setError('')
     try {
-      const redirectTo = window.location.origin + window.location.pathname + window.location.search
+      const redirectTo = window.location.origin + '/ai'
       const { error: authError } = await aiSupabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo }
