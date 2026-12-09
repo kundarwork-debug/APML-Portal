@@ -4,24 +4,14 @@ import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
 import './AIAssistantDrawer.css'
 
 const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
-const categories = [
-  { value: 'bike', label: 'Bike' },
-  { value: 'car', label: 'Car' },
-  { value: 'local', label: 'Local' },
-  { value: 'storage', label: 'Storage' }
-]
-
 export default function AIAssistantDrawer({ open, onClose }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [checking, setChecking] = useState(true)
   const [signingIn, setSigningIn] = useState(false)
   const [error, setError] = useState('')
-  const [category, setCategory] = useState('bike')
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
-  const [fromCity, setFromCity] = useState('')
-  const [toCity, setToCity] = useState('')
   const [sending, setSending] = useState(false)
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
@@ -121,7 +111,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
     if (authError) setError(authError.message)
   }
 
-  const sendMessage = async (text = draft, selectedCategory = category) => {
+  const sendMessage = async (text = draft) => {
     const message = String(text || '').trim()
     if (!message || sending || !session?.access_token || !profile) return
     const previousMessages = messages
@@ -138,13 +128,10 @@ export default function AIAssistantDrawer({ open, onClose }) {
         },
         body: JSON.stringify({
           message,
-          category: selectedCategory,
           history: previousMessages.slice(-8).map(item => ({
             role: item.role === 'assistant' ? 'model' : 'user',
             text: item.text
-          })),
-          fromCity: fromCity.trim(),
-          toCity: toCity.trim()
+          }))
         })
       })
       const data = await response.json().catch(() => ({}))
@@ -189,11 +176,6 @@ export default function AIAssistantDrawer({ open, onClose }) {
             <div className="apml-ai-chat-empty"><LoaderCircle size={20} className="apml-ai-spinner"/></div>
           ) : profile ? (
             <>
-              <div className="apml-ai-category-tabs" role="group" aria-label="Pricing category">
-                {categories.map(item => (
-                  <button type="button" key={item.value} className={category === item.value ? 'is-active' : ''} onClick={() => setCategory(item.value)}>{item.label}</button>
-                ))}
-              </div>
               {messages.length === 0 ? (
                 <div className="apml-ai-chat-empty">
                   <span className="apml-ai-empty-icon"><Sparkles size={22}/></span>
@@ -228,10 +210,6 @@ export default function AIAssistantDrawer({ open, onClose }) {
         </div>
 
         {profile && <footer className="apml-ai-composer apml-ai-simple-composer">
-          <div className="apml-ai-route-fields">
-            <input aria-label="From city (optional)" value={fromCity} onChange={event => setFromCity(event.target.value)} placeholder="From city (optional)"/>
-            <input aria-label="To city (optional)" value={toCity} onChange={event => setToCity(event.target.value)} placeholder="To city (optional)"/>
-          </div>
           <div className="apml-ai-compose-row">
             <textarea ref={textareaRef} rows={2} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message APML AI…" disabled={sending} aria-label="Your message"/>
             <button type="button" className="apml-ai-send" onClick={() => sendMessage()} disabled={!draft.trim() || sending} aria-label="Send message">
