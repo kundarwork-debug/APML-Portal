@@ -59,7 +59,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
     })
       .then(async response => {
         const data = await response.json().catch(() => ({}))
-        if (!response.ok) throw new Error(data.error || 'Your account does not have APML AI access.')
+        if (!response.ok) throw new Error(data.error || 'Your account does not have APML RateMate access.')
         return data.profile
       })
       .then(nextProfile => { if (!controller.signal.aborted) setProfile(nextProfile) })
@@ -139,7 +139,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
       if (!data.reply) throw new Error('The assistant returned an empty response. Please try again.')
       setMessages(current => [...current, { role: 'assistant', text: data.reply }])
     } catch (err) {
-      setError(err.message || 'Unable to reach APML AI. Please try again.')
+      setError(err.message || 'Unable to reach APML RateMate. Please try again.')
     } finally {
       setSending(false)
       textareaRef.current?.focus()
@@ -163,11 +163,11 @@ export default function AIAssistantDrawer({ open, onClose }) {
         <header className="apml-ai-header">
           <div className="apml-ai-brand">
             <span className="apml-ai-mark"><Sparkles size={18}/></span>
-            <strong id="apml-ai-title">APML AI</strong>
+            <strong id="apml-ai-title">APML RateMate</strong>
           </div>
           <div className="apml-ai-header-actions">
             {profile && <button type="button" className="apml-ai-close" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button>}
-            <button type="button" className="apml-ai-close" onClick={onClose} aria-label="Close AI Assistant"><X size={19}/></button>
+            <button type="button" className="apml-ai-close" onClick={onClose} aria-label="Close RateMate"><X size={19}/></button>
           </div>
         </header>
 
@@ -186,11 +186,11 @@ export default function AIAssistantDrawer({ open, onClose }) {
                 <div className="apml-ai-messages" aria-live="polite">
                   {messages.map((item, index) => (
                     <div className={'apml-ai-message ' + (item.role === 'user' ? 'is-user' : 'is-assistant')} key={index}>
-                      {item.role === 'assistant' && <span className="apml-ai-message-label">APML AI</span>}
+                      {item.role === 'assistant' && <span className="apml-ai-message-label">APML RateMate</span>}
                       <div className="apml-ai-message-bubble">{item.text}</div>
                     </div>
                   ))}
-                  {sending && <div className="apml-ai-message is-assistant"><span className="apml-ai-message-label">APML AI</span><div className="apml-ai-message-bubble apml-ai-thinking"><LoaderCircle size={15} className="apml-ai-spinner"/> Thinking…</div></div>}
+                  {sending && <div className="apml-ai-message is-assistant"><span className="apml-ai-message-label">APML RateMate</span><div className="apml-ai-message-bubble apml-ai-thinking"><LoaderCircle size={15} className="apml-ai-spinner"/> Thinking…</div></div>}
                   <div ref={messagesEndRef}/>
                 </div>
               )}
@@ -211,7 +211,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
 
         {profile && <footer className="apml-ai-composer apml-ai-simple-composer">
           <div className="apml-ai-compose-row">
-            <textarea ref={textareaRef} rows={2} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message APML AI…" disabled={sending} aria-label="Your message"/>
+            <textarea ref={textareaRef} rows={2} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message APML RateMate…" disabled={sending} aria-label="Your message"/>
             <button type="button" className="apml-ai-send" onClick={() => sendMessage()} disabled={!draft.trim() || sending} aria-label="Send message">
               {sending ? <LoaderCircle size={18} className="apml-ai-spinner"/> : <Send size={18}/>}
             </button>
