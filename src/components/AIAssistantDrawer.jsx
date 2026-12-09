@@ -139,7 +139,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
     setSigningOut(false)
   }
 
-  const sendMessage = async (text = draft) => {
+  const sendMessage = async (text = draft, selectedCategory = category) => {
     const message = String(text || '').trim()
     if (!message || sending || !session?.access_token || !profile) return
     const previousMessages = messages
@@ -156,7 +156,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
         },
         body: JSON.stringify({
           message,
-          category,
+          category: selectedCategory,
           history: previousMessages.slice(-8).map(item => ({
             role: item.role === 'assistant' ? 'model' : 'user',
             text: item.text
@@ -238,7 +238,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
                   <p>Choose a category or try a sample question.</p>
                   <div className="apml-ai-examples" aria-label="Example questions">
                     {examples.map(({ category: itemCategory, icon: Icon, label, prompt }) => (
-                      <button type="button" className="apml-ai-example" key={label} onClick={() => { setCategory(itemCategory); sendMessage(prompt) }}>
+                      <button type="button" className="apml-ai-example" key={label} onClick={() => { setCategory(itemCategory); sendMessage(prompt, itemCategory) }}>
                         <span><Icon size={17}/></span><strong>{label}</strong>
                       </button>
                     ))}
