@@ -266,6 +266,7 @@ export default function Shell(){
  },[paletteOpen,paletteItems,paletteIndex,navigate])
  useEffect(()=>{if(paletteOpen){setPaletteIndex(0);window.requestAnimationFrame(()=>paletteInput.current?.focus())}},[paletteOpen])
  const location=useLocation()
+ useEffect(()=>{setAiAssistantOpen(location.pathname==='/ai')},[location.pathname])
  useEffect(()=>{
   let active=true,db=null,connectionRef=null,ownRef=null,heartbeat=null,connected=false,connectionHandler=null
   const start=async()=>{
@@ -339,7 +340,7 @@ export default function Shell(){
    </section>
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
-  <AIAssistantDrawer open={aiAssistantOpen} onClose={()=>setAiAssistantOpen(false)}/>
+  <AIAssistantDrawer open={aiAssistantOpen} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
   {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
