@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, X, LogOut, AlertCircle, LoaderCircle, Send } from 'lucide-react'
 import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
+import { driveAlert } from '../lib/sweetalert'
 import './AIAssistantDrawer.css'
 
 const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
+const AI_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
+function isAllowedAiEmail(email) {
+  const normalized = String(email || '').trim().toLowerCase()
+  return AI_ADMIN_EMAILS.has(normalized) || /^[^\\s@]+@agarwalpackers\\.com$/.test(normalized)
+}
 export default function AIAssistantDrawer({ open, onClose }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -48,6 +54,14 @@ export default function AIAssistantDrawer({ open, onClose }) {
   useEffect(() => {
     if (!session?.access_token) {
       setProfile(null)
+      return undefined
+    }
+    if (!isAllowedAiEmail(session.user?.email)) {
+      setProfile(null)
+      setChecking(false)
+      setError('Only approved APML IDs can access APML RateMate.')
+      aiSupabase.auth.signOut().catch(err => console.error('Unable to end unauthorised AI session:', err))
+      driveAlert('Access Denied', 'Your ID is not authorised to access the APML AI Assistant.', 'error').catch(err => console.error('Unable to show access alert:', err))
       return undefined
     }
     const controller = new AbortController()
