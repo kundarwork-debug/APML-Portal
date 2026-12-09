@@ -8,7 +8,7 @@ const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
 const AI_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 function isAllowedAiEmail(email) {
   const normalized = String(email || '').trim().toLowerCase()
-  return AI_ADMIN_EMAILS.has(normalized) || /^[^\\s@]+@agarwalpackers\\.com$/.test(normalized)
+  return AI_ADMIN_EMAILS.has(normalized) || (normalized.endsWith('@agarwalpackers.com') && normalized.indexOf('@') === normalized.lastIndexOf('@') && !/\s/.test(normalized))
 }
 export default function AIAssistantDrawer({ open, onClose }) {
   const [session, setSession] = useState(null)
