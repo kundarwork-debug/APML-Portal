@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send, Bell, ThumbsUp, ThumbsDown, Plus, X, CheckCircle2 } from 'lucide-react'
+import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send, Bell, ThumbsUp, ThumbsDown, Plus, CheckCircle2 } from 'lucide-react'
 import './AIAssistantDrawer.css'
 
 const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
@@ -138,7 +138,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     const message = String(text || '').trim()
     if (!message || sending || !deviceIdRef.current) return
     const previousMessages = messages
-    const sessionId = sessionIdRef.current || window.crypto.randomUUID()
+    const sessionId = sessionIdRef.current || createDeviceId()
     sessionIdRef.current = sessionId
     setMessages(current => [...current, { role: 'user', text: message }])
     setDraft('')
