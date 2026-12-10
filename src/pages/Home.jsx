@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUpRight, Pencil, Grid2X2, Activity } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowUpRight, ArrowRight, Search, Pencil, Grid2X2, Activity } from 'lucide-react'
 import { modules } from '../data/modules'
 import { getApmlPresenceServices } from '../lib/firebase'
 
@@ -186,6 +186,8 @@ function OperationalTelemetry(){
 }
 export default function Home(){
  const [query,setQuery]=useState('')
+ const navigate=useNavigate()
+ const submitSearch=event=>{event.preventDefault();const prompt=query.trim();if(prompt)navigate('/ai',{state:{initialPrompt:prompt}})}
  const [hubReady,setHubReady]=useState(false)
  const [welcomeName,setWelcomeName]=useState(()=>{try{return localStorage.getItem('apml-welcome-name')||''}catch(_){return ''}})
  const [nameDraft,setNameDraft]=useState(()=>{try{return localStorage.getItem('apml-welcome-name')||''}catch(_){return ''}})
@@ -209,7 +211,7 @@ export default function Home(){
   nodes.forEach(node=>observer.observe(node))
   return()=>observer.disconnect()
  },[hubReady])
- const filtered=useMemo(()=>homeTools.filter(t=>(t.title+' '+t.description+' '+t.tags.join(' ')).toLowerCase().includes(query.toLowerCase())),[query])
+ const filtered=homeTools
  const activeCount=homeTools.filter(t=>modules.some(m=>m.id===t.id)).length
  return <div ref={revealRoot} className={"home-page legacy-home "+(hubReady?"hub-ready":"hub-loading")}>
   <section className="legacy-hero apml-reveal is-visible" aria-labelledby="homeHeroTitle">
@@ -220,8 +222,8 @@ export default function Home(){
    <p className="legacy-eyebrow"><i/> APML PORTAL</p>
    <h1 id="homeHeroTitle">The workday,<br/><span>made simpler.</span></h1>
    <p className="legacy-hero-description">A connected workspace for the tools, information and everyday operations your team relies on.</p>
-   <a className="legacy-hero-action" href="#workspace">Explore workspace <ArrowDown size={18}/></a>
-   <p className="legacy-hero-note">One portal for all solutions.</p>
+   <form className="apml-home-ai-search" onSubmit={submitSearch} role="search" aria-label="Ask APML RateMate"><Search size={21}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask anything about APML rates, branches, officers..." aria-label="Search APML Portal with RateMate"/><button type="submit" disabled={!query.trim()}>Search <ArrowRight size={17}/></button></form>
+   <p className="legacy-hero-note">Search once. Get answers from APML RateMate.</p>
   </section>
   <section className="legacy-workspace apml-reveal" id="workspace">
    <div className="legacy-section-bar"><div><h2><Grid2X2 size={21}/> Operational workspace</h2><p>Everything you need to keep daily operations moving.</p></div><span>{activeCount} Active Tools</span></div>

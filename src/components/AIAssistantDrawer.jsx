@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, X, LogOut, AlertCircle, LoaderCircle, Send } from 'lucide-react'
+import { Sparkles, X, ArrowLeft, LogOut, AlertCircle, LoaderCircle, Send } from 'lucide-react'
 import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
 import { driveAlert } from '../lib/sweetalert'
 import './AIAssistantDrawer.css'
@@ -10,7 +10,7 @@ function isAllowedAiEmail(email) {
   const normalized = String(email || '').trim().toLowerCase()
   return AI_ADMIN_EMAILS.has(normalized) || (normalized.endsWith('@agarwalpackers.com') && normalized.indexOf('@') === normalized.lastIndexOf('@') && !/\s/.test(normalized))
 }
-export default function AIAssistantDrawer({ open, onClose }) {
+export default function AIAssistantDrawer({ open, onClose, fullPage = false, initialPrompt = '' }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [checking, setChecking] = useState(true)
@@ -23,6 +23,13 @@ export default function AIAssistantDrawer({ open, onClose }) {
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
   const sessionIdRef = useRef(null)
+  const initialPromptHandledRef = useRef('')
+
+  useEffect(() => {
+    if (initialPrompt) {
+      try { sessionStorage.setItem('apml-ratemate-pending-prompt', initialPrompt) } catch (_) {}
+    }
+  }, [initialPrompt])
 
   useEffect(() => {
     if (!aiSupabaseConfigured) {
@@ -206,6 +213,17 @@ export default function AIAssistantDrawer({ open, onClose }) {
     }
   }
 
+  useEffect(() => {
+    if (!open || !profile || sending) return
+    let pending = initialPrompt
+    if (!pending) { try { pending = sessionStorage.getItem('apml-ratemate-pending-prompt') || '' } catch (_) {} }
+    pending = String(pending || '').trim()
+    if (!pending || initialPromptHandledRef.current === pending) return
+    initialPromptHandledRef.current = pending
+    try { sessionStorage.removeItem('apml-ratemate-pending-prompt') } catch (_) {}
+    void sendMessage(pending)
+  }, [open, profile, sending, initialPrompt]);
+
   const handleComposerKeyDown = event => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
@@ -216,21 +234,21 @@ export default function AIAssistantDrawer({ open, onClose }) {
   if (!open) return null
 
   return (
-    <div className="apml-ai-overlay" role="presentation" onMouseDown={event => {
+    <div className={"apml-ai-overlay" + (fullPage ? " is-full-page" : "")} role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) onClose?.()
     }}>
       <div className={'apml-ai-chat-mascot ' + (sending ? 'is-thinking' : hasAssistantReply ? 'is-answering' : 'is-idle')} aria-hidden="true"><span /></div>
-      <aside className="apml-ai-drawer apml-ai-simple" role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
-        <header className="apml-ai-header">
+      <aside className={"apml-ai-drawer apml-ai-simple" + (fullPage ? " is-full-page" : "")} role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
+        {!fullPage && <header className="apml-ai-header">
           <div className="apml-ai-brand">
             <span className="apml-ai-avatar" role="img" aria-label="APML RateMate profile"><span /></span>
             <strong id="apml-ai-title">APML RateMate</strong>
           </div>
           <div className="apml-ai-header-actions">
             {profile && <button type="button" className="apml-ai-close" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button>}
-            <button type="button" className="apml-ai-close" onClick={onClose} aria-label="Close RateMate"><X size={19}/></button>
+            <button type="button" className="apml-ai-close apml-ai-back" onClick={onClose} aria-label="Back to APML Portal"><ArrowLeft size={19}/><span>Back to portal</span></button>
           </div>
-        </header>
+        </header>}
 
         <div className="apml-ai-content apml-ai-simple-content">
           {checking ? (
