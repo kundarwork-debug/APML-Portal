@@ -3,9 +3,9 @@ import { CarFront, Search, ReceiptText, Route, CheckCircle2 } from 'lucide-react
 import './CarRate.css'
 
 const RATES = {
-  hatchback: { name: 'Hatchback', base: 10000, perKm: 12 },
-  sedan: { name: 'Sedan / Compact SUV', base: 12000, perKm: 13 },
-  suv: { name: 'SUV / Luxury / Big Car', base: 15000, perKm: 15 }
+  hatchback: { name: 'Small Car', base: 14000, perKm: 11 },
+  sedan: { name: 'Medium Car', base: 17500, perKm: 13 },
+  suv: { name: 'Big Car', base: 20000, perKm: 14 }
 }
 const INDIAN_CARS = [
   {name:'Maruti Suzuki Swift',cat:'hatchback'},{name:'Maruti Suzuki Alto K10',cat:'hatchback'},{name:'Maruti Suzuki WagonR',cat:'hatchback'},{name:'Maruti Suzuki Baleno',cat:'hatchback'},{name:'Maruti Suzuki Celerio',cat:'hatchback'},{name:'Maruti Suzuki Ignis',cat:'hatchback'},{name:'Hyundai i20 / i20 N Line',cat:'hatchback'},{name:'Hyundai Grand i10 Nios',cat:'hatchback'},{name:'Tata Tiago / Tiago EV',cat:'hatchback'},{name:'Tata Altroz',cat:'hatchback'},{name:'Toyota Glanza',cat:'hatchback'},{name:'Renault Kwid',cat:'hatchback'},
@@ -71,7 +71,7 @@ export default function CarRate() {
         <div className="car-field"><label htmlFor="car-model">Car Model Name (India Database)</label><div className="car-search"><Search size={17}/><input id="car-model" type="text" autoComplete="off" placeholder="e.g. Nexon, Creta, Thar Roxx, Brezza, Swift…" value={model} onChange={e=>{const value=e.target.value;setModel(value);const cat=categorizeCarName(value);setCategory(cat);setBadge('Auto: '+RATES[cat].name);setSearchNote('')}} onFocus={()=>model.trim().length>=2&&setIsOpen(true)}/></div>
           {isOpen && <div className="car-suggestions" role="listbox" aria-label="Car model suggestions">{searching&&<div className="car-suggestion-note">Searching India car index…</div>}{suggestions.map(item=><button type="button" role="option" key={item.name} onClick={()=>chooseCar(item)}><span>{item.name}</span><small>{RATES[item.cat].name}</small></button>)}{!searching&&searchNote&&<div className="car-suggestion-note">{searchNote}</div>}</div>}
         </div>
-        <div className="car-field"><label htmlFor="car-category">Vehicle Category</label><select id="car-category" value={category} onChange={e=>{setCategory(e.target.value);setBadge('Selected: '+RATES[e.target.value].name)}}><option value="hatchback">Hatchback (Small Car)</option><option value="sedan">Sedan / Compact SUV</option><option value="suv">SUV / Luxury / Big Car</option></select></div>
+        <div className="car-field"><label htmlFor="car-category">Vehicle Category</label><select id="car-category" value={category} onChange={e=>{setCategory(e.target.value);setBadge('Selected: '+RATES[e.target.value].name)}}><option value="hatchback">Small Car</option><option value="sedan">Medium Car</option><option value="suv">Big Car</option></select></div>
         <div className="car-field"><label htmlFor="car-distance">Transport Distance (KM)</label><input id="car-distance" type="number" min="1" value={distance} onChange={e=>setDistance(e.target.value)} /></div>
         <p className="car-search-help">Start typing at least two letters to search the saved Indian car list and live suggestions.</p>
       </section>
@@ -80,7 +80,7 @@ export default function CarRate() {
         <div className="car-price-row"><span>Extra Distance Charge</span><b>{money(extraCharge)}{extraKm>0&&<small> ({extraKm} KM @ ₹{rate.perKm}/KM)</small>}{km>0&&extraKm===0&&<small> (Flat minimum rate applied)</small>}</b></div>
         <div className="car-price-row"><span>Included Distance</span><b>{km} KM</b></div>
         <div className="car-total"><span>Total Transport Rate</span><b>{money(total)}</b></div>
-        <p className="car-note">Rates are estimates based on the selected category. Confirm applicable charges before booking.</p>
+        <p className="car-note">Toll taxes are extra as per actual. Up to 260 KM, the car may be driven to the main loading point.</p>
       </section>
     </div>
     <section className="car-card car-matrix"><h2><Route size={19}/> Standard Rate Matrix</h2><div className="car-table-wrap"><table><thead><tr><th>Category</th><th>Base Rate (up to 600 KM)</th><th>Per Extra KM Rate</th></tr></thead><tbody>{Object.entries(RATES).map(([key,item])=><tr className={category===key?'selected':''} key={key}><td>{item.name}</td><td>{money(item.base)}</td><td>₹{item.perKm} / KM</td></tr>)}</tbody></table></div></section>
