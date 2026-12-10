@@ -4,7 +4,7 @@ import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
 import { driveAlert } from '../lib/sweetalert'
 import './AIAssistantDrawer.css'
 
-const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
+const AI_API_URL = 'https://422c5d6d-apml-ai-rate-assistant-api.kundar-work.workers.dev'
 const AI_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 function isAllowedAiEmail(email) {
   const normalized = String(email || '').trim().toLowerCase()
