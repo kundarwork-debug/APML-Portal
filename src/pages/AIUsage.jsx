@@ -14,8 +14,6 @@ export default function AIUsage(){
  const [data,setData]=useState(null)
  const [loading,setLoading]=useState(false)
  const [error,setError]=useState('')
- const [rateReviews,setRateReviews]=useState([])
- const [reviewing,setReviewing]=useState('')
  const [signingIn,setSigningIn]=useState(false)
  const load=useCallback(async token=>{
   if(!token)return
@@ -25,12 +23,6 @@ export default function AIUsage(){
    const result=await response.json().catch(()=>({}))
    if(!response.ok)throw new Error(result.error||'Unable to load provider usage.')
    setData(result)
-   try{
-    const reviewsResponse=await fetch(AI_API_URL+'/admin/rates',{headers:{Authorization:'Bearer '+token}})
-    const reviewsResult=await reviewsResponse.json().catch(()=>({}))
-    if(reviewsResponse.ok)setRateReviews(Array.isArray(reviewsResult.requests)?reviewsResult.requests:[])
-    else setRateReviews([])
-   }catch(_){setRateReviews([])}
   }catch(err){setError(err.message||'Unable to load provider usage.')}
   finally{setLoading(false)}
  },[])
@@ -44,20 +36,6 @@ export default function AIUsage(){
    })
    if(authError)throw authError
   }catch(err){setError(err.message||'Administrator sign-in could not be started.');setSigningIn(false)}
- }
- const reviewRate=async(requestId,decision)=>{
-  if(!session?.access_token||reviewing)return
-  setReviewing(requestId+':'+decision);setError('')
-  try{
-   const response=await fetch(AI_API_URL+'/admin/rates/review',{
-    method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
-    body:JSON.stringify({requestId,decision})
-   })
-   const result=await response.json().catch(()=>({}))
-   if(!response.ok)throw new Error(result.error||'Unable to review this rate.')
-   setRateReviews(current=>current.filter(item=>item.id!==requestId))
-  }catch(err){setError(err.message||'Unable to review this rate.')}
-  finally{setReviewing('')}
  }
  useEffect(()=>{
   if(!aiSupabaseConfigured){setSessionReady(true);return undefined}
@@ -73,7 +51,7 @@ export default function AIUsage(){
   return()=>window.clearInterval(timer)
  },[session?.access_token,load])
  if(!sessionReady)return <section className="ai-usage-connect"><RefreshCw className="admin-spin"/> Loading AI administrator session…</section>
- if(!session?.access_token)return <section className="ai-usage-connect ai-usage-admin-signin"><Activity size={28}/><h2>Administrator sign-in</h2><p>The public APML RateMate chat does not require login. Sign in here only to manage rate approvals and view protected AI usage.</p><button type="button" onClick={signInAdmin} disabled={signingIn||!aiSupabaseConfigured}>{signingIn?'Connecting…':'Continue with Google'}</button>{error&&<div className="ai-usage-alert"><AlertCircle size={16}/> {error}</div>}</section>
+ if(!session?.access_token)return <section className="ai-usage-connect ai-usage-admin-signin"><Activity size={28}/><h2>Administrator sign-in</h2><p>The public APML RateMate chat does not require login. Sign in here to view protected AI usage.</p><button type="button" onClick={signInAdmin} disabled={signingIn||!aiSupabaseConfigured}>{signingIn?'Connecting…':'Continue with Google'}</button>{error&&<div className="ai-usage-alert"><AlertCircle size={16}/> {error}</div>}</section>
  const tavily=data?.tavily||{}
  const tavilyDaily=data?.tavilyDaily||{}
  const geo=data?.geoapify||{}
@@ -121,18 +99,6 @@ export default function AIUsage(){
    <article className="ai-usage-integration"><div><span className="ai-usage-brand-icon"><Zap size={18}/></span><b>Gemini</b></div><span className="ai-usage-status estimated">{hasPerformance?'Latency tracked':'Awaiting requests'}</span><strong>{hasPerformance?duration(performance.average_gemini_ms):'—'}</strong><small>Average model request time today. Provider quota and token billing are not currently exposed by this dashboard.</small></article>
    <article className="ai-usage-integration"><div><span className="ai-usage-brand-icon"><Database size={18}/></span><b>Supabase</b></div><span className={'ai-usage-status '+(supabase.status==='connected'?'':'unavailable')}>{supabase.status==='connected'?'Connected':'Status unavailable'}</span><strong>{supabase.status==='connected'?'Operational':'—'}</strong><small>Used for RateMate data and telemetry. Database billing, storage and quota totals are not included in this API response.</small></article>
   </div>
-  <div className="ai-usage-section-title ai-usage-section-spaced"><span>Rate verification queue</span><small>Expired voting requests awaiting administrator approval or rejection.</small></div>
-  {rateReviews.length===0?<div className="ai-usage-note">No rate submissions are waiting for administrator review.</div>:<div className="ai-usage-rate-review-list">
-   {rateReviews.map(item=><article className="ai-usage-rate-review" key={item.id}>
-    <div className="ai-usage-rate-review-top"><div><strong>{String(item.category||'').toUpperCase()} · {item.from_city||'Origin not given'} → {item.to_city||'Destination not given'}</strong><small>{item.vehicle_details?.description||item.outcome||'Rate example'} · {dateTime(item.created_at)}</small></div><b>₹{number(item.amount)}</b></div>
-    {item.notes&&<p>{item.notes}</p>}
-    <div className="ai-usage-rate-review-votes"><span>YES: {number(item.yes_votes)}</span><span>NO: {number(item.no_votes)}</span><span>{number(Number(item.yes_votes||0)+Number(item.no_votes||0))} total votes</span></div>
-    <div className="ai-usage-rate-review-actions">
-     <button type="button" onClick={()=>reviewRate(item.id,'approved')} disabled={Boolean(reviewing)}>{reviewing===item.id+':approved'?'Approving…':'Approve for AI learning'}</button>
-     <button type="button" onClick={()=>reviewRate(item.id,'rejected')} disabled={Boolean(reviewing)}>{reviewing===item.id+':rejected'?'Rejecting…':'Reject'}</button>
-    </div>
-   </article>)}
-  </div>}
   <div className="ai-usage-footnote"><AlertCircle size={15}/><span>These metrics do not store employee prompts or AI response text. Performance history starts from this release; older requests cannot be reconstructed.</span></div>
   {data?.checkedAt&&<p className="ai-usage-checked">Last checked: {dateTime(data.checkedAt)} · Times shown in India Standard Time.</p>}
  </section>
