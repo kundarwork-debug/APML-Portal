@@ -1451,3 +1451,14 @@ html[data-theme="dark"] .apml-module-icon{border-color:rgba(252,165,165,.2);back
   .home-page .legacy-telemetry>div{transition:none!important}
   .home-page .legacy-tool-card.apml-reveal:not(.is-visible){transform:none}
 }
+
+/* Homepage RateMate search hero */
+.apml-home-ai-search{width:min(100%,760px);min-height:68px;display:flex;align-items:center;gap:13px;margin:30px auto 0;padding:8px 9px 8px 20px;border:1px solid #e7d8d2;border-radius:19px;background:#fff;box-shadow:0 15px 42px rgba(66,36,26,.09),0 2px 7px rgba(66,36,26,.04);color:#a8a29e;transition:border-color .2s,box-shadow .2s,transform .2s}
+.apml-home-ai-search:focus-within{border-color:#d5a29a;box-shadow:0 0 0 4px #b91c1c10,0 18px 46px rgba(66,36,26,.12);transform:translateY(-1px)}
+.apml-home-ai-search>svg{flex:0 0 auto;color:#b91c1c}
+.apml-home-ai-search input{width:100%;min-width:0;height:48px;border:0;outline:0;background:transparent;color:#292524;font:500 15px 'DM Sans',sans-serif}
+.apml-home-ai-search input::placeholder{color:#a8a29e}
+.apml-home-ai-search button{min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;padding:0 20px;border:0;border-radius:13px;background:#b91c1c;color:#fff;font-size:13px;font-weight:800;box-shadow:0 6px 16px #b91c1c24;transition:background .18s,transform .18s}
+.apml-home-ai-search button:hover:not(:disabled){background:#991b1b;transform:translateY(-1px)}
+.apml-home-ai-search button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+@media(max-width:640px){.apml-home-ai-search{min-height:60px;gap:9px;margin-top:24px;padding:6px 7px 6px 13px;border-radius:15px}.apml-home-ai-search input{height:44px;font-size:12px}.apml-home-ai-search input::placeholder{font-size:11px}.apml-home-ai-search button{min-height:44px;padding:0 12px;font-size:11px;gap:6px}.apml-home-ai-search button svg{width:15px;height:15px}}
