@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertCircle, BookOpen, CheckCircle2, FlaskConical, GraduationCap, LoaderCircle, LogOut, Pencil, Plus, RefreshCw, Save, Settings2, ShieldCheck, Trash2, Upload } from 'lucide-react'
-import { aiSupabase } from '../lib/aiSupabase'
+import { AlertCircle, BookOpen, CheckCircle2, FlaskConical, GraduationCap, LoaderCircle, LogOut, Pencil, RefreshCw, Save, Settings2, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import './RateMateAdminStudio.css'
 
 const API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
