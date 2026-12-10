@@ -191,3 +191,13 @@
 /* Full-page chat uses the Portal header; keep only the compact admin icon. */
 .apml-ai-admin-floating{position:absolute;top:12px;right:clamp(18px,4vw,64px);z-index:3}
 @media(max-width:640px){.apml-ai-admin-floating{top:10px;right:14px}}
+
+/* Animated typing indicator while RateMate prepares its reply. */
+.apml-ai-thinking{min-width:86px;gap:7px;font-size:12px}
+.apml-ai-typing-text{font-weight:600;letter-spacing:.01em}
+.apml-ai-typing-dots{display:inline-flex;align-items:center;gap:3px;height:15px}
+.apml-ai-typing-dots i{display:block;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35;animation:apml-ai-typing-bounce 1.05s infinite ease-in-out}
+.apml-ai-typing-dots i:nth-child(2){animation-delay:.15s}
+.apml-ai-typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes apml-ai-typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.apml-ai-typing-dots i{animation:none;opacity:.75}}
