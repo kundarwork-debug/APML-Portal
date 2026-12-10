@@ -178,7 +178,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
       <aside className="apml-ai-drawer apml-ai-simple" role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
         <header className="apml-ai-header">
           <div className="apml-ai-brand">
-            <span className="apml-ai-mark"><Sparkles size={18}/></span>
+            <span className="apml-ai-avatar" role="img" aria-label="APML RateMate profile"><span /></span>
             <strong id="apml-ai-title">APML RateMate</strong>
           </div>
           <div className="apml-ai-header-actions">
