@@ -239,7 +239,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     }}>
       <div className={'apml-ai-chat-mascot ' + (sending ? 'is-thinking' : hasAssistantReply ? 'is-answering' : 'is-idle')} aria-hidden="true"><span /></div>
       <aside className={"apml-ai-drawer apml-ai-simple" + (fullPage ? " is-full-page" : "")} role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
-        <header className="apml-ai-header">
+        {!fullPage && <header className="apml-ai-header">
           <div className="apml-ai-brand">
             <span className="apml-ai-avatar" role="img" aria-label="APML RateMate profile"><span /></span>
             <strong id="apml-ai-title">APML RateMate</strong>
@@ -248,7 +248,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
             {profile && <button type="button" className="apml-ai-close" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button>}
             <button type="button" className="apml-ai-close apml-ai-back" onClick={onClose} aria-label="Back to APML Portal"><ArrowLeft size={19}/><span>Back to portal</span></button>
           </div>
-        </header>
+        </header>}
 
         <div className="apml-ai-content apml-ai-simple-content">
           {checking ? (
