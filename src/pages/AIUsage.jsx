@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Activity, RefreshCw, Search, MapPinned, AlertCircle, Clock3, Zap, Database, AlertTriangle } from 'lucide-react'
 import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
 
-const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar.workers.dev'
+const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
 const number = value => Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 1 })
 const percent = (used, limit) => limit > 0 ? Math.min(100, Math.max(0, used / limit * 100)) : 0
 const dateTime = value => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not yet tracked'
@@ -15,6 +15,8 @@ export default function AIUsage(){
  const [data,setData]=useState(null)
  const [loading,setLoading]=useState(false)
  const [error,setError]=useState('')
+ const [rateReviews,setRateReviews]=useState([])
+ const [reviewing,setReviewing]=useState('')
  const load=useCallback(async token=>{
   if(!token)return
   setLoading(true);setError('')
@@ -23,9 +25,29 @@ export default function AIUsage(){
    const result=await response.json().catch(()=>({}))
    if(!response.ok)throw new Error(result.error||'Unable to load provider usage.')
    setData(result)
+   try{
+    const reviewsResponse=await fetch(AI_API_URL+'/admin/rates',{headers:{Authorization:'Bearer '+token}})
+    const reviewsResult=await reviewsResponse.json().catch(()=>({}))
+    if(reviewsResponse.ok)setRateReviews(Array.isArray(reviewsResult.requests)?reviewsResult.requests:[])
+    else setRateReviews([])
+   }catch(_){setRateReviews([])}
   }catch(err){setError(err.message||'Unable to load provider usage.')}
   finally{setLoading(false)}
  },[])
+ const reviewRate=async(requestId,decision)=>{
+  if(!session?.access_token||reviewing)return
+  setReviewing(requestId+':'+decision);setError('')
+  try{
+   const response=await fetch(AI_API_URL+'/admin/rates/review',{
+    method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify({requestId,decision})
+   })
+   const result=await response.json().catch(()=>({}))
+   if(!response.ok)throw new Error(result.error||'Unable to review this rate.')
+   setRateReviews(current=>current.filter(item=>item.id!==requestId))
+  }catch(err){setError(err.message||'Unable to review this rate.')}
+  finally{setReviewing('')}
+ }
  useEffect(()=>{
   if(!aiSupabaseConfigured){setSessionReady(true);return undefined}
   let active=true
@@ -88,6 +110,18 @@ export default function AIUsage(){
    <article className="ai-usage-integration"><div><span className="ai-usage-brand-icon"><Zap size={18}/></span><b>Gemini</b></div><span className="ai-usage-status estimated">{hasPerformance?'Latency tracked':'Awaiting requests'}</span><strong>{hasPerformance?duration(performance.average_gemini_ms):'—'}</strong><small>Average model request time today. Provider quota and token billing are not currently exposed by this dashboard.</small></article>
    <article className="ai-usage-integration"><div><span className="ai-usage-brand-icon"><Database size={18}/></span><b>Supabase</b></div><span className={'ai-usage-status '+(supabase.status==='connected'?'':'unavailable')}>{supabase.status==='connected'?'Connected':'Status unavailable'}</span><strong>{supabase.status==='connected'?'Operational':'—'}</strong><small>Used for RateMate data and telemetry. Database billing, storage and quota totals are not included in this API response.</small></article>
   </div>
+  <div className="ai-usage-section-title ai-usage-section-spaced"><span>Rate verification queue</span><small>Expired voting requests awaiting administrator approval or rejection.</small></div>
+  {rateReviews.length===0?<div className="ai-usage-note">No rate submissions are waiting for administrator review.</div>:<div className="ai-usage-rate-review-list">
+   {rateReviews.map(item=><article className="ai-usage-rate-review" key={item.id}>
+    <div className="ai-usage-rate-review-top"><div><strong>{String(item.category||'').toUpperCase()} · {item.from_city||'Origin not given'} → {item.to_city||'Destination not given'}</strong><small>{item.vehicle_details?.description||item.outcome||'Rate example'} · {dateTime(item.created_at)}</small></div><b>₹{number(item.amount)}</b></div>
+    {item.notes&&<p>{item.notes}</p>}
+    <div className="ai-usage-rate-review-votes"><span>YES: {number(item.yes_votes)}</span><span>NO: {number(item.no_votes)}</span><span>{number(Number(item.yes_votes||0)+Number(item.no_votes||0))} total votes</span></div>
+    <div className="ai-usage-rate-review-actions">
+     <button type="button" onClick={()=>reviewRate(item.id,'approved')} disabled={Boolean(reviewing)}>{reviewing===item.id+':approved'?'Approving…':'Approve for AI learning'}</button>
+     <button type="button" onClick={()=>reviewRate(item.id,'rejected')} disabled={Boolean(reviewing)}>{reviewing===item.id+':rejected'?'Rejecting…':'Reject'}</button>
+    </div>
+   </article>)}
+  </div>}
   <div className="ai-usage-footnote"><AlertCircle size={15}/><span>These metrics do not store employee prompts or AI response text. Performance history starts from this release; older requests cannot be reconstructed.</span></div>
   {data?.checkedAt&&<p className="ai-usage-checked">Last checked: {dateTime(data.checkedAt)} · Times shown in India Standard Time.</p>}
  </section>
