@@ -166,3 +166,16 @@
  .apml-ai-simple-composer{padding:8px 12px max(12px,env(safe-area-inset-bottom))}
  .apml-ai-drawer.is-full-page .apml-ai-composer{padding:8px 12px max(12px,env(safe-area-inset-bottom))}
 }
+
+
+/* Small, unobtrusive administrator access in the full-page RateMate header. */
+.apml-ai-fullpage-header{display:flex!important;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2;border-bottom:1px solid var(--apml-border,var(--line,#eee5df));background:var(--apml-surface,var(--paper,#fff))}
+.apml-ai-fullpage-header .apml-ai-header-actions{display:flex;align-items:center;gap:7px}
+.apml-ai-admin-login{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:31px;padding:0 10px;border:1px solid var(--apml-border,var(--line,#e8e0df));border-radius:9px;background:transparent;color:var(--apml-muted,var(--muted,#817873));font:700 11px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;transition:all .16s ease}
+.apml-ai-admin-login:hover:not(:disabled){border-color:color-mix(in srgb,var(--apml-red-600,#b91c1c) 45%,var(--apml-border,transparent));background:color-mix(in srgb,var(--apml-red-600,#b91c1c) 6%,var(--apml-surface,#fff));color:var(--apml-red-600,#b91c1c)}
+.apml-ai-admin-login:disabled{opacity:.55;cursor:not-allowed}
+.apml-ai-admin-login.is-signed-in{color:var(--apml-red-600,#b91c1c)}
+.apml-ai-admin-label{display:inline-flex;align-items:center;gap:4px;color:var(--apml-red-600,#b91c1c);font-size:10px;font-weight:800}
+.apml-ai-admin-note{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:0 auto 12px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--apml-red-600,#b91c1c) 20%,var(--apml-border,transparent));border-radius:9px;background:color-mix(in srgb,var(--apml-red-600,#b91c1c) 5%,var(--apml-surface,#fff));color:var(--apml-muted,var(--muted,#817873));font-size:10px;line-height:1.4}
+.apml-ai-admin-note svg{flex:0 0 auto;color:var(--apml-red-600,#b91c1c)}
+@media(max-width:640px){.apml-ai-fullpage-header{padding:0 12px!important}.apml-ai-fullpage-header .apml-ai-header-actions{gap:4px}.apml-ai-admin-login{min-height:29px;padding:0 8px;font-size:10px}.apml-ai-admin-label{display:none}.apml-ai-back{padding:0 6px}}
