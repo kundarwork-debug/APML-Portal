@@ -227,6 +227,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     }}>
       <div className={'apml-ai-chat-mascot ' + (sending ? 'is-thinking' : hasAssistantReply ? 'is-answering' : 'is-idle')} aria-hidden="true"><span /></div>
       <aside className={'apml-ai-drawer apml-ai-simple' + (fullPage ? ' is-full-page' : '')} role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
+        {!fullPage && (
         <header className="apml-ai-header">
           <div className="apml-ai-brand">
             <span className="apml-ai-avatar" role="img" aria-label="APML RateMate profile"><span /></span>
@@ -237,8 +238,10 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
             <button type="button" className="apml-ai-close apml-ai-back" onClick={onClose} aria-label="Back to APML Portal"><ArrowLeft size={19}/><span>Back to portal</span></button>
           </div>
         </header>
+        )}
+        {fullPage && <div className="apml-ai-admin-floating"><button type="button" className={'apml-ai-google-admin' + (adminSession ? ' is-signed-in' : '')} onClick={adminSession ? signOutAdmin : signInAdmin} disabled={!adminAuthReady || adminAuthBusy || !aiSupabaseConfigured} title={adminSession ? 'Signed in as ' + adminSession.user.email + ' · Sign out' : 'Administrator sign-in with Google'} aria-label={adminSession ? 'Sign out of administrator account' : 'Sign in with Google'}>{adminAuthBusy ? <LoaderCircle size={15} className="apml-ai-spinner"/> : <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/></svg>}</button></div>}
 
-        <div className="apml-ai-content apml-ai-simple-content">
+<div className="apml-ai-content apml-ai-simple-content">
 
           {messages.length === 0 ? (
             <div className="apml-ai-chat-empty">
