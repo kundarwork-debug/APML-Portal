@@ -187,3 +187,7 @@
 .apml-ai-google-admin:hover:not(:disabled){border-color:color-mix(in srgb,var(--apml-red-600,#b91c1c) 42%,var(--apml-border,transparent));background:color-mix(in srgb,var(--apml-red-600,#b91c1c) 5%,var(--apml-surface,#fff))}
 .apml-ai-google-admin:disabled{opacity:.55;cursor:not-allowed}
 .apml-ai-google-admin.is-signed-in{border-color:color-mix(in srgb,#16a34a 38%,var(--apml-border,transparent));background:color-mix(in srgb,#16a34a 6%,var(--apml-surface,#fff))}
+
+/* Full-page chat uses the Portal header; keep only the compact admin icon. */
+.apml-ai-admin-floating{position:absolute;top:12px;right:clamp(18px,4vw,64px);z-index:3}
+@media(max-width:640px){.apml-ai-admin-floating{top:10px;right:14px}}
