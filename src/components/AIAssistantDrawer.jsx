@@ -113,6 +113,12 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, sending])
 
+  // Restore keyboard focus after each assistant response so the next message can be typed immediately.
+  useEffect(() => {
+    if (!open || !profile || sending || messages.length === 0) return
+    textareaRef.current?.focus({ preventScroll: true })
+  }, [open, profile, sending, messages.length])
+
   const signInWithGoogle = async () => {
     if (!aiSupabaseConfigured || signingIn) return
     setSigningIn(true)
