@@ -79,38 +79,9 @@
  .apml-ai-simple-composer{padding:10px 12px 13px}
 }
 
-/* Reuse the existing APML Wobnimo sprite beside RateMate while the chat is open. */
-.apml-ai-chat-mascot{
-  position:fixed;
-  z-index:1201;
-  right:min(482px,calc(100vw - 110px));
-  top:50%;
-  width:86px;
-  height:86px;
-  transform:translateY(-50%);
-  pointer-events:none;
-  filter:drop-shadow(0 6px 10px rgba(0,0,0,.16));
-}
-.apml-ai-chat-mascot span{
-  display:block;
-  width:100%;
-  height:100%;
-  background-image:url('https://koboyo.com/page-mascot/mascots/beard-directions.webp');
-  background-size:300% 300%;
-  background-repeat:no-repeat;
-  background-position:50% 50%;
-  animation:apml-ai-mascot-float 3.8s ease-in-out infinite;
-}
-.apml-ai-chat-mascot.is-thinking span{
-  background-position:50% 0;
-  animation:apml-ai-mascot-think 1.15s ease-in-out infinite;
-}
-.apml-ai-chat-mascot.is-answering span{
-  background-position:100% 50%;
-  animation:apml-ai-mascot-answer .8s ease-in-out 2;
-}
-@keyframes apml-ai-mascot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes apml-ai-mascot-think{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
-@keyframes apml-ai-mascot-answer{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(4px) scale(1.05)}}
-@media(max-width:640px){.apml-ai-chat-mascot{display:none}}
-@media(prefers-reduced-motion:reduce){.apml-ai-chat-mascot span{animation:none!important}}
+/* Compact APML RateMate profile avatar in the chat header. */
+.apml-ai-simple .apml-ai-header{height:68px;flex-basis:68px}
+.apml-ai-simple .apml-ai-brand{gap:10px}
+.apml-ai-avatar{width:38px;height:38px;flex:0 0 38px;display:block;overflow:hidden;border:1px solid color-mix(in srgb,var(--apml-red-600,#b91c1c) 22%,var(--apml-border,#eee5df));border-radius:50%;background:var(--apml-surface-soft,#f5f5f6);box-shadow:0 2px 7px rgba(0,0,0,.08)}
+.apml-ai-avatar>span{display:block;width:100%;height:100%;background-image:url('https://koboyo.com/page-mascot/mascots/beard-directions.webp');background-size:300% 300%;background-repeat:no-repeat;background-position:50% 50%}
+@media(max-width:640px){.apml-ai-simple .apml-ai-header{height:64px;flex-basis:64px}.apml-ai-avatar{width:35px;height:35px;flex-basis:35px}}
