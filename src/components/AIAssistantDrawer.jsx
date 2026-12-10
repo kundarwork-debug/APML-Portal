@@ -226,7 +226,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
       if (event.target === event.currentTarget) onClose?.()
     }}>
       <div className={'apml-ai-chat-mascot ' + (sending ? 'is-thinking' : hasAssistantReply ? 'is-answering' : 'is-idle')} aria-hidden="true"><span /></div>
-      <aside className={'apml-ai-drawer apml-ai-simple' + (fullPage ? ' is-full-page' : '')} role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
+      <aside className={'apml-ai-drawer apml-ai-simple' + (fullPage ? ' is-full-page' : '')} role="dialog" aria-modal="true" aria-labelledby={!fullPage ? "apml-ai-title" : undefined} aria-label={fullPage ? "APML RateMate chat" : undefined}>
         {!fullPage && (
         <header className="apml-ai-header">
           <div className="apml-ai-brand">
