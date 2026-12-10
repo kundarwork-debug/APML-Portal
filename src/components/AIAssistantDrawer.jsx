@@ -63,6 +63,23 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, sending])
 
+  // Keep the composer ready immediately, and let users start typing anywhere in the chat.
+  useEffect(() => {
+    if (!open || sending) return
+    const focusComposer = () => textareaRef.current?.focus({ preventScroll: true })
+    focusComposer()
+    const handleTyping = event => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target
+      const isEditable = target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '')
+      if (isEditable || event.key.length !== 1) return
+      setDraft(current => current + event.key)
+      focusComposer()
+    }
+    window.addEventListener('keydown', handleTyping)
+    return () => window.removeEventListener('keydown', handleTyping)
+  }, [open, sending])
+
   const finishConversation = async (sessionId = sessionIdRef.current, keepalive = false) => {
     if (!sessionId || !deviceIdRef.current) return
     if (sessionIdRef.current === sessionId) sessionIdRef.current = null
@@ -197,12 +214,11 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
 
         <footer className="apml-ai-composer apml-ai-simple-composer">
           <div className="apml-ai-compose-row">
-            <textarea ref={textareaRef} rows={2} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message APML RateMate…" disabled={sending} aria-label="Your message"/>
+            <textarea ref={textareaRef} rows={1} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message APML RateMate…" disabled={sending} aria-label="Your message"/>
             <button type="button" className="apml-ai-send" onClick={() => sendMessage()} disabled={!draft.trim() || sending || !deviceId} aria-label="Send message">
               {sending ? <LoaderCircle size={18} className="apml-ai-spinner"/> : <Send size={18}/>}
             </button>
           </div>
-          <small>Open access · no login required</small>
         </footer>
       </aside>
     </div>
