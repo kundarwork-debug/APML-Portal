@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Activity, RefreshCw, Search, MapPinned, AlertCircle, Clock3, Zap, Database, AlertTriangle } from 'lucide-react'
 import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
 
@@ -17,6 +16,7 @@ export default function AIUsage(){
  const [error,setError]=useState('')
  const [rateReviews,setRateReviews]=useState([])
  const [reviewing,setReviewing]=useState('')
+ const [signingIn,setSigningIn]=useState(false)
  const load=useCallback(async token=>{
   if(!token)return
   setLoading(true);setError('')
@@ -34,6 +34,17 @@ export default function AIUsage(){
   }catch(err){setError(err.message||'Unable to load provider usage.')}
   finally{setLoading(false)}
  },[])
+ const signInAdmin=async()=>{
+  if(!aiSupabaseConfigured||signingIn)return
+  setSigningIn(true);setError('')
+  try{
+   const {error:authError}=await aiSupabase.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo:window.location.origin+'/admin/ai-usage'}
+   })
+   if(authError)throw authError
+  }catch(err){setError(err.message||'Administrator sign-in could not be started.');setSigningIn(false)}
+ }
  const reviewRate=async(requestId,decision)=>{
   if(!session?.access_token||reviewing)return
   setReviewing(requestId+':'+decision);setError('')
@@ -62,7 +73,7 @@ export default function AIUsage(){
   return()=>window.clearInterval(timer)
  },[session?.access_token,load])
  if(!sessionReady)return <section className="ai-usage-connect"><RefreshCw className="admin-spin"/> Loading AI administrator session…</section>
- if(!session?.access_token)return <section className="ai-usage-connect"><Activity size={28}/><h2>Connect your RateMate session</h2><p>First sign in to APML RateMate with your approved Google account. Then return here to view provider usage.</p><Link to="/ai">Open APML RateMate sign-in →</Link></section>
+ if(!session?.access_token)return <section className="ai-usage-connect ai-usage-admin-signin"><Activity size={28}/><h2>Administrator sign-in</h2><p>The public APML RateMate chat does not require login. Sign in here only to manage rate approvals and view protected AI usage.</p><button type="button" onClick={signInAdmin} disabled={signingIn||!aiSupabaseConfigured}>{signingIn?'Connecting…':'Continue with Google'}</button>{error&&<div className="ai-usage-alert"><AlertCircle size={16}/> {error}</div>}</section>
  const tavily=data?.tavily||{}
  const tavilyDaily=data?.tavilyDaily||{}
  const geo=data?.geoapify||{}
