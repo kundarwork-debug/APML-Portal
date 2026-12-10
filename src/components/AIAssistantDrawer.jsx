@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send, Plus, CheckCircle2 } from 'lucide-react'
+import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send } from 'lucide-react'
 import './AIAssistantDrawer.css'
 
 const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
@@ -12,8 +12,6 @@ const createDeviceId = () => {
     return (c === 'x' ? r : (r & 3 | 8)).toString(16)
   })
 }
-const formatAmount = value => Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })
-const formatTime = value => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''
 
 export default function AIAssistantDrawer({ open, onClose, fullPage = false, initialPrompt = '' }) {
   const [deviceId, setDeviceId] = useState('')
@@ -21,12 +19,6 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [rateFormOpen, setRateFormOpen] = useState(false)
-  const [rateSubmitting, setRateSubmitting] = useState(false)
-  const [rateForm, setRateForm] = useState({
-    category: 'bike', fromCity: '', toCity: '', vehicle: '', distanceKm: '',
-    amount: '', outcome: 'quoted', notes: ''
-  })
   const hasAssistantReply = messages.some(item => item.role === 'assistant')
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
@@ -155,43 +147,6 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     void sendMessage(pending)
   }, [open, deviceId, sending, initialPrompt])
 
-  const submitRate = async event => {
-    event.preventDefault()
-    if (rateSubmitting) return
-    setRateSubmitting(true)
-    setError('')
-    try {
-      const response = await fetch(AI_API_URL + '/rates/submit', {
-        method: 'POST',
-        headers: { 'X-APML-Device': deviceIdRef.current, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category: rateForm.category,
-          fromCity: rateForm.fromCity,
-          toCity: rateForm.toCity,
-          vehicleDetails: { description: rateForm.vehicle },
-          distanceKm: rateForm.distanceKm,
-          amount: rateForm.amount,
-          outcome: rateForm.outcome,
-          notes: rateForm.notes
-        })
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok || !data.success) throw new Error(data.error || 'Unable to submit this rate.')
-      setRateFormOpen(false)
-      setRateForm({ category: 'bike', fromCity: '', toCity: '', vehicle: '', distanceKm: '', amount: '', outcome: 'quoted', notes: '' })
-      setMessages(current => [...current, {
-        role: 'assistant',
-        text: data.duplicate
-          ? 'This rate example has already been submitted from this device.'
-          : 'Thanks! Your rate example has been submitted for administrator review. It will only be considered for historical pricing after approval.'
-      }])
-    } catch (err) {
-      setError(err.message || 'Unable to submit this rate.')
-    } finally {
-      setRateSubmitting(false)
-    }
-  }
-
   const handleComposerKeyDown = event => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
@@ -218,51 +173,6 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
         </header>}
 
         <div className="apml-ai-content apml-ai-simple-content">
-          <div className="apml-ai-chat-tools">
-            <div>
-              <strong>Help improve RateMate</strong>
-              <span>Share a real quotation for administrator review.</span>
-            </div>
-            <button type="button" onClick={() => setRateFormOpen(value => !value)}><Plus size={15}/>{rateFormOpen ? 'Close' : 'Share a rate'}</button>
-          </div>
-
-          {rateFormOpen && <form className="apml-ai-rate-form" onSubmit={submitRate}>
-            <div className="apml-ai-rate-form-title"><strong>Share a real rate example</strong><span>It will not become approved pricing until administrator review.</span></div>
-            <div className="apml-ai-rate-fields">
-              <label>Category
-                <select value={rateForm.category} onChange={event => setRateForm(value => ({ ...value, category: event.target.value }))}>
-                  <option value="bike">Bike transport</option><option value="car">Car transport</option><option value="local">Local movement</option><option value="storage">Storage</option>
-                </select>
-              </label>
-              <label>Amount (₹)
-                <input type="number" min="1" step="1" required value={rateForm.amount} onChange={event => setRateForm(value => ({ ...value, amount: event.target.value }))} placeholder="7000"/>
-              </label>
-              <label>From city
-                <input value={rateForm.fromCity} onChange={event => setRateForm(value => ({ ...value, fromCity: event.target.value }))} placeholder="Mumbai"/>
-              </label>
-              <label>To city
-                <input value={rateForm.toCity} onChange={event => setRateForm(value => ({ ...value, toCity: event.target.value }))} placeholder="Bangalore"/>
-              </label>
-              <label>Vehicle / service details
-                <input value={rateForm.vehicle} onChange={event => setRateForm(value => ({ ...value, vehicle: event.target.value }))} placeholder="Activa, 100 CC"/>
-              </label>
-              <label>Distance (km)
-                <input type="number" min="0" step="1" value={rateForm.distanceKm} onChange={event => setRateForm(value => ({ ...value, distanceKm: event.target.value }))} placeholder="Optional"/>
-              </label>
-              <label>Quotation outcome
-                <select value={rateForm.outcome} onChange={event => setRateForm(value => ({ ...value, outcome: event.target.value }))}>
-                  <option value="quoted">Quoted</option><option value="negotiated">Negotiated</option><option value="booked">Booked</option><option value="rejected">Rejected</option>
-                </select>
-              </label>
-            </div>
-            <label className="apml-ai-rate-notes">Context / reason for this rate
-              <textarea rows={2} maxLength={1000} value={rateForm.notes} onChange={event => setRateForm(value => ({ ...value, notes: event.target.value }))} placeholder="Season, customer negotiation, included services, special conditions…"/>
-            </label>
-            <div className="apml-ai-rate-form-actions">
-              <button type="button" className="is-secondary" onClick={() => setRateFormOpen(false)}>Cancel</button>
-              <button type="submit" disabled={rateSubmitting || !rateForm.amount.trim()}>{rateSubmitting ? <LoaderCircle size={15} className="apml-ai-spinner"/> : <CheckCircle2 size={15}/>} Submit for review</button>
-            </div>
-          </form>}
 
           {messages.length === 0 ? (
             <div className="apml-ai-chat-empty">
