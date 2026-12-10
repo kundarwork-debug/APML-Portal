@@ -19,6 +19,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const hasAssistantReply = messages.some(item => item.role === 'assistant')
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
 
@@ -173,6 +174,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
     <div className="apml-ai-overlay" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) onClose?.()
     }}>
+      <div className={'apml-ai-chat-mascot ' + (sending ? 'is-thinking' : hasAssistantReply ? 'is-answering' : 'is-idle')} aria-hidden="true"><span /></div>
       <aside className="apml-ai-drawer apml-ai-simple" role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
         <header className="apml-ai-header">
           <div className="apml-ai-brand">
