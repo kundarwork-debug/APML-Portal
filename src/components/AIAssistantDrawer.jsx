@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send, Bell, ThumbsUp, ThumbsDown, Plus, CheckCircle2 } from 'lucide-react'
+import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send, Plus, CheckCircle2 } from 'lucide-react'
 import './AIAssistantDrawer.css'
 
 const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
@@ -21,10 +21,8 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [rateRequests, setRateRequests] = useState([])
   const [rateFormOpen, setRateFormOpen] = useState(false)
   const [rateSubmitting, setRateSubmitting] = useState(false)
-  const [voteBusy, setVoteBusy] = useState('')
   const [rateForm, setRateForm] = useState({
     category: 'bike', fromCity: '', toCity: '', vehicle: '', distanceKm: '',
     amount: '', outcome: 'quoted', notes: ''
@@ -72,32 +70,6 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, sending])
-
-  const loadRateRequests = async () => {
-    if (!deviceIdRef.current) return
-    try {
-      const response = await fetch(AI_API_URL + '/rates/open', {
-        headers: { 'X-APML-Device': deviceIdRef.current }
-      })
-      const data = await response.json().catch(() => ({}))
-      if (response.ok) setRateRequests(Array.isArray(data.requests) ? data.requests : [])
-    } catch (_) {}
-  }
-
-  useEffect(() => {
-    if (!open || !deviceId) return undefined
-    let active = true
-    const load = async () => {
-      try {
-        const response = await fetch(AI_API_URL + '/rates/open', { headers: { 'X-APML-Device': deviceId } })
-        const data = await response.json().catch(() => ({}))
-        if (active && response.ok) setRateRequests(Array.isArray(data.requests) ? data.requests : [])
-      } catch (_) {}
-    }
-    void load()
-    const timer = window.setInterval(load, 30000)
-    return () => { active = false; window.clearInterval(timer) }
-  }, [open, deviceId])
 
   const finishConversation = async (sessionId = sessionIdRef.current, keepalive = false) => {
     if (!sessionId || !deviceIdRef.current) return
@@ -183,26 +155,6 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     void sendMessage(pending)
   }, [open, deviceId, sending, initialPrompt])
 
-  const castVote = async (requestId, decision) => {
-    const key = requestId + ':' + decision
-    setVoteBusy(key)
-    setError('')
-    try {
-      const response = await fetch(AI_API_URL + '/rates/vote', {
-        method: 'POST',
-        headers: { 'X-APML-Device': deviceIdRef.current, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestId, decision })
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || 'Your vote could not be saved.')
-      await loadRateRequests()
-    } catch (err) {
-      setError(err.message || 'Your vote could not be saved.')
-    } finally {
-      setVoteBusy('')
-    }
-  }
-
   const submitRate = async event => {
     event.preventDefault()
     if (rateSubmitting) return
@@ -230,10 +182,9 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
       setMessages(current => [...current, {
         role: 'assistant',
         text: data.duplicate
-          ? 'This rate example has already been submitted from this device. You can follow its team voting status above.'
-          : 'Thanks! Your rate example has been submitted for team voting. It will remain a training candidate until administrator review.'
+          ? 'This rate example has already been submitted from this device.'
+          : 'Thanks! Your rate example has been submitted for administrator review. It will only be considered for historical pricing after approval.'
       }])
-      await loadRateRequests()
     } catch (err) {
       setError(err.message || 'Unable to submit this rate.')
     } finally {
@@ -269,14 +220,14 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
         <div className="apml-ai-content apml-ai-simple-content">
           <div className="apml-ai-chat-tools">
             <div>
-              <strong><Bell size={15}/> Team rate voting</strong>
-              <span>{rateRequests.length ? rateRequests.length + ' open request' + (rateRequests.length === 1 ? '' : 's') : 'No pending votes'}</span>
+              <strong>Help improve RateMate</strong>
+              <span>Share a real quotation for administrator review.</span>
             </div>
             <button type="button" onClick={() => setRateFormOpen(value => !value)}><Plus size={15}/>{rateFormOpen ? 'Close' : 'Share a rate'}</button>
           </div>
 
           {rateFormOpen && <form className="apml-ai-rate-form" onSubmit={submitRate}>
-            <div className="apml-ai-rate-form-title"><strong>Submit a rate for team verification</strong><span>It will not become approved pricing until administrator review.</span></div>
+            <div className="apml-ai-rate-form-title"><strong>Share a real rate example</strong><span>It will not become approved pricing until administrator review.</span></div>
             <div className="apml-ai-rate-fields">
               <label>Category
                 <select value={rateForm.category} onChange={event => setRateForm(value => ({ ...value, category: event.target.value }))}>
@@ -309,34 +260,9 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
             </label>
             <div className="apml-ai-rate-form-actions">
               <button type="button" className="is-secondary" onClick={() => setRateFormOpen(false)}>Cancel</button>
-              <button type="submit" disabled={rateSubmitting || !rateForm.amount.trim()}>{rateSubmitting ? <LoaderCircle size={15} className="apml-ai-spinner"/> : <CheckCircle2 size={15}/>} Submit for voting</button>
+              <button type="submit" disabled={rateSubmitting || !rateForm.amount.trim()}>{rateSubmitting ? <LoaderCircle size={15} className="apml-ai-spinner"/> : <CheckCircle2 size={15}/>} Submit for review</button>
             </div>
           </form>}
-
-          {rateRequests.length > 0 && <section className="apml-ai-voting-list" aria-label="Open rate voting requests">
-            {rateRequests.slice(0, 8).map(item => (
-              <article className="apml-ai-vote-card" key={item.id}>
-                <div className="apml-ai-vote-card-top">
-                  <div><strong>{String(item.category || '').toUpperCase()} · {item.from_city || 'Origin not given'} → {item.to_city || 'Destination not given'}</strong><small>{item.vehicle_details?.description || item.outcome || 'Rate example'}{item.distance_km ? ' · ' + formatAmount(item.distance_km) + ' km' : ''}</small></div>
-                  <b>₹{formatAmount(item.amount)}</b>
-                </div>
-                {item.notes && <p>{item.notes}</p>}
-                <div className="apml-ai-vote-results">
-                  <span><ThumbsUp size={13}/> {item.yes_votes || 0} Yes</span>
-                  <span><ThumbsDown size={13}/> {item.no_votes || 0} No</span>
-                  <small>Closes {formatTime(item.voting_closes_at)}</small>
-                </div>
-                {item.is_own
-                  ? <div className="apml-ai-vote-status">Your submission · waiting for team votes</div>
-                  : item.can_vote
-                    ? <div className="apml-ai-vote-actions">
-                        <button type="button" onClick={() => castVote(item.id, 'yes')} disabled={Boolean(voteBusy)}>{voteBusy === item.id + ':yes' ? <LoaderCircle size={14} className="apml-ai-spinner"/> : <ThumbsUp size={14}/>} YES</button>
-                        <button type="button" onClick={() => castVote(item.id, 'no')} disabled={Boolean(voteBusy)}>{voteBusy === item.id + ':no' ? <LoaderCircle size={14} className="apml-ai-spinner"/> : <ThumbsDown size={14}/>} NO</button>
-                      </div>
-                    : <div className="apml-ai-vote-status">You have already voted on this request.</div>}
-              </article>
-            ))}
-          </section>}
 
           {messages.length === 0 ? (
             <div className="apml-ai-chat-empty">
@@ -366,7 +292,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
               {sending ? <LoaderCircle size={18} className="apml-ai-spinner"/> : <Send size={18}/>}
             </button>
           </div>
-          <small>Open access · no login required · one vote per browser/device</small>
+          <small>Open access · no login required</small>
         </footer>
       </aside>
     </div>
