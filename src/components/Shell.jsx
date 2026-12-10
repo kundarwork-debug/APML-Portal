@@ -340,7 +340,7 @@ export default function Shell(){
    </section>
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
-  <AIAssistantDrawer open={aiAssistantOpen} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
+  <AIAssistantDrawer open={aiAssistantOpen} fullPage={location.pathname==="/ai"} initialPrompt={location.state?.initialPrompt||""} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
   {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
