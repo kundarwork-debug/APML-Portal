@@ -179,3 +179,11 @@
 .apml-ai-admin-note{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:0 auto 12px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--apml-red-600,#b91c1c) 20%,var(--apml-border,transparent));border-radius:9px;background:color-mix(in srgb,var(--apml-red-600,#b91c1c) 5%,var(--apml-surface,#fff));color:var(--apml-muted,var(--muted,#817873));font-size:10px;line-height:1.4}
 .apml-ai-admin-note svg{flex:0 0 auto;color:var(--apml-red-600,#b91c1c)}
 @media(max-width:640px){.apml-ai-fullpage-header{padding:0 12px!important}.apml-ai-fullpage-header .apml-ai-header-actions{gap:4px}.apml-ai-admin-login{min-height:29px;padding:0 8px;font-size:10px}.apml-ai-admin-label{display:none}.apml-ai-back{padding:0 6px}}
+
+
+/* Match the compact Google mark used by the Gallery admin control. */
+.apml-ai-google-admin{width:31px;height:31px;flex:0 0 31px;display:grid;place-items:center;padding:5px;border:1px solid var(--apml-border,var(--line,#e8e0d8));border-radius:9px;background:var(--apml-surface,var(--paper,#fff));cursor:pointer;transition:border-color .16s ease,background .16s ease}
+.apml-ai-google-admin svg{display:block;width:19px;height:19px}
+.apml-ai-google-admin:hover:not(:disabled){border-color:color-mix(in srgb,var(--apml-red-600,#b91c1c) 42%,var(--apml-border,transparent));background:color-mix(in srgb,var(--apml-red-600,#b91c1c) 5%,var(--apml-surface,#fff))}
+.apml-ai-google-admin:disabled{opacity:.55;cursor:not-allowed}
+.apml-ai-google-admin.is-signed-in{border-color:color-mix(in srgb,#16a34a 38%,var(--apml-border,transparent));background:color-mix(in srgb,#16a34a 6%,var(--apml-surface,#fff))}
