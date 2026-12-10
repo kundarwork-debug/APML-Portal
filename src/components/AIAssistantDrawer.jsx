@@ -22,6 +22,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
   const hasAssistantReply = messages.some(item => item.role === 'assistant')
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
+  const sessionIdRef = useRef(null)
 
   useEffect(() => {
     if (!aiSupabaseConfigured) {
@@ -42,6 +43,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
       if (!nextSession) {
         setProfile(null)
         setMessages([])
+        sessionIdRef.current = null
         setError('')
         setChecking(false)
       }
@@ -121,15 +123,57 @@ export default function AIAssistantDrawer({ open, onClose }) {
     }
   }
 
+  const finishConversation = async (sessionId = sessionIdRef.current, keepalive = false) => {
+    if (!sessionId || !session?.access_token) return
+    if (sessionIdRef.current === sessionId) sessionIdRef.current = null
+    try {
+      await fetch(AI_API_URL + '/assistant/end', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + session.access_token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ sessionId }),
+        keepalive
+      })
+    } catch (err) {
+      console.warn('Unable to finish APML RateMate conversation:', err)
+    }
+  }
+
   const signOut = async () => {
+    await finishConversation()
     const { error: authError } = await aiSupabase.auth.signOut()
     if (authError) setError(authError.message)
   }
+
+  useEffect(() => {
+    if (!session?.access_token || !sessionIdRef.current || messages.length === 0) return undefined
+    const activeSessionId = sessionIdRef.current
+    const timer = window.setTimeout(() => {
+      if (sessionIdRef.current !== activeSessionId) return
+      void finishConversation(activeSessionId).finally(() => setMessages([]))
+    }, 15 * 60 * 1000)
+    return () => window.clearTimeout(timer)
+  }, [messages, session?.access_token])
+
+  useEffect(() => {
+    if (!session?.access_token) return undefined
+    const handlePageHide = () => {
+      const activeSessionId = sessionIdRef.current
+      if (!activeSessionId) return
+      void finishConversation(activeSessionId, true)
+    }
+    window.addEventListener('pagehide', handlePageHide)
+    return () => window.removeEventListener('pagehide', handlePageHide)
+  }, [session?.access_token])
 
   const sendMessage = async (text = draft) => {
     const message = String(text || '').trim()
     if (!message || sending || !session?.access_token || !profile) return
     const previousMessages = messages
+    const sessionId = sessionIdRef.current || window.crypto.randomUUID()
+    sessionIdRef.current = sessionId
     setMessages(current => [...current, { role: 'user', text: message }])
     setDraft('')
     setSending(true)
@@ -143,6 +187,7 @@ export default function AIAssistantDrawer({ open, onClose }) {
         },
         body: JSON.stringify({
           message,
+          sessionId,
           history: previousMessages.slice(-8).map(item => ({
             role: item.role === 'assistant' ? 'model' : 'user',
             text: item.text
