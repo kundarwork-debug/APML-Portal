@@ -233,11 +233,13 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
             <strong id="apml-ai-title">APML RateMate</strong>
           </div>
           <div className="apml-ai-header-actions">
+            {adminSession ? <><span className="apml-ai-admin-label"><ShieldCheck size={14}/> Admin</span><button type="button" className="apml-ai-admin-login is-signed-in" onClick={signOutAdmin} disabled={adminAuthBusy} title={'Signed in as ' + adminSession.user.email}><LogOut size={14}/><span>Sign out</span></button></> : <button type="button" className="apml-ai-admin-login" onClick={signInAdmin} disabled={!adminAuthReady || adminAuthBusy || !aiSupabaseConfigured} title="Administrator sign-in">{adminAuthBusy ? <LoaderCircle size={14} className="apml-ai-spinner"/> : <LogIn size={14}/>}<span>Admin login</span></button>}
             <button type="button" className="apml-ai-close apml-ai-back" onClick={onClose} aria-label="Back to APML Portal"><ArrowLeft size={19}/><span>Back to portal</span></button>
           </div>
-        </header>}
+        </header>
 
-        <div className="apml-ai-content apml-ai-simple-content">\n          {adminSession && <div className="apml-ai-admin-note"><ShieldCheck size={14}/><span>Admin mode · {adminSession.user.email} · AI teaching tools can be added here later.</span></div>}
+        <div className="apml-ai-content apml-ai-simple-content">
+          {adminSession && <div className="apml-ai-admin-note"><ShieldCheck size={14}/><span>Admin mode · {adminSession.user.email} · AI teaching tools can be added here later.</span></div>}
 
           {messages.length === 0 ? (
             <div className="apml-ai-chat-empty">
