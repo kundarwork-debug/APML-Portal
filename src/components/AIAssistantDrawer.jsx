@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send } from 'lucide-react'
+import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send, LogIn, LogOut, ShieldCheck } from 'lucide-react'
+import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
 import './AIAssistantDrawer.css'
 
 const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
+const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 const createDeviceId = () => {
   try {
     if (window.crypto?.randomUUID) return window.crypto.randomUUID()
@@ -19,12 +21,58 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [adminSession, setAdminSession] = useState(null)
+  const [adminAuthReady, setAdminAuthReady] = useState(false)
+  const [adminAuthBusy, setAdminAuthBusy] = useState(false)
   const hasAssistantReply = messages.some(item => item.role === 'assistant')
   const messagesEndRef = useRef(null)
   const textareaRef = useRef(null)
   const sessionIdRef = useRef(null)
   const deviceIdRef = useRef('')
   const initialPromptHandledRef = useRef('')
+
+  useEffect(() => {
+    if (!aiSupabaseConfigured) { setAdminAuthReady(true); return undefined }
+    let active = true
+    const acceptSession = async session => {
+      const email = String(session?.user?.email || '').toLowerCase()
+      if (session && !ADMIN_EMAILS.has(email)) {
+        await aiSupabase.auth.signOut()
+        if (active) { setAdminSession(null); setError('This Google account is not authorised for APML RateMate administration.') }
+        return
+      }
+      if (active) setAdminSession(session || null)
+    }
+    aiSupabase.auth.getSession().then(({ data }) => {
+      if (active) { void acceptSession(data?.session || null); setAdminAuthReady(true) }
+    })
+    const { data: listener } = aiSupabase.auth.onAuthStateChange((_event, session) => { void acceptSession(session) })
+    return () => { active = false; listener.subscription.unsubscribe() }
+  }, [])
+
+  const signInAdmin = async () => {
+    if (!aiSupabaseConfigured || adminAuthBusy || adminSession) return
+    setAdminAuthBusy(true)
+    setError('')
+    try {
+      const { error: authError } = await aiSupabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.href }
+      })
+      if (authError) throw authError
+    } catch (err) {
+      setError(err.message || 'Administrator sign-in could not be started.')
+      setAdminAuthBusy(false)
+    }
+  }
+
+  const signOutAdmin = async () => {
+    if (!aiSupabaseConfigured) return
+    setAdminAuthBusy(true)
+    try { await aiSupabase.auth.signOut(); setAdminSession(null) }
+    catch (err) { setError(err.message || 'Unable to sign out.') }
+    finally { setAdminAuthBusy(false) }
+  }
 
   useEffect(() => {
     let id = ''
@@ -179,7 +227,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     }}>
       <div className={'apml-ai-chat-mascot ' + (sending ? 'is-thinking' : hasAssistantReply ? 'is-answering' : 'is-idle')} aria-hidden="true"><span /></div>
       <aside className={'apml-ai-drawer apml-ai-simple' + (fullPage ? ' is-full-page' : '')} role="dialog" aria-modal="true" aria-labelledby="apml-ai-title">
-        {!fullPage && <header className="apml-ai-header">
+        <header className={'apml-ai-header' + (fullPage ? ' apml-ai-fullpage-header' : '')}>
           <div className="apml-ai-brand">
             <span className="apml-ai-avatar" role="img" aria-label="APML RateMate profile"><span /></span>
             <strong id="apml-ai-title">APML RateMate</strong>
@@ -189,7 +237,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
           </div>
         </header>}
 
-        <div className="apml-ai-content apml-ai-simple-content">
+        <div className="apml-ai-content apml-ai-simple-content">\n          {adminSession && <div className="apml-ai-admin-note"><ShieldCheck size={14}/><span>Admin mode · {adminSession.user.email} · AI teaching tools can be added here later.</span></div>}
 
           {messages.length === 0 ? (
             <div className="apml-ai-chat-empty">
