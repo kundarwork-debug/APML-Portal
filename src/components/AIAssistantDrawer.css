@@ -105,3 +105,11 @@
 /* Keep the APML Portal site header visible above the full-page RateMate chat. */
 .apml-ai-overlay.is-full-page{top:76px;height:calc(100% - 76px)}
 @media(max-width:640px){.apml-ai-overlay.is-full-page{top:76px;height:calc(100% - 76px)}}
+
+
+/* Let full-page chat use the available viewport width instead of a narrow centred column. */
+.apml-ai-drawer.is-full-page .apml-ai-content{width:100%;max-width:none;margin:0;padding:clamp(18px,2.8vw,44px) clamp(18px,3vw,52px)}
+.apml-ai-drawer.is-full-page .apml-ai-messages{width:100%;max-width:none;margin:8px 0 18px}
+.apml-ai-drawer.is-full-page .apml-ai-message{max-width:min(88%,1100px)}
+.apml-ai-drawer.is-full-page .apml-ai-composer{width:100%;max-width:none;margin:0;padding:16px clamp(18px,3vw,52px) 24px}
+@media(max-width:640px){.apml-ai-drawer.is-full-page .apml-ai-content{padding:14px 12px}.apml-ai-drawer.is-full-page .apml-ai-message{max-width:98%}.apml-ai-drawer.is-full-page .apml-ai-composer{padding:10px 12px 16px}}
