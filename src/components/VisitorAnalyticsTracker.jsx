@@ -146,7 +146,7 @@ export default function VisitorAnalyticsTracker() {
         const prior = current && typeof current === 'object' ? current : {}
         return {
           ...prior, visitorId, startedAt: Number(prior.startedAt) || startedAt,
-          lastSeen: now, online: true, currentPage: page, interactionVerified: true,
+          lastSeen: now, online: true, currentPage: page,
           pageViews: (Number(prior.pageViews) || 0) + (pageView ? 1 : 0),
           totalSeconds: (Number(prior.totalSeconds) || 0) + elapsedSeconds,
           city: geo.city || '', cityVerified: Boolean(geo.cityVerified), region: geo.region || prior.region || '',
