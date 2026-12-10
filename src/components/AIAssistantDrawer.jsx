@@ -259,7 +259,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
                   <div className="apml-ai-message-bubble">{item.text}</div>
                 </div>
               ))}
-              {sending && <div className="apml-ai-message is-assistant"><span className="apml-ai-message-label">APML RateMate</span><div className="apml-ai-message-bubble apml-ai-thinking"><LoaderCircle size={15} className="apml-ai-spinner"/> Thinking…</div></div>}
+              {sending && <div className="apml-ai-message is-assistant" aria-live="polite" aria-label="APML RateMate is typing"><span className="apml-ai-message-label">APML RateMate</span><div className="apml-ai-message-bubble apml-ai-thinking"><span className="apml-ai-typing-text">Typing</span><span className="apml-ai-typing-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
               <div ref={messagesEndRef}/>
             </div>
           )}
