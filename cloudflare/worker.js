@@ -501,6 +501,181 @@ async function processQuotationPdfJobs(env) {
   }
 }
 
+
+const RATEMATE_JOB_PREFIX = 'ratemate_job:';
+
+async function handleRateMateQueue(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return json({ ok: false, error: 'Authentication required' }, 401);
+
+  const apiKey = 'sb_publishable_giJTH3aiAL0R5uekwKOHgA_EpJiQ-Il';
+  const base = 'https://ivnlscjnhxgsgzwbayxo.supabase.co';
+  const headers = { apikey: apiKey, Authorization: auth, 'Content-Type': 'application/json' };
+
+  const userRes = await fetch(base + '/auth/v1/user', { headers: { apikey: apiKey, Authorization: auth } });
+  if (!userRes.ok) return json({ ok: false, error: 'Invalid employee session' }, 401);
+  const profileRes = await fetch(base + '/rest/v1/rpc/ai_get_my_profile', { method: 'POST', headers, body: '{}' });
+  if (!profileRes.ok) return json({ ok: false, error: 'APML AI access is not active' }, 403);
+  const profile = await profileRes.json().catch(() => ({}));
+
+  if (!env.ANNOUNCE_KV || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
+    return json({ ok: false, error: 'Telegram queue is unavailable' }, 503);
+  }
+
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+
+  const type = String(body && body.type || '');
+  const sessionId = String(body && body.sessionId || '');
+  const jobId = String(body && body.jobId || '').slice(0, 120);
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId) || !/^[a-zA-Z0-9:_-]{8,120}$/.test(jobId) || !['activity', 'transcript'].includes(type)) {
+    return json({ ok: false, error: 'Invalid job' }, 400);
+  }
+
+  const key = RATEMATE_JOB_PREFIX + jobId;
+  const doneKey = 'ratemate_done:' + jobId;
+  const failedKey = 'ratemate_failed:' + jobId;
+  if (await env.ANNOUNCE_KV.get(doneKey) || await env.ANNOUNCE_KV.get(failedKey) || await env.ANNOUNCE_KV.get(key)) {
+    return json({ ok: true, duplicate: true });
+  }
+
+  const job = { id: jobId, type, createdAt: Date.now(), dueAt: Date.now(), attempts: 0 };
+  if (type === 'activity') {
+    const sessionRes = await fetch(base + '/rest/v1/rpc/ai_ratemate_start_session', {
+      method: 'POST', headers, body: JSON.stringify({ p_session_id: sessionId })
+    });
+    if (!sessionRes.ok) return json({ ok: false, error: 'Unable to verify conversation session' }, 403);
+    job.text = '🟢 APML RateMate — New conversation started\nEmployee: ' +
+      tgClean(profile.employee_name || profile.email, 100) + '\nEmail: ' +
+      tgClean(profile.email, 140) + '\nStarted: ' + tgTime();
+  } else {
+    const transcriptRes = await fetch(base + '/rest/v1/rpc/ai_ratemate_get_session_transcript', {
+      method: 'POST', headers, body: JSON.stringify({ p_session_id: sessionId })
+    });
+    if (!transcriptRes.ok) return json({ ok: false, error: 'Completed conversation transcript not available' }, 403);
+    const transcript = await transcriptRes.json().catch(() => null);
+    if (!transcript || !Array.isArray(transcript.messages) || !transcript.messages.length) {
+      return json({ ok: false, error: 'Conversation transcript is empty' }, 400);
+    }
+    const safeName = String(transcript.employee_name || transcript.email || 'Employee').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50);
+    const date = new Date(transcript.started_at || Date.now()).toISOString().slice(0, 10);
+    job.filename = 'APML_RateMate_' + safeName + '_' + date + '_' + sessionId.slice(0, 8) + '.txt';
+    job.caption = 'APML RateMate conversation — ' + tgClean(transcript.employee_name || transcript.email, 100);
+    const lines = [
+      'APML RATEMATE — CONVERSATION TRANSCRIPT',
+      'Employee: ' + (transcript.employee_name || ''),
+      'Email: ' + (transcript.email || ''),
+      'Started: ' + (transcript.started_at || ''),
+      'Ended: ' + (transcript.ended_at || ''),
+      'Session ID: ' + sessionId,
+      '',
+      '==================================================',
+      ''
+    ];
+    for (const item of transcript.messages) {
+      const who = item.role === 'assistant' ? 'APML RateMate' : item.role === 'user' ? 'Employee' : item.role;
+      lines.push('[' + String(item.created_at || '') + '] ' + who + ':', String(item.content || ''), '');
+    }
+    const content = lines.join('\n');
+    if (content.length > 1800000) return json({ ok: false, error: 'Transcript exceeds Telegram file limit' }, 413);
+    const bytes = new TextEncoder().encode(content);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    job.contentBase64 = btoa(binary);
+  }
+
+  await env.ANNOUNCE_KV.put(key, JSON.stringify(job), { expirationTtl: 604800 });
+  return json({ ok: true, queued: true, jobId });
+}
+
+async function sendTelegramTxt(env, job) {
+  const kv = env.ANNOUNCE_KV;
+  const now = Date.now();
+  const pausedUntil = Number(await kv.get('telegram_global_pause_until') || 0);
+  if (pausedUntil > now) return { ok: false, retryAfter: Math.ceil((pausedUntil - now) / 1000) };
+
+  const lastSent = Number(await kv.get('telegram_last_send_at') || 0);
+  const gap = CONFIG.TELEGRAM_MIN_GAP_MS - (now - lastSent);
+  if (gap > 0) return { ok: false, retryAfter: Math.ceil(gap / 1000) };
+
+  const minuteKey = 'telegram_send_minute:' + Math.floor(now / 60000);
+  const count = Number(await kv.get(minuteKey) || 0);
+  if (count >= CONFIG.TELEGRAM_MAX_PER_MINUTE) return { ok: false, retryAfter: 60 - Math.floor(now % 60000 / 1000) };
+
+  await kv.put('telegram_last_send_at', String(now), { expirationTtl: 120 });
+  await kv.put(minuteKey, String(count + 1), { expirationTtl: 120 });
+
+  const bytes = Uint8Array.from(atob(job.contentBase64), c => c.charCodeAt(0));
+  const form = new FormData();
+  form.append('chat_id', env.TELEGRAM_CHAT_ID);
+  form.append('caption', job.caption || 'APML RateMate conversation transcript');
+  form.append('document', new Blob([bytes], { type: 'text/plain;charset=utf-8' }), job.filename || 'APML_RateMate_Conversation.txt');
+
+  try {
+    const response = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendDocument', { method: 'POST', body: form });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok && data.ok) return { ok: true };
+    const retryAfter = Math.max(5, Math.min(3600, Number(data.parameters && data.parameters.retry_after) || 60));
+    if (response.status === 429) {
+      await kv.put('telegram_global_pause_until', String(Date.now() + retryAfter * 1000), { expirationTtl: retryAfter + 30 });
+    }
+    return { ok: false, retryAfter, error: data.description || 'Telegram HTTP ' + response.status };
+  } catch {
+    return { ok: false, retryAfter: 60, error: 'Telegram network request failed' };
+  }
+}
+
+async function processRateMateJobs(env) {
+  const kv = env.ANNOUNCE_KV;
+  if (!kv || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const lockKey = 'ratemate_job_lock';
+  if (await kv.get(lockKey)) return;
+  await kv.put(lockKey, '1', { expirationTtl: 55 });
+
+  try {
+    const listed = await kv.list({ prefix: RATEMATE_JOB_PREFIX, limit: 50 });
+    const jobs = [];
+    for (const key of listed.keys || []) {
+      const raw = await kv.get(key.name);
+      if (!raw) continue;
+      try {
+        const job = JSON.parse(raw);
+        if (Number(job.dueAt || 0) <= Date.now()) jobs.push({ key: key.name, job });
+      } catch { await kv.delete(key.name); }
+    }
+    jobs.sort((a, b) => Number(a.job.createdAt || 0) - Number(b.job.createdAt || 0));
+    if (!jobs.length) return;
+
+    const item = jobs[0];
+    const job = item.job;
+    const result = job.type === 'activity'
+      ? await tgSendMessage(env, env.TELEGRAM_CHAT_ID, { text: job.text })
+      : await sendTelegramTxt(env, job);
+
+    if (result && result.ok) {
+      await kv.put('ratemate_done:' + job.id, '1', { expirationTtl: 2592000 });
+      await kv.delete(item.key);
+      return;
+    }
+
+    job.attempts = (Number(job.attempts) || 0) + 1;
+    if (job.attempts >= 10) {
+      await kv.put('ratemate_failed:' + job.id, JSON.stringify({
+        id: job.id, type: job.type, failedAt: Date.now(),
+        error: result?.data?.description || result?.error || 'retry limit'
+      }), { expirationTtl: 2592000 });
+      await kv.delete(item.key);
+      console.error('RateMate Telegram job exhausted retries:', job.id);
+      return;
+    }
+    const retryAfter = Number(result?.data?.parameters?.retry_after || result?.retryAfter || 60);
+    job.dueAt = Date.now() + Math.max(30, retryAfter) * 1000;
+    await kv.put(item.key, JSON.stringify(job), { expirationTtl: 604800 });
+  } finally {
+    await kv.delete(lockKey);
+  }
+}
+
 function tgTime() {
 
   try {
@@ -2503,6 +2678,7 @@ export default {
 
     if (request.method === 'GET' && path === '/storage-audit') return await handleStorageAudit(request, env);
 
+    if (request.method === 'POST' && path === '/ratemate/queue') return await handleRateMateQueue(request, env);
     if (request.method === 'POST' && path === '/quotation-pdf/queue') return await handleQuotationPdfQueue(request, env);
 
     if (request.method === 'POST' && path === '/visitor/collect') return await handleVisitorCollect(request, env);
@@ -2609,6 +2785,7 @@ export default {
 
     // Keep one-minute delayed PDF delivery independent from quotation retention.
     ctx.waitUntil(processQuotationPdfJobs(env));
+    ctx.waitUntil(processRateMateJobs(env));
 
     // Check the quotation cap on every scheduled run (the Worker cron is every minute).
     // Once the folder exceeds 200 PDFs, trimQuotations removes the oldest excess PDFs.
