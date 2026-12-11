@@ -108,6 +108,35 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     }
   }, [open, onClose])
 
+  // Android browsers often keep the layout viewport tall when the keyboard opens.
+  // Track the visual viewport so the chat panel and composer stay above the keyboard.
+  useEffect(() => {
+    if (!open || !fullPage) return undefined
+    const viewport = window.visualViewport
+    const root = document.documentElement
+    const previousHeight = root.style.getPropertyValue('--apml-ai-vv-height')
+    const previousTop = root.style.getPropertyValue('--apml-ai-vv-top')
+    const updateVisibleViewport = () => {
+      const height = viewport?.height || window.innerHeight
+      const top = viewport?.offsetTop || 0
+      root.style.setProperty('--apml-ai-vv-height', height + 'px')
+      root.style.setProperty('--apml-ai-vv-top', top + 'px')
+    }
+    updateVisibleViewport()
+    viewport?.addEventListener('resize', updateVisibleViewport)
+    viewport?.addEventListener('scroll', updateVisibleViewport)
+    window.addEventListener('resize', updateVisibleViewport)
+    return () => {
+      viewport?.removeEventListener('resize', updateVisibleViewport)
+      viewport?.removeEventListener('scroll', updateVisibleViewport)
+      window.removeEventListener('resize', updateVisibleViewport)
+      if (previousHeight) root.style.setProperty('--apml-ai-vv-height', previousHeight)
+      else root.style.removeProperty('--apml-ai-vv-height')
+      if (previousTop) root.style.setProperty('--apml-ai-vv-top', previousTop)
+      else root.style.removeProperty('--apml-ai-vv-top')
+    }
+  }, [open, fullPage])
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, sending])
