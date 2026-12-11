@@ -318,3 +318,38 @@
     background: var(--apml-surface, var(--paper, #fff));
   }
 }
+
+/* On keyboard resize, keep the conversation viewport independently scrollable
+   while the composer remains in the visible bottom edge of the chat. */
+@media (max-width: 640px) {
+  .apml-ai-overlay.is-full-page {
+    position: fixed;
+    overflow: hidden;
+  }
+  .apml-ai-drawer.is-full-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .apml-ai-drawer.is-full-page .apml-ai-simple-content {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .apml-ai-drawer.is-full-page .apml-ai-messages {
+    flex: 0 0 auto;
+    min-height: min-content;
+    padding-bottom: 14px;
+    scroll-margin-bottom: 12px;
+  }
+  .apml-ai-drawer.is-full-page .apml-ai-simple-composer {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 2;
+    margin-top: 0;
+  }
+}
