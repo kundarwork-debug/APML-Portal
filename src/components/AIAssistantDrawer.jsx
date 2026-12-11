@@ -287,8 +287,8 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
           {messages.length === 0 ? (
             <div className="apml-ai-chat-empty">
               <span className="apml-ai-empty-icon"><Sparkles size={22}/></span>
-              <strong>Hi! What would you like to quote?</strong>
-              <p>Ask me about bike, car, local movement or storage pricing.</p>
+              <strong>Hi! What can I help you with today?</strong>
+              <p>Ask about APML work, company information, technology, writing, calculations, or everyday questions.</p>
             </div>
           ) : (
             <div className="apml-ai-messages" aria-live="polite">
