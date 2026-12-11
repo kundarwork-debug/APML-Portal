@@ -291,3 +291,30 @@
     white-space: nowrap;
   }
 }
+
+
+/* Keep the full-page chat and composer inside the actually visible area
+   when the Android/iOS on-screen keyboard resizes the visual viewport. */
+@media (max-width: 640px) {
+  .apml-ai-overlay.is-full-page {
+    top: calc(76px + var(--apml-ai-vv-top, 0px));
+    bottom: auto;
+    height: calc(var(--apml-ai-vv-height, 100dvh) - 76px);
+    max-height: calc(var(--apml-ai-vv-height, 100dvh) - 76px);
+  }
+  .apml-ai-drawer.is-full-page {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+  }
+  .apml-ai-drawer.is-full-page .apml-ai-simple-content {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  .apml-ai-drawer.is-full-page .apml-ai-simple-composer {
+    position: relative;
+    flex-shrink: 0;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    background: var(--apml-surface, var(--paper, #fff));
+  }
+}
