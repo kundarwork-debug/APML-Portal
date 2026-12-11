@@ -172,7 +172,6 @@ export default function Directory(){
       }
       await syncFirebaseDirectory('portalapml-directory','directory')
       void logApmlAction({action:'Excel import completed',module:'Directory',item:unique.length+' contacts'})
-      }
       await Swal.fire({icon:'success',title:'Import complete',text:unique.length+' contacts added. Duplicates skipped: '+duplicates.length+'. Invalid rows: '+invalid.length+'.'})
     }catch(e){await driveAlert('Import failed',e.message,'error').catch(()=>notify(e.message))}
     finally{event.target.value=''}
