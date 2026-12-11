@@ -116,11 +116,21 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
     const root = document.documentElement
     const previousHeight = root.style.getPropertyValue('--apml-ai-vv-height')
     const previousTop = root.style.getPropertyValue('--apml-ai-vv-top')
+    const keepLatestReplyVisible = () => {
+      window.requestAnimationFrame(() => {
+        const content = document.querySelector('.apml-ai-drawer.is-full-page .apml-ai-simple-content')
+        if (content) content.scrollTop = content.scrollHeight
+        messagesEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+      })
+    }
     const updateVisibleViewport = () => {
       const height = viewport?.height || window.innerHeight
       const top = viewport?.offsetTop || 0
       root.style.setProperty('--apml-ai-vv-height', height + 'px')
       root.style.setProperty('--apml-ai-vv-top', top + 'px')
+      // The keyboard changes the visual viewport without necessarily scrolling
+      // the conversation. Reposition the latest answer inside the newly visible area.
+      keepLatestReplyVisible()
     }
     updateVisibleViewport()
     viewport?.addEventListener('resize', updateVisibleViewport)
