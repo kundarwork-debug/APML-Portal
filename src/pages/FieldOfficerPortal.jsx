@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react'
 import ViewportPortal from '../components/ViewportPortal'
 import {Plus,Pencil,Trash2,RotateCcw,LogOut,Search,Phone,Upload,Users,MapPin,Clock3,BriefcaseBusiness,RefreshCw,LoaderCircle} from 'lucide-react'
 import {driveAlert,driveConfirm,driveToast} from '../lib/sweetalert'
+import {syncFirebaseDirectory} from '../lib/firebaseDirectorySync'
 import './FieldOfficer.css'
 
 const firebaseConfig = {
@@ -66,6 +67,7 @@ export default function FieldOfficer(){
  const { admin, signIn, signOut } = usePortalAdminAuth()
  const [ref,setRef]=useState(null),[importing,setImporting]=useState(false),[statusFilter,setStatusFilter]=useState('All')
  useEffect(()=>{let active=true,dbRef=null,handler=null;(async()=>{try{const fb=await loadFirebase();if(!active)return;const db=fb.database(fb.app('portalapml-field-officer'));dbRef=db.ref('field_officers');setRef(dbRef);handler=snap=>{if(!active)return;const v=snap.val()||{};setRecords(Object.entries(v).map(([id,x])=>({...x,id})));setStatus('Live sync connected')};dbRef.on('value',handler,e=>{if(active)setStatus('Unable to load directory: '+e.message)})}catch(e){if(active)setStatus('Firebase connection unavailable. '+e.message)}})();return()=>{active=false;if(dbRef&&handler)dbRef.off('value',handler)}},[])
+ useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-field-officer','field_officers')},[admin])
  const activeRecords=records.filter(x=>!isDeleted(x)),activeCount=activeRecords.length
  const branchCount=new Set(activeRecords.map(x=>(x.branch||'').trim().toUpperCase()).filter(Boolean)).size
  const leaveCount=activeRecords.filter(x=>['leave','assco'].includes(String(x.status||'').toLowerCase())).length
@@ -84,8 +86,8 @@ export default function FieldOfficer(){
   }catch{notify('Could not copy number. Please select and copy it manually.')}
  }
  async function toggleAdmin(){setBusy(true);try{if(admin){await signOut();notify('Admin view closed');return}await signIn()}catch(e){try{await driveAlert('Admin sign-in failed',e.message||'Please try again.','error')}catch{notify(e.message||'Admin sign-in failed')}}finally{setBusy(false)}}
- async function save(){if(!ref)return notify('Directory is not connected');const value={...edit,name:edit.name.trim(),branch:edit.branch.trim().toUpperCase(),apmCode:edit.apmCode.trim()||'N/A',mobile:edit.mobile.trim(),role:'BFO'};if(!value.name||!value.branch||!value.mobile)return notify('Name, branch and mobile are required.');setBusy(true);try{if(edit.id)await ref.child(edit.id).update(value);else await ref.push({...value,isDeleted:false});void logApmlAction({action:edit.id?'Officer updated':'Officer created',module:'Field Officer',item:value.name,details:value.branch});setEdit(null);notify(edit.id?'Officer details updated':'New field officer created')}catch(e){notify('Save failed: '+e.message)}finally{setBusy(false)}}
- async function update(id,patch){if(!ref)return;if(patch.isDeleted===true){const ok=await driveConfirm('Hide this officer?','The contact will disappear from the public directory. It can be restored or permanently deleted from the directory.','Hide contact');if(!ok)return}setBusy(true);try{await ref.child(id).update(patch);void logApmlAction({action:patch.isDeleted?'Officer hidden':'Officer restored',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify(patch.isDeleted?'Contact hidden from public directory':'Officer restored')}catch(e){notify('Update failed: '+e.message)}finally{setBusy(false)}}
+ async function save(){if(!ref)return notify('Directory is not connected');const value={...edit,name:edit.name.trim(),branch:edit.branch.trim().toUpperCase(),apmCode:edit.apmCode.trim()||'N/A',mobile:edit.mobile.trim(),role:'BFO'};if(!value.name||!value.branch||!value.mobile)return notify('Name, branch and mobile are required.');setBusy(true);try{if(edit.id)await ref.child(edit.id).update(value);else await ref.push({...value,isDeleted:false});await syncFirebaseDirectory('portalapml-field-officer','field_officers');void logApmlAction({action:edit.id?'Officer updated':'Officer created',module:'Field Officer',item:value.name,details:value.branch});setEdit(null);notify(edit.id?'Officer details updated':'New field officer created')}catch(e){notify('Save failed: '+e.message)}finally{setBusy(false)}}
+ async function update(id,patch){if(!ref)return;if(patch.isDeleted===true){const ok=await driveConfirm('Hide this officer?','The contact will disappear from the public directory. It can be restored or permanently deleted from the directory.','Hide contact');if(!ok)return}setBusy(true);try{await ref.child(id).update(patch);await syncFirebaseDirectory('portalapml-field-officer','field_officers');void logApmlAction({action:patch.isDeleted?'Officer hidden':'Officer restored',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify(patch.isDeleted?'Contact hidden from public directory':'Officer restored')}catch(e){notify('Update failed: '+e.message)}finally{setBusy(false)}}
  async function importExcel(file){
   if(!ref)return notify('Directory is not connected');
   if(!file)return;
@@ -112,11 +114,12 @@ export default function FieldOfficer(){
    }
    if(!imported.length)throw new Error('No valid new officers found. Required columns: Name, Branch and Mobile.');
    for(let i=0;i<imported.length;i+=25){const updates={};imported.slice(i,i+25).forEach(v=>{updates[ref.push().key]=v});await ref.update(updates)}
+   await syncFirebaseDirectory('portalapml-field-officer','field_officers');
    void logApmlAction({action:'Excel import completed',module:'Field Officer',item:imported.length+' officers'})
    notify('Imported '+imported.length+' officers'+(skipped.length?' · skipped '+skipped.length+' invalid/duplicate rows':''));
   }catch(e){notify('Excel import failed: '+e.message)}finally{setImporting(false)}
  }
- async function permanentlyDelete(id){if(!ref)return;const ok=await driveConfirm('Delete officer permanently?','This removes the record from Firebase and cannot be undone.','Delete forever');if(!ok)return;setBusy(true);try{await ref.child(id).remove();void logApmlAction({action:'Officer permanently deleted',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify('Officer permanently deleted')}catch(e){notify('Delete failed: '+e.message)}finally{setBusy(false)}}
+ async function permanentlyDelete(id){if(!ref)return;const ok=await driveConfirm('Delete officer permanently?','This removes the record from Firebase and cannot be undone.','Delete forever');if(!ok)return;setBusy(true);try{await ref.child(id).remove();await syncFirebaseDirectory('portalapml-field-officer','field_officers');void logApmlAction({action:'Officer permanently deleted',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify('Officer permanently deleted')}catch(e){notify('Delete failed: '+e.message)}finally{setBusy(false)}}
  return <main className="fo-page">
   <header className="fo-head"><div className="fo-heading-copy"><div className="fo-eyebrow"><Users size={14}/> APML PEOPLE DIRECTORY</div><h1 className="fo-title">Field Officer <span>Directory</span></h1>
    <div className="fo-stats"><span><Users size={14}/><strong>{activeCount.toLocaleString('en-IN')}</strong> Active officers</span><span><MapPin size={14}/><strong>{branchCount.toLocaleString('en-IN')}</strong> Branches</span><span><Clock3 size={14}/><strong>{leaveCount.toLocaleString('en-IN')}</strong> On leave / associate</span></div>
