@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import ViewportPortal from '../components/ViewportPortal'
 import { Search, MapPin, Phone, Copy, Pencil, Trash2, RotateCcw, Plus, Upload, LogOut, Users, MapPinned, LoaderCircle, X, ExternalLink } from 'lucide-react'
 import { driveAlert, driveConfirm, driveToast, getSwal } from '../lib/sweetalert'
-import {syncFirebaseDirectory} from '../lib/firebaseDirectorySync'
 import { useApmlAdminAuth } from '../lib/firebaseAuth'
 import './Directory.css'
 
@@ -93,7 +92,6 @@ export default function Directory(){
     }).catch(err=>{if(active){setError(err.message);setLoading(false)}})
     return ()=>{active=false;if(ref)ref.off('value')}
   },[])
-  useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-directory','directory')},[admin])
   const activeCount=rows.filter(r=>!deleted(r)).length
   const visible=useMemo(()=>{
     const pool=admin?rows:[...rows.filter(r=>!deleted(r))]
