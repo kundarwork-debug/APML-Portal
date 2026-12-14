@@ -85,7 +85,7 @@ export default function RateMateAdminStudio({ session, onSignOut }) {
     try {
       await request('/admin/teaching/example', { ...exampleForm, publish })
       setExampleForm(EMPTY_EXAMPLE)
-      setNotice(publish ? 'Teaching example published for RateMate.' : 'Teaching example saved as a draft.')
+      setNotice(publish ? 'Teaching example published for ChatMate.' : 'Teaching example saved as a draft.')
       await load()
     } catch (err) { setError(err.message || 'Unable to save teaching example.') }
     finally { setBusy(false) }
@@ -104,7 +104,7 @@ export default function RateMateAdminStudio({ session, onSignOut }) {
     try {
       await request('/admin/teaching/knowledge', { ...knowledgeForm, publish })
       setKnowledgeForm(EMPTY_KNOWLEDGE)
-      setNotice(publish ? 'Knowledge published and available to public RateMate.' : 'Knowledge saved as a draft.')
+      setNotice(publish ? 'Knowledge published and available to public ChatMate.' : 'Knowledge saved as a draft.')
       await load()
     } catch (err) { setError(err.message || 'Unable to save knowledge.') }
     finally { setBusy(false) }
@@ -140,7 +140,7 @@ export default function RateMateAdminStudio({ session, onSignOut }) {
       <div className="apml-ratemate-admin-top">
         <div className="apml-ratemate-admin-title">
           <span className="apml-ratemate-admin-mark"><ShieldCheck size={18}/></span>
-          <div><h1>RateMate Admin Studio</h1><p>Control how APML AI responds and what it learns from approved guidance.</p></div>
+          <div><h1>ChatMate Admin Studio</h1><p>Control how APML AI responds and what it learns from approved guidance.</p></div>
         </div>
         <div className="apml-ratemate-admin-account">
           <span>{session?.user?.email}</span>
@@ -160,7 +160,7 @@ export default function RateMateAdminStudio({ session, onSignOut }) {
       </nav>
 
       {tab === 'behaviour' && <div className="apml-ratemate-admin-panel">
-        <div className="apml-ratemate-admin-section-heading"><div><h2>How should RateMate behave?</h2><p>These settings guide the public assistant after you publish them.</p></div><span className="apml-ratemate-admin-status">{Object.keys(publishedConfig || {}).length ? 'Published version exists' : 'Not published yet'}</span></div>
+        <div className="apml-ratemate-admin-section-heading"><div><h2>How should ChatMate behave?</h2><p>These settings guide the public assistant after you publish them.</p></div><span className="apml-ratemate-admin-status">{Object.keys(publishedConfig || {}).length ? 'Published version exists' : 'Not published yet'}</span></div>
         <div className="apml-ratemate-admin-grid">
           <label>Reply language<select value={config.language} onChange={e => setConfig(v => ({ ...v, language: e.target.value }))}><option value="english_hinglish">Match employee · English / Hinglish</option><option value="english">English only</option><option value="hindi">Hindi</option></select></label>
           <label>Tone<select value={config.tone} onChange={e => setConfig(v => ({ ...v, tone: e.target.value }))}><option value="professional_friendly">Professional and friendly</option><option value="professional">Professional</option><option value="simple">Simple and direct</option></select></label>
@@ -170,24 +170,24 @@ export default function RateMateAdminStudio({ session, onSignOut }) {
           <label><input type="checkbox" checked={Boolean(config.showCalculations)} onChange={e => setConfig(v => ({ ...v, showCalculations: e.target.checked }))}/> Show calculations when giving a price</label>
           <label><input type="checkbox" checked={Boolean(config.explainPriceDifferences)} onChange={e => setConfig(v => ({ ...v, explainPriceDifferences: e.target.checked }))}/> Explain why different prices can both be valid</label>
         </div>
-        <label className="apml-ratemate-admin-field">Topics RateMate should handle<textarea rows={3} value={config.allowedTopics || ''} onChange={e => setConfig(v => ({ ...v, allowedTopics: e.target.value }))}/></label>
+        <label className="apml-ratemate-admin-field">Topics ChatMate should handle<textarea rows={3} value={config.allowedTopics || ''} onChange={e => setConfig(v => ({ ...v, allowedTopics: e.target.value }))}/></label>
         <label className="apml-ratemate-admin-field">Additional instructions<textarea rows={4} placeholder="Example: Ask for vehicle model and pickup/drop details before recommending a rate…" value={config.extraInstructions || ''} onChange={e => setConfig(v => ({ ...v, extraInstructions: e.target.value }))}/></label>
         <div className="apml-ratemate-admin-actions"><button type="button" className="apml-ratemate-admin-secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={15}/> Reload</button><button type="button" className="apml-ratemate-admin-secondary" onClick={() => void saveBehaviour(false)} disabled={busy}><Save size={15}/> Save draft</button><button type="button" className="apml-ratemate-admin-primary" onClick={() => void saveBehaviour(true)} disabled={busy}><Upload size={15}/> Publish to AI</button></div>
       </div>}
 
       {tab === 'restrictions' && <div className="apml-ratemate-admin-panel">
-        <div className="apml-ratemate-admin-section-heading"><div><h2>What should RateMate not answer?</h2><p>Set boundaries for off-topic questions and confidential information.</p></div></div>
-        <label className="apml-ratemate-admin-field">Refuse or redirect these requests<textarea rows={9} value={config.doNotAnswer || ''} onChange={e => setConfig(v => ({ ...v, doNotAnswer: e.target.value }))} placeholder="List topics, information or requests RateMate must not answer…"/></label>
+        <div className="apml-ratemate-admin-section-heading"><div><h2>What should ChatMate not answer?</h2><p>Set boundaries for off-topic questions and confidential information.</p></div></div>
+        <label className="apml-ratemate-admin-field">Refuse or redirect these requests<textarea rows={9} value={config.doNotAnswer || ''} onChange={e => setConfig(v => ({ ...v, doNotAnswer: e.target.value }))} placeholder="List topics, information or requests ChatMate must not answer…"/></label>
         <p className="apml-ratemate-admin-hint">These are additional restrictions. Existing privacy, accuracy and safety protections remain active and cannot be disabled here.</p>
         <div className="apml-ratemate-admin-actions"><button type="button" className="apml-ratemate-admin-secondary" onClick={() => void saveBehaviour(false)} disabled={busy}><Save size={15}/> Save draft</button><button type="button" className="apml-ratemate-admin-primary" onClick={() => void saveBehaviour(true)} disabled={busy}><Upload size={15}/> Publish restrictions</button></div>
       </div>}
 
       {tab === 'examples' && <div className="apml-ratemate-admin-panel">
-        <div className="apml-ratemate-admin-section-heading"><div><h2>Teach with examples</h2><p>Show RateMate a question and the answer style you expect. Drafts do not affect employee chats.</p></div></div>
+        <div className="apml-ratemate-admin-section-heading"><div><h2>Teach with examples</h2><p>Show ChatMate a question and the answer style you expect. Drafts do not affect employee chats.</p></div></div>
         <div className="apml-ratemate-admin-form-card">
           <div className="apml-ratemate-admin-grid"><label>Category<select value={exampleForm.category} onChange={e => setExampleForm(v => ({ ...v, category: e.target.value }))}><option value="bike">Bike</option><option value="car">Car</option><option value="local">Local movement</option><option value="storage">Storage</option><option value="general">General APML</option></select></label><div className="apml-ratemate-admin-editing">{exampleForm.id ? 'Editing saved example' : 'New teaching example'}</div></div>
           <label className="apml-ratemate-admin-field">Employee question<textarea rows={2} value={exampleForm.question} onChange={e => setExampleForm(v => ({ ...v, question: e.target.value }))} placeholder="Example: Mumbai se Bangalore scooter ka rate kya hoga?"/></label>
-          <label className="apml-ratemate-admin-field">Preferred RateMate answer<textarea rows={4} value={exampleForm.preferredAnswer} onChange={e => setExampleForm(v => ({ ...v, preferredAnswer: e.target.value }))} placeholder="Write the answer RateMate should learn to model…"/></label>
+          <label className="apml-ratemate-admin-field">Preferred ChatMate answer<textarea rows={4} value={exampleForm.preferredAnswer} onChange={e => setExampleForm(v => ({ ...v, preferredAnswer: e.target.value }))} placeholder="Write the answer ChatMate should learn to model…"/></label>
           <label className="apml-ratemate-admin-field">Why this answer? (optional)<textarea rows={2} value={exampleForm.explanation} onChange={e => setExampleForm(v => ({ ...v, explanation: e.target.value }))} placeholder="Explain the reasoning or important conditions…"/></label>
           <div className="apml-ratemate-admin-actions"><button type="button" className="apml-ratemate-admin-secondary" onClick={() => setExampleForm(EMPTY_EXAMPLE)}>Clear</button><button type="button" className="apml-ratemate-admin-secondary" onClick={() => void saveExample(false)} disabled={busy || !exampleForm.question.trim() || !exampleForm.preferredAnswer.trim()}><Save size={15}/> Save draft</button><button type="button" className="apml-ratemate-admin-primary" onClick={() => void saveExample(true)} disabled={busy || !exampleForm.question.trim() || !exampleForm.preferredAnswer.trim()}><Upload size={15}/> Publish example</button></div>
         </div>
@@ -195,10 +195,10 @@ export default function RateMateAdminStudio({ session, onSignOut }) {
       </div>}
 
       {tab === 'knowledge' && <div className="apml-ratemate-admin-panel">
-        <div className="apml-ratemate-admin-section-heading"><div><h2>Knowledge for RateMate</h2><p>Add approved APML facts, policies, calculator notes or service guidance.</p></div></div>
+        <div className="apml-ratemate-admin-section-heading"><div><h2>Knowledge for ChatMate</h2><p>Add approved APML facts, policies, calculator notes or service guidance.</p></div></div>
         <div className="apml-ratemate-admin-form-card">
           <label className="apml-ratemate-admin-field">Knowledge title<input value={knowledgeForm.title} onChange={e => setKnowledgeForm(v => ({ ...v, title: e.target.value }))} placeholder="Example: Bike packing and transport guidance"/></label>
-          <label className="apml-ratemate-admin-field">Knowledge content<textarea rows={7} value={knowledgeForm.content} onChange={e => setKnowledgeForm(v => ({ ...v, content: e.target.value }))} placeholder="Enter verified information RateMate can use when answering employees…"/></label>
+          <label className="apml-ratemate-admin-field">Knowledge content<textarea rows={7} value={knowledgeForm.content} onChange={e => setKnowledgeForm(v => ({ ...v, content: e.target.value }))} placeholder="Enter verified information ChatMate can use when answering employees…"/></label>
           <div className="apml-ratemate-admin-actions"><button type="button" className="apml-ratemate-admin-secondary" onClick={() => setKnowledgeForm(EMPTY_KNOWLEDGE)}>Clear</button><button type="button" className="apml-ratemate-admin-secondary" onClick={() => void saveKnowledge(false)} disabled={busy || !knowledgeForm.title.trim() || !knowledgeForm.content.trim()}><Save size={15}/> Save draft</button><button type="button" className="apml-ratemate-admin-primary" onClick={() => void saveKnowledge(true)} disabled={busy || !knowledgeForm.title.trim() || !knowledgeForm.content.trim()}><Upload size={15}/> Publish knowledge</button></div>
         </div>
         <div className="apml-ratemate-admin-list">{knowledge.length ? knowledge.map(item => <article className="apml-ratemate-admin-list-item" key={item.id}><div><div className="apml-ratemate-admin-list-meta"><b>Knowledge</b><span className={item.published ? 'is-published' : ''}>{item.published ? 'Published' : 'Draft'}</span></div><strong>{item.title}</strong><p>{item.content}</p></div><div className="apml-ratemate-admin-list-actions"><button type="button" onClick={() => setKnowledgeForm({ id: item.id, title: item.title, content: item.content })} aria-label="Edit knowledge"><Pencil size={15}/></button><button type="button" onClick={() => void deleteKnowledge(item.id)} disabled={busy} aria-label="Delete knowledge"><Trash2 size={15}/></button></div></article>) : <p className="apml-ratemate-admin-empty">No knowledge added yet.</p>}</div>
@@ -208,11 +208,11 @@ export default function RateMateAdminStudio({ session, onSignOut }) {
         <div className="apml-ratemate-admin-section-heading"><div><h2>Test before publishing</h2><p>Try a real employee question against your current draft settings and teaching content.</p></div></div>
         <label className="apml-ratemate-admin-field">Test question<textarea rows={3} value={testQuestion} onChange={e => setTestQuestion(e.target.value)} placeholder="Example: Mumbai se Bangalore Activa bhejne ka approx rate aur calculation batao."/></label>
         <div className="apml-ratemate-admin-actions"><button type="button" className="apml-ratemate-admin-primary" onClick={() => void runTest()} disabled={busy || !testQuestion.trim()}><FlaskConical size={15}/> {busy ? 'Testing…' : 'Run AI test'}</button></div>
-        {testReply && <div className="apml-ratemate-admin-test-reply"><span>RateMate test response</span><p>{testReply}</p></div>}
+        {testReply && <div className="apml-ratemate-admin-test-reply"><span>ChatMate test response</span><p>{testReply}</p></div>}
         <p className="apml-ratemate-admin-hint">Testing does not publish or save anything and does not add the test question to public chat history.</p>
       </div>}
 
-      <div className="apml-ratemate-admin-footer"><span>Drafts stay private. Only published content is used by public RateMate.</span><button type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={14}/> Refresh data</button></div>
+      <div className="apml-ratemate-admin-footer"><span>Drafts stay private. Only published content is used by public ChatMate.</span><button type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={14}/> Refresh data</button></div>
     </section>
   )
 }
