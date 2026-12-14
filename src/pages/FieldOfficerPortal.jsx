@@ -2,7 +2,6 @@ import {useEffect,useMemo,useState} from 'react'
 import ViewportPortal from '../components/ViewportPortal'
 import {Plus,Pencil,Trash2,RotateCcw,LogOut,Search,Phone,Upload,Users,MapPin,Clock3,BriefcaseBusiness,RefreshCw,LoaderCircle} from 'lucide-react'
 import {driveAlert,driveConfirm,driveToast} from '../lib/sweetalert'
-import {syncFirebaseDirectory} from '../lib/firebaseDirectorySync'
 import './FieldOfficer.css'
 
 const firebaseConfig = {
@@ -67,7 +66,6 @@ export default function FieldOfficer(){
  const { admin, signIn, signOut } = usePortalAdminAuth()
  const [ref,setRef]=useState(null),[importing,setImporting]=useState(false),[statusFilter,setStatusFilter]=useState('All')
  useEffect(()=>{let active=true,dbRef=null,handler=null;(async()=>{try{const fb=await loadFirebase();if(!active)return;const db=fb.database(fb.app('portalapml-field-officer'));dbRef=db.ref('field_officers');setRef(dbRef);handler=snap=>{if(!active)return;const v=snap.val()||{};setRecords(Object.entries(v).map(([id,x])=>({...x,id})));setStatus('Live sync connected')};dbRef.on('value',handler,e=>{if(active)setStatus('Unable to load directory: '+e.message)})}catch(e){if(active)setStatus('Firebase connection unavailable. '+e.message)}})();return()=>{active=false;if(dbRef&&handler)dbRef.off('value',handler)}},[])
- useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-field-officer','field_officers')},[admin])
  const activeRecords=records.filter(x=>!isDeleted(x)),activeCount=activeRecords.length
  const branchCount=new Set(activeRecords.map(x=>(x.branch||'').trim().toUpperCase()).filter(Boolean)).size
  const leaveCount=activeRecords.filter(x=>['leave','assco'].includes(String(x.status||'').toLowerCase())).length
