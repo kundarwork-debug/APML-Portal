@@ -128,12 +128,12 @@ export default function Directory(){
   async function updateFlag(id,patch){
     if(patch.isDeleted===true && !(await driveConfirm('Hide this contact?','It will move to deleted records and remain recoverable by admins.','Hide contact')))return
     if(patch.isDeleted===false && !(await driveConfirm('Restore this contact?','It will become visible in the public directory again.','Restore contact','question')))return
-    try{setBusy(true);await db.child(id).update(patch);await syncFirebaseDirectory('portalapml-directory','directory');void logApmlAction({action:patch.isDeleted===true?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify(patch.isDeleted?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated')}
+    try{setBusy(true);await db.child(id).update(patch);void logApmlAction({action:patch.isDeleted===true?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify(patch.isDeleted?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated')}
     catch(e){notify('Update failed: '+e.message)}finally{setBusy(false)}
   }
   async function permanentlyDelete(id){
     if(!(await driveConfirm('Delete permanently?','This contact will be permanently removed. This cannot be undone.','Delete permanently','error')))return
-    try{setBusy(true);await db.child(id).remove();await syncFirebaseDirectory('portalapml-directory','directory');void logApmlAction({action:'Contact permanently deleted',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify('Contact permanently deleted')}
+    try{setBusy(true);await db.child(id).remove();void logApmlAction({action:'Contact permanently deleted',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify('Contact permanently deleted')}
     catch(e){notify('Delete failed: '+e.message)}finally{setBusy(false)}
   }
   async function importExcel(event){
