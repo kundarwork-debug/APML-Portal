@@ -51,7 +51,7 @@ export default function AIUsage(){
   return()=>window.clearInterval(timer)
  },[session?.access_token,load])
  if(!sessionReady)return <section className="ai-usage-connect"><RefreshCw className="admin-spin"/> Loading AI administrator session…</section>
- if(!session?.access_token)return <section className="ai-usage-connect ai-usage-admin-signin"><Activity size={28}/><h2>Administrator sign-in</h2><p>The public APML RateMate chat does not require login. Sign in here to view protected AI usage.</p><button type="button" onClick={signInAdmin} disabled={signingIn||!aiSupabaseConfigured}>{signingIn?'Connecting…':'Continue with Google'}</button>{error&&<div className="ai-usage-alert"><AlertCircle size={16}/> {error}</div>}</section>
+ if(!session?.access_token)return <section className="ai-usage-connect ai-usage-admin-signin"><Activity size={28}/><h2>Administrator sign-in</h2><p>The public APML ChatMate chat does not require login. Sign in here to view protected AI usage.</p><button type="button" onClick={signInAdmin} disabled={signingIn||!aiSupabaseConfigured}>{signingIn?'Connecting…':'Continue with Google'}</button>{error&&<div className="ai-usage-alert"><AlertCircle size={16}/> {error}</div>}</section>
  const tavily=data?.tavily||{}
  const tavilyDaily=data?.tavilyDaily||{}
  const geo=data?.geoapify||{}
@@ -62,7 +62,7 @@ export default function AIUsage(){
  const geoDaily=Number(geo.daily_credits_estimated||0),geoLimit=3000
  const hasPerformance=Number(performance.requests_today||0)>0
  return <section className="ai-usage-page">
-  <div className="ai-usage-heading"><div><h2>AI Usage & API Limits</h2><p>Provider consumption and RateMate performance. Automatically refreshes every minute.</p></div><button className="ai-usage-refresh" onClick={()=>load(session.access_token)} disabled={loading}><RefreshCw size={15} className={loading?'admin-spin':''}/>{loading?'Refreshing…':'Refresh now'}</button></div>
+  <div className="ai-usage-heading"><div><h2>AI Usage & API Limits</h2><p>Provider consumption and ChatMate performance. Automatically refreshes every minute.</p></div><button className="ai-usage-refresh" onClick={()=>load(session.access_token)} disabled={loading}><RefreshCw size={15} className={loading?'admin-spin':''}/>{loading?'Refreshing…':'Refresh now'}</button></div>
   {error&&<div className="ai-usage-alert"><AlertCircle size={16}/> {error}</div>}
   <div className="ai-usage-section-title"><span>External API usage</span><small>Live account data where supported; estimates are labelled.</small></div>
   <div className="ai-usage-grid">
@@ -74,7 +74,7 @@ export default function AIUsage(){
      <div className="ai-usage-meta"><span>{tavilyLimit?number(Math.max(0,tavilyLimit-tavilyUsed))+' credits remaining':'Limit not reported'}</span><span>{tavilyLimit?Math.round(percent(tavilyUsed,tavilyLimit))+'% used':'—'}</span></div>
      <div className="ai-usage-details"><div className="ai-usage-detail"><small>Current plan</small><b>{tavily.plan||'—'}</b></div><div className="ai-usage-detail"><small>Pay-as-you-go usage</small><b>{number(tavily.paygoUsage)} credits</b></div></div>
     </>:<p className="ai-usage-note">Tavily's live usage endpoint could not be reached. Check the Tavily dashboard or refresh later.</p>}
-    <div className="ai-usage-details"><div className="ai-usage-detail"><small>RateMate shared daily search cap</small><b>{number(dailySearchUsed)} / {number(dailySearchLimit)} requests</b></div><div className="ai-usage-detail"><small>Searches remaining today</small><b>{number(Math.max(0,dailySearchLimit-dailySearchUsed))}</b></div></div>
+    <div className="ai-usage-details"><div className="ai-usage-detail"><small>ChatMate shared daily search cap</small><b>{number(dailySearchUsed)} / {number(dailySearchLimit)} requests</b></div><div className="ai-usage-detail"><small>Searches remaining today</small><b>{number(Math.max(0,dailySearchLimit-dailySearchUsed))}</b></div></div>
     <div className="ai-usage-track"><div className="ai-usage-fill" style={{width:percent(dailySearchUsed,dailySearchLimit)+'%'}}/></div>
     <p className="ai-usage-note">Shared across all employees. Counts Tavily search attempts and resets at midnight India time. Ordinary chats do not use this allowance.</p>
     <p className="ai-usage-note">Monthly account credits are read directly from Tavily's usage endpoint.</p>
@@ -85,10 +85,10 @@ export default function AIUsage(){
     <div className="ai-usage-track"><div className="ai-usage-fill geo" style={{width:percent(geoDaily,geoLimit)+'%'}}/></div>
     <div className="ai-usage-meta"><span>{number(Math.max(0,geoLimit-geoDaily))} estimated credits remaining*</span><span>{Math.round(percent(geoDaily,geoLimit))}% used</span></div>
     <div className="ai-usage-details"><div className="ai-usage-detail"><small>Today's tracked API events</small><b>{number(geo.daily_events)}</b></div><div className="ai-usage-detail"><small>This month (tracked)</small><b>{number(geo.monthly_credits_estimated)} credits</b></div></div>
-    <p className="ai-usage-note">Estimated from successful RateMate geocoding and routing calls only. Tracking began {dateTime(geo.tracked_since)}. *3,000 is the Geoapify Free-plan reference, not an account-confirmed quota.</p>
+    <p className="ai-usage-note">Estimated from successful ChatMate geocoding and routing calls only. Tracking began {dateTime(geo.tracked_since)}. *3,000 is the Geoapify Free-plan reference, not an account-confirmed quota.</p>
    </article>
   </div>
-  <div className="ai-usage-section-title ai-usage-section-spaced"><span>AI performance</span><small>Measured from RateMate requests after performance tracking was deployed.</small></div>
+  <div className="ai-usage-section-title ai-usage-section-spaced"><span>AI performance</span><small>Measured from ChatMate requests after performance tracking was deployed.</small></div>
   <div className="ai-usage-performance-grid">
    <article className="ai-usage-stat"><span className="ai-usage-stat-icon"><Activity size={18}/></span><small>Requests today</small><strong>{hasPerformance?number(performance.requests_today):'Collecting data'}</strong><em>{hasPerformance?'India time · today':'New metrics start with the next AI request'}</em></article>
    <article className="ai-usage-stat"><span className="ai-usage-stat-icon"><Clock3 size={18}/></span><small>Average response time</small><strong>{hasPerformance?duration(performance.average_response_ms):'—'}</strong><em>End-to-end RateMate response</em></article>
@@ -97,7 +97,7 @@ export default function AIUsage(){
   </div>
   <div className="ai-usage-integration-grid">
    <article className="ai-usage-integration"><div><span className="ai-usage-brand-icon"><Zap size={18}/></span><b>Gemini</b></div><span className="ai-usage-status estimated">{hasPerformance?'Latency tracked':'Awaiting requests'}</span><strong>{hasPerformance?duration(performance.average_gemini_ms):'—'}</strong><small>Average model request time today. Provider quota and token billing are not currently exposed by this dashboard.</small></article>
-   <article className="ai-usage-integration"><div><span className="ai-usage-brand-icon"><Database size={18}/></span><b>Supabase</b></div><span className={'ai-usage-status '+(supabase.status==='connected'?'':'unavailable')}>{supabase.status==='connected'?'Connected':'Status unavailable'}</span><strong>{supabase.status==='connected'?'Operational':'—'}</strong><small>Used for RateMate data and telemetry. Database billing, storage and quota totals are not included in this API response.</small></article>
+   <article className="ai-usage-integration"><div><span className="ai-usage-brand-icon"><Database size={18}/></span><b>Supabase</b></div><span className={'ai-usage-status '+(supabase.status==='connected'?'':'unavailable')}>{supabase.status==='connected'?'Connected':'Status unavailable'}</span><strong>{supabase.status==='connected'?'Operational':'—'}</strong><small>Used for ChatMate data and telemetry. Database billing, storage and quota totals are not included in this API response.</small></article>
   </div>
   <div className="ai-usage-footnote"><AlertCircle size={15}/><span>These metrics do not store employee prompts or AI response text. Performance history starts from this release; older requests cannot be reconstructed.</span></div>
   {data?.checkedAt&&<p className="ai-usage-checked">Last checked: {dateTime(data.checkedAt)} · Times shown in India Standard Time.</p>}
