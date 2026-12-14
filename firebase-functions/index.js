@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
-import { logger } from "firebase-functions";
+import * as logger from "firebase-functions/logger";
 import { defineSecret } from "firebase-functions/params";
 import { onValueWritten } from "firebase-functions/v2/database";
 
