@@ -120,7 +120,7 @@ export default function Directory(){
       setBusy(true)
       if(record.id) await db.child(record.id).set({...record,isDeleted:deleted(record)})
       else await db.push({...record,isDeleted:false})
-      await syncFirebaseDirectory('portalapml-directory','directory')
+      
       void logApmlAction({action:record.id?'Contact updated':'Contact created',module:'Directory',item:record.name,details:record.location})
       setEdit(null);notify(record.id?'Contact updated':'Contact created')
     }catch(e){notify('Save failed: '+e.message)}finally{setBusy(false)}
@@ -168,7 +168,7 @@ export default function Directory(){
         const batch={};unique.slice(i,i+200).forEach(x=>{batch[db.push().key]=x.record})
         await db.update(batch)
       }
-      await syncFirebaseDirectory('portalapml-directory','directory')
+      
       void logApmlAction({action:'Excel import completed',module:'Directory',item:unique.length+' contacts'})
       await Swal.fire({icon:'success',title:'Import complete',text:unique.length+' contacts added. Duplicates skipped: '+duplicates.length+'. Invalid rows: '+invalid.length+'.'})
     }catch(e){await driveAlert('Import failed',e.message,'error').catch(()=>notify(e.message))}
