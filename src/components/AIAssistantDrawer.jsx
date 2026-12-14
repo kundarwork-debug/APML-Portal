@@ -225,14 +225,15 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
           sessionId,
           history: previousMessages.slice(-8).map(item => ({
             role: item.role === 'assistant' ? 'model' : 'user',
-            text: item.text
+            text: item.text,
+            ...(item.contactDraft ? { contactDraft: item.contactDraft } : {})
           }))
         })
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'The assistant could not answer. Please try again.')
       if (!data.reply) throw new Error('The assistant returned an empty response. Please try again.')
-      setMessages(current => [...current, { role: 'assistant', text: data.reply }])
+      setMessages(current => [...current, { role: 'assistant', text: data.reply, ...(data.contactDraft ? { contactDraft: data.contactDraft } : {}) }])
     } catch (err) {
       setError(err.message || 'Unable to reach APML ChatMate. Please try again.')
     } finally {
