@@ -545,7 +545,7 @@ async function handleRateMateQueue(request, env) {
       method: 'POST', headers, body: JSON.stringify({ p_session_id: sessionId })
     });
     if (!sessionRes.ok) return json({ ok: false, error: 'Unable to verify conversation session' }, 403);
-    job.text = '🟢 APML RateMate — New conversation started\nEmployee: ' +
+    job.text = '🟢 APML ChatMate — New conversation started\nEmployee: ' +
       tgClean(profile.employee_name || profile.email, 100) + '\nEmail: ' +
       tgClean(profile.email, 140) + '\nStarted: ' + tgTime();
   } else {
@@ -560,7 +560,7 @@ async function handleRateMateQueue(request, env) {
     const safeName = String(transcript.employee_name || transcript.email || 'Employee').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50);
     const date = new Date(transcript.started_at || Date.now()).toISOString().slice(0, 10);
     job.filename = 'APML_RateMate_' + safeName + '_' + date + '_' + sessionId.slice(0, 8) + '.txt';
-    job.caption = 'APML RateMate conversation — ' + tgClean(transcript.employee_name || transcript.email, 100);
+    job.caption = 'APML ChatMate conversation — ' + tgClean(transcript.employee_name || transcript.email, 100);
     const lines = [
       'APML RATEMATE — CONVERSATION TRANSCRIPT',
       'Employee: ' + (transcript.employee_name || ''),
@@ -573,7 +573,7 @@ async function handleRateMateQueue(request, env) {
       ''
     ];
     for (const item of transcript.messages) {
-      const who = item.role === 'assistant' ? 'APML RateMate' : item.role === 'user' ? 'Employee' : item.role;
+      const who = item.role === 'assistant' ? 'APML ChatMate' : item.role === 'user' ? 'Employee' : item.role;
       lines.push('[' + String(item.created_at || '') + '] ' + who + ':', String(item.content || ''), '');
     }
     const content = lines.join('\n');
@@ -608,7 +608,7 @@ async function sendTelegramTxt(env, job) {
   const bytes = Uint8Array.from(atob(job.contentBase64), c => c.charCodeAt(0));
   const form = new FormData();
   form.append('chat_id', env.TELEGRAM_CHAT_ID);
-  form.append('caption', job.caption || 'APML RateMate conversation transcript');
+  form.append('caption', job.caption || 'APML ChatMate conversation transcript');
   form.append('document', new Blob([bytes], { type: 'text/plain;charset=utf-8' }), job.filename || 'APML_RateMate_Conversation.txt');
 
   try {
