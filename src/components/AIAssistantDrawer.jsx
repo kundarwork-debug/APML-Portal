@@ -39,7 +39,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
       const email = String(session?.user?.email || '').toLowerCase()
       if (session && !ADMIN_EMAILS.has(email)) {
         await aiSupabase.auth.signOut()
-        if (active) { setAdminSession(null); setError('This Google account is not authorised for APML RateMate administration.') }
+        if (active) { setAdminSession(null); setError('This Google account is not authorised for APML ChatMate administration.') }
         return
       }
       if (active) setAdminSession(session || null)
@@ -179,7 +179,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
         keepalive
       })
     } catch (err) {
-      console.warn('Unable to finish APML RateMate conversation:', err)
+      console.warn('Unable to finish APML ChatMate conversation:', err)
     }
   }
 
@@ -234,7 +234,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
       if (!data.reply) throw new Error('The assistant returned an empty response. Please try again.')
       setMessages(current => [...current, { role: 'assistant', text: data.reply }])
     } catch (err) {
-      setError(err.message || 'Unable to reach APML RateMate. Please try again.')
+      setError(err.message || 'Unable to reach APML ChatMate. Please try again.')
     } finally {
       setSending(false)
       textareaRef.current?.focus()
@@ -266,12 +266,12 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
       if (event.target === event.currentTarget) onClose?.()
     }}>
       <div className={'apml-ai-chat-mascot ' + (sending ? 'is-thinking' : hasAssistantReply ? 'is-answering' : 'is-idle')} aria-hidden="true"><span /></div>
-      <aside className={'apml-ai-drawer apml-ai-simple' + (fullPage ? ' is-full-page' : '')} role="dialog" aria-modal="true" aria-labelledby={!fullPage ? "apml-ai-title" : undefined} aria-label={fullPage ? "APML RateMate chat" : undefined}>
+      <aside className={'apml-ai-drawer apml-ai-simple' + (fullPage ? ' is-full-page' : '')} role="dialog" aria-modal="true" aria-labelledby={!fullPage ? "apml-ai-title" : undefined} aria-label={fullPage ? "APML ChatMate chat" : undefined}>
         {!fullPage && (
         <header className="apml-ai-header">
           <div className="apml-ai-brand">
-            <span className="apml-ai-avatar" role="img" aria-label="APML RateMate profile"><span /></span>
-            <strong id="apml-ai-title">APML RateMate</strong>
+            <span className="apml-ai-avatar" role="img" aria-label="APML ChatMate profile"><span /></span>
+            <strong id="apml-ai-title">APML ChatMate</strong>
           </div>
           <div className="apml-ai-header-actions">
             <button type="button" className={'apml-ai-google-admin' + (adminSession ? ' is-signed-in' : '')} onClick={adminSession ? signOutAdmin : signInAdmin} disabled={!adminAuthReady || adminAuthBusy || !aiSupabaseConfigured} title={adminSession ? 'Signed in as ' + adminSession.user.email + ' · Sign out' : 'Administrator sign-in with Google'} aria-label={adminSession ? 'Sign out of administrator account' : 'Sign in with Google'}>{adminAuthBusy ? <LoaderCircle size={15} className="apml-ai-spinner"/> : <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/></svg>}</button>
@@ -294,11 +294,11 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
             <div className="apml-ai-messages" aria-live="polite">
               {messages.map((item, index) => (
                 <div className={'apml-ai-message ' + (item.role === 'user' ? 'is-user' : 'is-assistant')} key={index}>
-                  {item.role === 'assistant' && <span className="apml-ai-message-label">APML RateMate</span>}
+                  {item.role === 'assistant' && <span className="apml-ai-message-label">APML ChatMate</span>}
                   <div className="apml-ai-message-bubble">{item.text}</div>
                 </div>
               ))}
-              {sending && <div className="apml-ai-message is-assistant" aria-live="polite" aria-label="APML RateMate is typing"><span className="apml-ai-message-label">APML RateMate</span><div className="apml-ai-message-bubble apml-ai-thinking"><span className="apml-ai-typing-text">Typing</span><span className="apml-ai-typing-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
+              {sending && <div className="apml-ai-message is-assistant" aria-live="polite" aria-label="APML ChatMate is typing"><span className="apml-ai-message-label">APML ChatMate</span><div className="apml-ai-message-bubble apml-ai-thinking"><span className="apml-ai-typing-text">Typing</span><span className="apml-ai-typing-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
               <div ref={messagesEndRef}/>
             </div>
           )}
@@ -307,7 +307,7 @@ export default function AIAssistantDrawer({ open, onClose, fullPage = false, ini
 
         <footer className="apml-ai-composer apml-ai-simple-composer">
           <div className="apml-ai-compose-row">
-            <textarea ref={textareaRef} rows={1} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message APML RateMate…" disabled={sending} aria-label="Your message"/>
+            <textarea ref={textareaRef} rows={1} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message APML ChatMate…" disabled={sending} aria-label="Your message"/>
             <button type="button" className="apml-ai-send" onClick={() => sendMessage()} disabled={!draft.trim() || sending || !deviceId} aria-label="Send message">
               {sending ? <LoaderCircle size={18} className="apml-ai-spinner"/> : <Send size={18}/>}
             </button>

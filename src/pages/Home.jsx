@@ -222,8 +222,8 @@ export default function Home(){
    <p className="legacy-eyebrow"><i/> APML PORTAL</p>
    <h1 id="homeHeroTitle">The workday,<br/><span>made simpler.</span></h1>
    <p className="legacy-hero-description">A connected workspace for the tools, information and everyday operations your team relies on.</p>
-   <form className="apml-home-ai-search" onSubmit={submitSearch} role="search" aria-label="Ask APML RateMate"><Search size={21}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask anything about APML rates, branches, officers..." aria-label="Search APML Portal with RateMate"/><button type="submit" disabled={!query.trim()}>Search <ArrowRight size={17}/></button></form>
-   <p className="legacy-hero-note">Search once. Get answers from APML RateMate.</p>
+   <form className="apml-home-ai-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate"><Search size={21}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask anything about APML rates, branches, officers..." aria-label="Search APML Portal with ChatMate"/><button type="submit" disabled={!query.trim()}>Search <ArrowRight size={17}/></button></form>
+   <p className="legacy-hero-note">Search once. Get answers from APML ChatMate.</p>
   </section>
   <section className="legacy-workspace apml-reveal" id="workspace">
    <div className="legacy-section-bar"><div><h2><Grid2X2 size={21}/> Operational workspace</h2><p>Everything you need to keep daily operations moving.</p></div><span>{activeCount} Active Tools</span></div>
