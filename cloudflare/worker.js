@@ -562,7 +562,7 @@ async function handleRateMateQueue(request, env) {
     job.filename = 'APML_RateMate_' + safeName + '_' + date + '_' + sessionId.slice(0, 8) + '.txt';
     job.caption = 'APML ChatMate conversation — ' + tgClean(transcript.employee_name || transcript.email, 100);
     const lines = [
-      'APML RATEMATE — CONVERSATION TRANSCRIPT',
+      'APML CHATMATE — CONVERSATION TRANSCRIPT',
       'Employee: ' + (transcript.employee_name || ''),
       'Email: ' + (transcript.email || ''),
       'Started: ' + (transcript.started_at || ''),
