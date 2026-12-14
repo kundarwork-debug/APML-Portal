@@ -1,6 +1,12 @@
 {
   "database": {
     "rules": "database.rules.json"
-  }
+  },
+  "functions": [
+    {
+      "source": "firebase-functions",
+      "codebase": "directory-sync",
+      "runtime": "nodejs20"
+    }
+  ]
 }
-
