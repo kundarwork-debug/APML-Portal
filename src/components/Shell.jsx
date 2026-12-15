@@ -199,10 +199,8 @@ function FloatingMascot({pagePath,onOpenAssistant}){
    if(window.APMLMascot===api)delete window.APMLMascot
   }
  },[])
- useEffect(()=>()=>{clearTimers();token const interact=()=>{ if(pinnedRef.current)return; onOpenAssistant?.() }
-s[next])
-  }
- }
+ useEffect(()=>()=>{clearTimers();token.current++},[])
+ const interact=()=>{ if(pinnedRef.current)return; onOpenAssistant?.() }
  return <div className={'apml-floating-mascot'+(visible?' is-visible':' is-hidden')+(isSpeaking?' is-speaking':'')}>
   <div className="apml-floating-mascot-inner">
    <div className={'apml-floating-tip'+(bubbleVisible?' show':'')} role="status" aria-live="polite">
