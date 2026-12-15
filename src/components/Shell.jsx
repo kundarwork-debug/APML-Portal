@@ -15,7 +15,7 @@ const links = [
  {to:'/system-health',label:'System Health',icon:Activity},{to:'/admin',label:'Admin',icon:LockKeyhole},
  {to:'/about',label:'About',icon:CircleHelp}
 ]
-function FloatingMascot({pagePath}){
+function FloatingMascot({pagePath,onOpenAssistant}){
  const [visible,setVisible]=useState(false)
  const [bubbleVisible,setBubbleVisible]=useState(false)
  const [typedText,setTypedText]=useState('')
@@ -24,8 +24,6 @@ function FloatingMascot({pagePath}){
  const [direction,setDirection]=useState('center')
  const [reaction,setReaction]=useState('')
  const [tipIndex,setTipIndex]=useState(0)
- const [quietHours,setQuietHours]=useState(false)
- const quietHoursRef=useRef(false)
  const timers=useRef({type:null,hide:null,reaction:null})
  const typing=useRef(false)
  const token=useRef(0)
@@ -45,25 +43,6 @@ function FloatingMascot({pagePath}){
  }
  const tips=pageTips[pageKey]||['Welcome to the APML Enterprise workspace! 💼','Everything is synced in real-time with Firebase.','Press Ctrl + K to jump between modules.','Quotation PDFs are saved to the Drive automatically. 📁','Click my avatar anytime for another quick hint!']
  const isIndexPage=pageKey==='index'
- const afterHoursMessages=[
-  "Clocking out! Even superheroes need their beauty sleep. 🦸",
-  "That's enough for today! Even great ideas need some rest.",
-  "Boss, it's time to log off. Tomorrow is another productive day!",
-  "My circuits need some sleep too. See you in the morning! 🤖",
-  "Today's productivity quota is complete. Recharging overnight…",
-  "The office may be quiet, but the ideas will be waiting tomorrow!",
-  "You've done enough today. Relax, recharge and come back stronger!",
-  "No more debugging tonight. Even bugs deserve office hours! 😄",
-  "APML is taking a little nap. See you tomorrow!",
-  "Signing off for today! Have a peaceful evening. 🌙"
- ]
- const isAfterHours=()=>{
-  const parts=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date())
-  const hour=Number(parts.find(part=>part.type==='hour')?.value||0)
-  const minute=Number(parts.find(part=>part.type==='minute')?.value||0)
-  const minutes=hour*60+minute
-  return minutes>=19*60+30||minutes<6*60
- }
  const directionNames=['up-left','up','up-right','left','center','right','down-left','down','down-right']
  const reactionNames=['blink','heart','sparkle','surprised','starry','blush','sleepy','dizzy','delighted']
  const position=(name,names)=>{const i=names.indexOf(name);return i<0?'50% 50%':((i%3)*50)+'% '+(Math.floor(i/3)*50)+'%'}
@@ -94,7 +73,7 @@ function FloatingMascot({pagePath}){
     setIsSpeaking(false)
     setReaction('')
     timers.current.hide=setTimeout(()=>{
-     if(currentToken===token.current&&!pinnedRef.current&&!quietHoursRef.current)setBubbleVisible(false)
+     if(currentToken===token.current&&!pinnedRef.current)setBubbleVisible(false)
     },holdMs)
    }
   }
@@ -108,12 +87,12 @@ function FloatingMascot({pagePath}){
    const bodyHeight=document.body.offsetHeight
    const footerHeight=footer?footer.offsetHeight:0
    const nearBottom=scrollPosition>(bodyHeight-footerHeight+20)
-   const keepMascotForHours=quietHoursRef.current
+
    setVisible(window.innerWidth>768&&!document.documentElement.classList.contains('is-native-apk')&&pageKey!=='404'&&pageKey!=='play'&&(!isIndexPage||scrollY>250)&&!nearBottom)
-   if(nearBottom&&!keepMascotForHours){
+   if(nearBottom){
     clearTimeout(timers.current.hide)
     if(!pinnedRef.current)setBubbleVisible(false)
-   }else if(pinnedRef.current||keepMascotForHours){
+   }else if(pinnedRef.current){
     setBubbleVisible(true)
    }
   }
@@ -139,29 +118,8 @@ function FloatingMascot({pagePath}){
   return()=>{window.removeEventListener('pointermove',aim);window.removeEventListener('pointerout',reset)}
  },[visible,reaction,isSpeaking])
  useEffect(()=>{
-  const syncAfterHours=()=>{
-   const active=isAfterHours()
-   if(active&&!quietHoursRef.current){
-    quietHoursRef.current=true
-    setQuietHours(true)
-    playTip(afterHoursMessages[Math.floor(Math.random()*afterHoursMessages.length)],12*60*60*1000)
-   }else if(!active&&quietHoursRef.current){
-    quietHoursRef.current=false
-    setQuietHours(false)
-    clearTimeout(timers.current.hide)
-    if(!pinnedRef.current)setBubbleVisible(false)
-   }
-  }
-  syncAfterHours()
-  const clock=setInterval(syncAfterHours,15000)
-  return()=>clearInterval(clock)
- },[])
- useEffect(()=>{window.dispatchEvent(new Event('resize'))},[quietHours])
- useEffect(()=>{
   const initial=setTimeout(()=>{
-   if(quietHoursRef.current){
-    if(!bubbleVisible&&!typing.current)playTip(afterHoursMessages[Math.floor(Math.random()*afterHoursMessages.length)],12*60*60*1000)
-   }else if(!typing.current&&!bubbleVisible&&(!isIndexPage||window.scrollY>250)){
+   if(!typing.current&&!bubbleVisible&&(!isIndexPage||window.scrollY>250)){
     playTip(tips[tipIndex % tips.length])
    }
   },1000)
@@ -200,32 +158,13 @@ function FloatingMascot({pagePath}){
   }
  },[])
  useEffect(()=>()=>{clearTimers();token.current++},[])
- const interact=()=>{
-  if(pinnedRef.current)return
-
-  if(typing.current)return
-  const now=Date.now()
-  boops.current.count=now-boops.current.last<1600?boops.current.count+1:1
-  boops.current.last=now
-  const count=boops.current.count
-  const nextReaction=count>=4?'dizzy':['heart','sparkle','delighted'][(count-1)%3]
-  if(count>=4)boops.current.count=0
-  showReaction(nextReaction,900)
-  if(quietHoursRef.current){
-   const choices=afterHoursMessages.filter(message=>message!==typedText)
-   playTip(choices[Math.floor(Math.random()*choices.length)],12*60*60*1000)
-  }else{
-   const next=(tipIndex+1)%tips.length
-   setTipIndex(next)
-   playTip(tips[next])
-  }
- }
+ const interact=()=>{ if(pinnedRef.current)return; onOpenAssistant?.() }
  return <div className={'apml-floating-mascot'+(visible?' is-visible':' is-hidden')+(isSpeaking?' is-speaking':'')}>
   <div className="apml-floating-mascot-inner">
    <div className={'apml-floating-tip'+(bubbleVisible?' show':'')} role="status" aria-live="polite">
     <span>{typedText}</span><span className="apml-floating-cursor" aria-hidden="true">|</span>
    </div>
-   <button id="supportAvatarBtn" type="button" aria-label="Click Wobnimo for another APML Portal tip" title="Click for a new message!" onClick={interact}>
+   <button id="supportAvatarBtn" type="button" aria-label="Open Wobnimo, your APML Portal assistant" title="Ask Wobnimo for help" onClick={interact}>
     <span className="apml-floating-face" style={{backgroundPosition:position(direction,directionNames),opacity:reaction?0:1}}/>
     <span className="apml-floating-face apml-floating-reaction" style={{backgroundPosition:position(reaction,reactionNames),opacity:reaction?1:0}}/>
    </button>
@@ -236,6 +175,7 @@ function FloatingMascot({pagePath}){
 export default function Shell(){
  const [installEvent,setInstallEvent]=useState(null),[showInstall,setShowInstall]=useState(false)
  const [aiAssistantOpen,setAiAssistantOpen]=useState(false)
+ const [assistantMode,setAssistantMode]=useState('chatmate')
  const [darkTheme,setDarkTheme]=useState(()=>{try{return localStorage.getItem('apml-theme')==='dark'}catch(_){return false}})
  const [paletteOpen,setPaletteOpen]=useState(false),[paletteQuery,setPaletteQuery]=useState(''),[paletteIndex,setPaletteIndex]=useState(0)
  const paletteInput=useRef(null)
@@ -324,12 +264,27 @@ export default function Shell(){
  useEffect(()=>{const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);if(!mobile||window.matchMedia('(display-mode: standalone)').matches)return;let timer;const ready=e=>{e.preventDefault();setInstallEvent(e);timer=window.setTimeout(()=>setShowInstall(true),5000)};const installed=()=>{setShowInstall(false);setInstallEvent(null)};window.addEventListener('beforeinstallprompt',ready);window.addEventListener('appinstalled',installed);return()=>{window.removeEventListener('beforeinstallprompt',ready);window.removeEventListener('appinstalled',installed);window.clearTimeout(timer)}},[])
  async function installPortal(){if(!installEvent)return;await installEvent.prompt();await installEvent.userChoice;setShowInstall(false);setInstallEvent(null)}
  const active=links.find(x=>x.to===location.pathname)?.label||(location.pathname==='/bug-report'?'Report an issue':'APML Workspace')
+ const pageDescriptions={
+  '/':'Home dashboard with shortcuts to APML Portal modules and workspace tools.',
+  '/editor':'Quotation Editor for entering customer, movement and quotation details and generating quotation PDFs.',
+  '/directory':'Branch Directory for searching APML hubs, branches, locations and branch contacts.',
+  '/field-officer':'Field Officers directory for searching field staff and their listed details.',
+  '/drive':'APML Drive for browsing folders and managing uploaded files.',
+  '/gallery':'Gallery for browsing, uploading and organising photos and videos.',
+  '/calculator-hub':'Calculator Hub containing APML movement and pricing calculators.',
+  '/local-rate':'Local movement rate calculator.',
+  '/car-rate':'Car transport rate calculator.',
+  '/apml-lite':'APML Lite volume and CFT calculator.',
+  '/about':'About page describing APML Portal and its features.',
+  '/system-health':'System Health page showing portal service and integration status.'
+ }
+ const pageContext='Current APML Portal page: '+active+' ('+location.pathname+'). '+(pageDescriptions[location.pathname]||'General APML Portal workspace page.')+' Use this context only to tailor guidance. You cannot see live form values, files, or screen contents unless the employee shares them.'
  return <div className="app-shell topnav-shell">
   <VisitorAnalyticsTracker/>
   {showInstall&&installEvent&&<aside className="install-prompt"><div><strong>Install APML Portal</strong><span>Add the workspace to your phone for quick access.</span></div><button onClick={installPortal}>Install</button><button className="install-dismiss" onClick={()=>setShowInstall(false)} aria-label="Dismiss install prompt">×</button></aside>}
   <header className="portal-header"><div className="portal-header-inner">
    <Link to="/" className="portal-brand"><img className="apml-rotating-logo" src={import.meta.env.BASE_URL+'logo.svg'} alt="APML Portal"/><span><b>APML <i>Portal</i></b></span></Link>
-   <div className="portal-header-actions"><button type="button" className="apml-ai-launcher" onClick={()=>setAiAssistantOpen(true)} aria-label="Open APML ChatMate"><Sparkles size={16}/><span>ChatMate</span></button><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
+   <div className="portal-header-actions"><button type="button" className="apml-ai-launcher" onClick={()=>{setAssistantMode('chatmate');setAiAssistantOpen(true)}} aria-label="Open APML ChatMate"><Sparkles size={16}/><span>ChatMate</span></button><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
   </div></header> 
   {paletteOpen&&<div className="apml-command-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setPaletteOpen(false);setPaletteQuery('')}}}>
    <section className="apml-command-dialog" role="dialog" aria-modal="true" aria-label="Search APML Portal">
@@ -340,8 +295,8 @@ export default function Shell(){
    </section>
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
-  <AIAssistantDrawer open={aiAssistantOpen} fullPage={location.pathname==="/ai"} initialPrompt={location.state?.initialPrompt||""} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
-  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname}/>}
+  <AIAssistantDrawer open={aiAssistantOpen} fullPage={location.pathname==="/ai"} assistantName={assistantMode==='wobnimo'?'Wobnimo':'ChatMate'} pageContext={assistantMode==='wobnimo'?pageContext:''} initialPrompt={location.state?.initialPrompt||""} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
+  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname} onOpenAssistant={()=>{setAssistantMode('wobnimo');setAiAssistantOpen(true)}}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
     <FuzzyCritterFooter
