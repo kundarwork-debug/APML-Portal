@@ -200,10 +200,7 @@ function FloatingMascot({pagePath,onOpenAssistant}){
   }
  },[])
  useEffect(()=>()=>{clearTimers();token.current++},[])
- const interact=()=>{
-  if(pinnedRef.current)return
-  onOpenAssistant?.()
- }
+ const interact=()=>{onOpenAssistant?.()}
  return <div className={'apml-floating-mascot'+(visible?' is-visible':' is-hidden')+(isSpeaking?' is-speaking':'')}>
   <div className="apml-floating-mascot-inner">
    <div className={'apml-floating-tip'+(bubbleVisible?' show':'')} role="status" aria-live="polite">
