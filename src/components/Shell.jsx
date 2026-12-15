@@ -73,7 +73,7 @@ function FloatingMascot({pagePath,onOpenAssistant}){
     setIsSpeaking(false)
     setReaction('')
     timers.current.hide=setTimeout(()=>{
-     if(currentToken===token.current&&!pinnedRef.current&&!quietHoursRef.current)setBubbleVisible(false)
+     if(currentToken===token.current&&!pinnedRef.current)setBubbleVisible(false)
     },holdMs)
    }
   }
@@ -87,7 +87,7 @@ function FloatingMascot({pagePath,onOpenAssistant}){
    const bodyHeight=document.body.offsetHeight
    const footerHeight=footer?footer.offsetHeight:0
    const nearBottom=scrollPosition>(bodyHeight-footerHeight+20)
-   const keepMascotForHours=quietHoursRef.current
+
    setVisible(window.innerWidth>768&&!document.documentElement.classList.contains('is-native-apk')&&pageKey!=='404'&&pageKey!=='play'&&(!isIndexPage||scrollY>250)&&!nearBottom)
    if(nearBottom){
     clearTimeout(timers.current.hide)
