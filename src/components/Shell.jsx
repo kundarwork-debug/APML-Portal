@@ -15,7 +15,7 @@ const links = [
  {to:'/system-health',label:'System Health',icon:Activity},{to:'/admin',label:'Admin',icon:LockKeyhole},
  {to:'/about',label:'About',icon:CircleHelp}
 ]
-function FloatingMascot({pagePath}){
+function FloatingMascot({pagePath,onOpenAssistant}){
  const [visible,setVisible]=useState(false)
  const [bubbleVisible,setBubbleVisible]=useState(false)
  const [typedText,setTypedText]=useState('')
@@ -199,25 +199,8 @@ function FloatingMascot({pagePath}){
    if(window.APMLMascot===api)delete window.APMLMascot
   }
  },[])
- useEffect(()=>()=>{clearTimers();token.current++},[])
- const interact=()=>{
-  if(pinnedRef.current)return
-
-  if(typing.current)return
-  const now=Date.now()
-  boops.current.count=now-boops.current.last<1600?boops.current.count+1:1
-  boops.current.last=now
-  const count=boops.current.count
-  const nextReaction=count>=4?'dizzy':['heart','sparkle','delighted'][(count-1)%3]
-  if(count>=4)boops.current.count=0
-  showReaction(nextReaction,900)
-  if(quietHoursRef.current){
-   const choices=afterHoursMessages.filter(message=>message!==typedText)
-   playTip(choices[Math.floor(Math.random()*choices.length)],12*60*60*1000)
-  }else{
-   const next=(tipIndex+1)%tips.length
-   setTipIndex(next)
-   playTip(tips[next])
+ useEffect(()=>()=>{clearTimers();token const interact=()=>{ if(pinnedRef.current)return; onOpenAssistant?.() }
+s[next])
   }
  }
  return <div className={'apml-floating-mascot'+(visible?' is-visible':' is-hidden')+(isSpeaking?' is-speaking':'')}>
@@ -225,7 +208,7 @@ function FloatingMascot({pagePath}){
    <div className={'apml-floating-tip'+(bubbleVisible?' show':'')} role="status" aria-live="polite">
     <span>{typedText}</span><span className="apml-floating-cursor" aria-hidden="true">|</span>
    </div>
-   <button id="supportAvatarBtn" type="button" aria-label="Click Wobnimo for another APML Portal tip" title="Click for a new message!" onClick={interact}>
+   <button id="supportAvatarBtn" type="button" aria-label="Open Wobnimo, your APML Portal assistant" title="Ask Wobnimo for help" onClick={interact}>
     <span className="apml-floating-face" style={{backgroundPosition:position(direction,directionNames),opacity:reaction?0:1}}/>
     <span className="apml-floating-face apml-floating-reaction" style={{backgroundPosition:position(reaction,reactionNames),opacity:reaction?1:0}}/>
    </button>
@@ -236,6 +219,7 @@ function FloatingMascot({pagePath}){
 export default function Shell(){
  const [installEvent,setInstallEvent]=useState(null),[showInstall,setShowInstall]=useState(false)
  const [aiAssistantOpen,setAiAssistantOpen]=useState(false)
+ const [assistantMode,setAssistantMode]=useState('chatmate')
  const [darkTheme,setDarkTheme]=useState(()=>{try{return localStorage.getItem('apml-theme')==='dark'}catch(_){return false}})
  const [paletteOpen,setPaletteOpen]=useState(false),[paletteQuery,setPaletteQuery]=useState(''),[paletteIndex,setPaletteIndex]=useState(0)
  const paletteInput=useRef(null)
@@ -324,12 +308,27 @@ export default function Shell(){
  useEffect(()=>{const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);if(!mobile||window.matchMedia('(display-mode: standalone)').matches)return;let timer;const ready=e=>{e.preventDefault();setInstallEvent(e);timer=window.setTimeout(()=>setShowInstall(true),5000)};const installed=()=>{setShowInstall(false);setInstallEvent(null)};window.addEventListener('beforeinstallprompt',ready);window.addEventListener('appinstalled',installed);return()=>{window.removeEventListener('beforeinstallprompt',ready);window.removeEventListener('appinstalled',installed);window.clearTimeout(timer)}},[])
  async function installPortal(){if(!installEvent)return;await installEvent.prompt();await installEvent.userChoice;setShowInstall(false);setInstallEvent(null)}
  const active=links.find(x=>x.to===location.pathname)?.label||(location.pathname==='/bug-report'?'Report an issue':'APML Workspace')
+ const pageDescriptions={
+  '/':'Home dashboard with shortcuts to APML Portal modules and workspace tools.',
+  '/editor':'Quotation Editor for entering customer, movement and quotation details and generating quotation PDFs.',
+  '/directory':'Branch Directory for searching APML hubs, branches, locations and branch contacts.',
+  '/field-officer':'Field Officers directory for searching field staff and their listed details.',
+  '/drive':'APML Drive for browsing folders and managing uploaded files.',
+  '/gallery':'Gallery for browsing, uploading and organising photos and videos.',
+  '/calculator-hub':'Calculator Hub containing APML movement and pricing calculators.',
+  '/local-rate':'Local movement rate calculator.',
+  '/car-rate':'Car transport rate calculator.',
+  '/apml-lite':'APML Lite volume and CFT calculator.',
+  '/about':'About page describing APML Portal and its features.',
+  '/system-health':'System Health page showing portal service and integration status.'
+ }
+ const pageContext='Current APML Portal page: '+active+' ('+location.pathname+'). '+(pageDescriptions[location.pathname]||'General APML Portal workspace page.')+' Use this context only to tailor guidance. You cannot see live form values, files, or screen contents unless the employee shares them.'
  return <div className="app-shell topnav-shell">
   <VisitorAnalyticsTracker/>
   {showInstall&&installEvent&&<aside className="install-prompt"><div><strong>Install APML Portal</strong><span>Add the workspace to your phone for quick access.</span></div><button onClick={installPortal}>Install</button><button className="install-dismiss" onClick={()=>setShowInstall(false)} aria-label="Dismiss install prompt">×</button></aside>}
   <header className="portal-header"><div className="portal-header-inner">
    <Link to="/" className="portal-brand"><img className="apml-rotating-logo" src={import.meta.env.BASE_URL+'logo.svg'} alt="APML Portal"/><span><b>APML <i>Portal</i></b></span></Link>
-   <div className="portal-header-actions"><button type="button" className="apml-ai-launcher" onClick={()=>setAiAssistantOpen(true)} aria-label="Open APML ChatMate"><Sparkles size={16}/><span>ChatMate</span></button><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
+   <div className="portal-header-actions"><button type="button" className="apml-ai-launcher" onClick={()=>{setAssistantMode('chatmate');setAiAssistantOpen(true)}} aria-label="Open APML ChatMate"><Sparkles size={16}/><span>ChatMate</span></button><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
   </div></header> 
   {paletteOpen&&<div className="apml-command-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setPaletteOpen(false);setPaletteQuery('')}}}>
    <section className="apml-command-dialog" role="dialog" aria-modal="true" aria-label="Search APML Portal">
@@ -340,8 +339,8 @@ export default function Shell(){
    </section>
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
-  <AIAssistantDrawer open={aiAssistantOpen} fullPage={location.pathname==="/ai"} initialPrompt={location.state?.initialPrompt||""} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
-  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname}/>}
+  <AIAssistantDrawer open={aiAssistantOpen} fullPage={location.pathname==="/ai"} assistantName={assistantMode==='wobnimo'?'Wobnimo':'ChatMate'} pageContext={assistantMode==='wobnimo'?pageContext:''} initialPrompt={location.state?.initialPrompt||""} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
+  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname} onOpenAssistant={()=>{setAssistantMode('wobnimo');setAiAssistantOpen(true)}}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
     <FuzzyCritterFooter
