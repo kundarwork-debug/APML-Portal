@@ -1,23 +1,125 @@
 import {useLocation,Link} from 'react-router-dom'
 import './PolicyPage.css'
-const content={
- privacy:{title:'Privacy & Policy',updated:'22 November 2026',sections:[
- ['1. About this portal',['APML Portal is an independently created, unofficial website intended primarily to help APML employees use practical work tools. It is publicly accessible, but its tools and information may not be useful or intended for the general public. It is not the official website of APML or any employer, and it is not operated or endorsed by the company unless the company separately confirms that in writing.','The portal is provided as a convenience. Company names, logos, records, contact details and other third-party materials remain the property or responsibility of their respective owners.']],
- ['2. Information the portal may handle',['The portal automatically collects basic visitor analytics to understand usage and improve reliability. Cloudflare processes the connecting IP address to derive a one-way, secret-keyed visitor identifier and approximate country, region and city. The raw IP address is not written to the portal analytics database. The portal may also record pages visited, visit timestamps and duration, broad device category, browser and operating system. It does not collect the saved homepage name or other form-entered identity. These signals are estimates and may group people sharing the same public IP address.','Telegram notifications are limited to reports or operational events explicitly triggered by portal features. The portal does not send visit or page-view notifications.','Hosting providers may process technical connection information, including IP addresses, to deliver and secure the website.','A bug report may include the name or designation and description you enter. Work-tool information may be processed in the browser or transmitted to supporting services such as Firebase Realtime Database and Cloudinary, depending on the feature.','Please do not enter passwords, payment details, personal identification numbers, or confidential/customer information unless you are authorized to use that information in the relevant work process.']],
- ['3. Service providers and sharing',['The portal relies on third-party infrastructure and services including Vercel, Google Firebase, Cloudinary, Telegram, Google Fonts and content-delivery networks. Their own terms and privacy policies apply.','The About page may link to an external support page for optional voluntary contributions. Payment details are handled by that external page and its payment provider.','Information is not sold by the portal for advertising. Information may be disclosed where necessary to operate a feature you request, respond to a report, protect the service, or comply with applicable law.']],
- ['4. Consent, storage and your choices',['Visitor analytics are collected automatically as described above. A temporary first-party session identifier is stored in sessionStorage to group page views within a visit. A long-lived IP-derived identifier is computed on the server using a secret key; the raw IP is not stored in the analytics database. Essential browser storage and feature-specific storage may also be used.','You may email the project maintainer to ask about, correct or request deletion of information you submitted. Some records may remain with third-party providers or where retention is required for security or legal reasons. Essential browser storage and feature-specific storage may still be used.']],
- ['5. Security and retention',['Reasonable technical measures are used within the portal and its service providers, but no website or transmission method can be guaranteed completely secure. Data may remain in the relevant service until it is deleted or no longer needed for the feature or operational purpose. Do not submit information that should not be retained by these systems.']],
- ['6. Contact',['For privacy questions or requests about information you submitted, contact the project maintainer:']]
- ]},
- terms:{title:'Terms & Conditions',updated:'12 November 2026',sections:[
- ['1. About the service',['APML Portal is a free, independently created and unofficial utility website intended primarily to help APML employees with selected work tasks. It is publicly accessible, but is not designed as a general public service. It is not the official website of APML or any employer and does not claim company ownership, approval or endorsement.']],
- ['2. Use of tools and information',['Use the tools only for lawful purposes and only with information you are authorized to access or process.','Check all quotations, rates, calculations, contact details and generated documents before relying on or sharing them. Outputs are aids, not official company approvals or a substitute for current company rate sheets, SOPs or authorization.','Do not upload unlawful, harmful, malicious, infringing, highly sensitive or unrelated files or content.','Do not attempt to disrupt, probe, overload, bypass access controls or misuse the portal, its databases or its supporting services.','Do not share credentials or access tokens, and sign out of any administrative account on shared devices.']],
- ['3. Availability and third-party services',['The portal is provided free of charge on an as-available basis. Features may change, be interrupted, contain errors or be withdrawn without notice. Some functions depend on third-party providers such as Firebase, Cloudinary, Vercel and Telegram and are subject to their availability and terms.']],
- ['4. Ownership and trademarks',[ "The portal's independently created code, layout and original materials are maintained by its project creator, subject to applicable third-party licenses. APML and other company names, marks, logos, operational information and user-provided materials are not claimed as the creator's property. Their use does not imply endorsement or affiliation."]],
- ['5. Free access and voluntary support',['Use of APML Portal is free. The portal does not sell subscriptions, paid access or products, and no payment is required to use its features.','The About page may include an optional link to an external support page where visitors can choose whether to make a voluntary contribution. Contributions are entirely optional, are not a fee for portal access, and do not purchase additional features, priority or services.','Any contribution is made on a separate third-party page. Payment processes and refund requests are governed by that provider. APML Portal does not promise or administer refunds. Do not share payment credentials in APML Portal forms or messages.']],
- ['6. Disclaimer and limitation',['To the extent permitted by applicable law, the project creator makes no guarantee that the portal will be uninterrupted, error-free, secure, or suitable for a particular business decision. Users remain responsible for verifying outputs and ensuring they have permission to use any data they enter. Nothing in these terms excludes rights or liabilities that cannot legally be excluded.']],
- ['7. Contact',['For questions or technical support about this independent project, contact the project maintainer:']]
- ]},
 
+const content={
+ privacy:{title:'Privacy Policy',updated:'15 December 2026',sections:[
+ ['1. About this portal',[
+  'APML Portal is an independently created, unofficial utility workspace intended primarily to help APML employees with selected work tasks. It is publicly accessible, but is not the official website of Agarwal Packers and Movers Limited (APML), an employer, or any other organisation. It is not operated, approved or endorsed by APML unless the company separately confirms that in writing.',
+  'The portal may display company names, logos, operational information, directory records and other materials supplied by users or public sources. Those materials remain subject to the rights and responsibilities of their respective owners.'
+ ]],
+ ['2. Information the portal may handle',[
+  'Depending on the feature you use, the portal may process: (a) information you enter into tools, forms, bug reports or the AI assistant; (b) work information such as branch and field-officer directory details, pricing examples, quotation inputs and generated documents; (c) technical and usage information such as page paths, timestamps, approximate location, browser and device categories; and (d) identifiers needed to operate a feature, such as a random ChatMate device or conversation identifier.',
+  'The portal does not require a login for ordinary public ChatMate conversations. A random device identifier is stored in browser local storage to associate requests with a device/session. Administrator-only AI tools use a separate Google sign-in flow.'
+ ]],
+ ['3. AI assistant and AI-related processing',[
+  'APML ChatMate and the AI Rate Assistant process the messages and relevant conversation context you submit to generate responses. Depending on the request, the system may also retrieve relevant portal knowledge, directory information, manually entered historical pricing examples, calculator information or external search and routing results.',
+  'AI-related services currently include a separately maintained Supabase project for AI data and knowledge, Cloudflare-hosted API services, Google Gemini for model responses, Tavily for web search and Geoapify for location/routing features. Portal features may also use Firebase Realtime Database. The exact providers used can vary by feature and may change as the service evolves.',
+  'ChatMate conversation messages and related session information may be stored in the AI data service so the assistant can process conversation context and support authorised operational review. Certain support or reporting workflows may make selected conversation transcripts available to authorised administrators or send them to a configured operations channel when that workflow is triggered. AI performance metrics are maintained separately and are not intended to contain the text of prompts or replies.',
+  'Do not submit passwords, payment-card details, government identity numbers, sensitive personal data, confidential customer documents, or business information unless you are authorised to share it for that purpose. Where possible, remove names, phone numbers, addresses and other identifying details before asking an AI question.',
+  'The portal does not control the independent data-handling practices of third-party AI, hosting, search, mapping or infrastructure providers. Their current terms, privacy notices, retention practices and settings may also apply to information processed by their services.'
+ ]],
+ ['4. Visitor analytics, cookies and browser storage',[
+  'The portal uses technical and usage analytics to understand reliability and feature usage. Visitor analytics may include page paths without query strings, visit timestamps, session duration, broad device/browser/operating-system categories and approximate country, region or city.',
+  'For Visitor Intelligence, Cloudflare processes the connecting IP address to derive a secret-keyed one-way identifier and approximate location from connection metadata. The raw IP address is not written to the portal analytics session records. The identifier is not proof of a unique person: shared networks, VPNs and changing IP addresses can affect the estimates.',
+  'The portal may use essential browser storage, including localStorage and sessionStorage, for preferences, temporary prompts, device/session identifiers and feature operation. The AI assistant stores a random device identifier in localStorage; temporary pending prompts and visitor session identifiers may use sessionStorage. These are functional storage mechanisms, not a promise that every browser or third-party service uses no cookies.',
+  'Analytics are estimates and may be incomplete or inaccurate. They are not a verified count of individual people or a complete record of every interaction.'
+ ]],
+ ['5. Work tools, directories and file services',[
+  'Information entered into work tools may be processed in your browser or transmitted to the service needed for that feature. Depending on the module, providers may include Firebase Realtime Database, Cloudinary, Vercel, Cloudflare and other infrastructure services. Directory information may be synchronised from the portal data source into the separate AI knowledge service so ChatMate can answer relevant work questions.',
+  'Only enter or upload information you are authorised to process. You are responsible for checking that personal and customer information is appropriate for the feature and purpose.'
+ ]],
+ ['6. Service providers, sharing and external links',[
+  'Information may be processed by service providers that host, secure or operate the portal and its features, including Vercel, Cloudflare, Supabase, Google, Firebase, Cloudinary, Telegram, Tavily and Geoapify, as applicable to the feature. Provider names and integrations may change.',
+  'Information is not sold by this independent project for advertising. Information may be shared with a service provider to fulfil a feature you request, with an authorised administrator for operational support or security, or where disclosure is required by applicable law.',
+  'The About page may link to external voluntary-support or payment pages. Those pages and payment providers operate independently; their own privacy notices and terms apply.'
+ ]],
+ ['7. Retention, security and your choices',[
+  'Information is retained for as long as it is needed for the relevant feature, operational purpose, security, troubleshooting or legal requirements. Different providers and data types may have different retention periods. This policy does not promise a fixed deletion period where one has not been configured or verified.',
+  'Reasonable technical and organisational measures are used, but no website, database, network or transmission method can be guaranteed completely secure. Access to some administrative functions is restricted; public features may remain accessible without an account.',
+  'For questions or requests about information you submitted, contact the project maintainer using the details below. Requests may require enough information to identify the relevant record. Some information may remain where necessary for security, backups, legal obligations or provider-side retention, subject to applicable law.'
+ ]],
+ ['8. Contact and policy updates',[
+  'For privacy questions, data requests or concerns about this independent project, contact the project maintainer. This policy may be updated when features, service providers or applicable requirements change. The review date shown above indicates the latest editorial review, not a legal certification.'
+ ]]
+ ]},
+ terms:{title:'Terms & Conditions',updated:'15 December 2026',sections:[
+ ['1. About the service',[
+  'APML Portal is a free, independently created and unofficial utility workspace intended primarily to help APML employees with selected work tasks. It is publicly accessible, but is not designed as a general public service. It is not the official website of APML or any employer and does not claim company ownership, approval or endorsement.'
+ ]],
+ ['2. Eligibility and permitted use',[
+  'Use the portal only for lawful purposes and only with information you are authorised to access, enter, upload or process. You are responsible for complying with your employer’s policies, confidentiality obligations, applicable law and any instructions governing the information you use.',
+  'Do not use the portal to impersonate another person, infringe rights, distribute unlawful or harmful material, upload malware, probe or disrupt systems, bypass access controls, scrape or extract information without permission, or interfere with another user’s access.',
+  'Do not submit passwords, payment details, government identity numbers, sensitive personal data or confidential customer/business information to public features unless you have explicit authority and the relevant process permits it. Do not share administrator credentials, tokens or access links.'
+ ]],
+ ['3. AI assistant and AI-generated information',[
+  'APML ChatMate and the AI Rate Assistant generate responses using AI models and available reference information. AI outputs can be inaccurate, incomplete, outdated, inconsistent or unsuitable for a particular case. They may misunderstand a question or fail to reflect the latest company instructions, rate changes or operational conditions.',
+  'AI-generated rates, price ranges, calculations, route information and explanations are decision-support guidance only. They are not a confirmed quotation, offer, contract, company approval or guarantee that a service can be provided at that price.',
+  'Historical quotations are examples, not fixed tariffs. Different prices for apparently similar movements may both be valid because of timing, inventory, route, vehicle, service scope, capacity, negotiation, branch conditions or other factors. Do not assume that an earlier rate is automatically correct for a new customer.',
+  'Before communicating a price or commitment to a customer, the responsible employee must verify the details, applicable calculator or rate sheet, current SOP, taxes and additional charges, availability, approvals and any required survey. The employee and the relevant authorised business process remain responsible for the final customer quotation and decision.',
+  'Do not rely on AI output as legal, financial, tax, medical, safety or other professional advice. Ask an authorised human or consult the relevant official source where a decision requires expertise or approval.'
+ ]],
+ ['4. Quotations, calculators and generated documents',[
+  'Calculators and document-generation tools are aids. Verify all inputs, measurements, addresses, item descriptions, rates, taxes, terms, totals, customer details and generated PDFs before sending or relying on them. A generated document does not by itself prove company approval, acceptance, payment or contract formation.',
+  'Use current official company documents, systems and approval processes wherever they apply. If a portal result conflicts with an official rate sheet, SOP, written instruction or authorised decision, follow the official source and report the discrepancy.'
+ ]],
+ ['5. Information, files and directory content',[
+  'You must have permission to use information and files you enter, upload, download, share or retrieve. You are responsible for checking accuracy and ensuring that the information is appropriate for the intended task.',
+  'Directory and field-officer details, pricing examples, work records and other knowledge sources may be incomplete or outdated. Verify important contact and operational details with an authorised source before acting.'
+ ]],
+ ['6. Availability and third-party services',[
+  'The portal is provided free of charge on an as-available basis. Features may change, be interrupted, contain errors, be rate-limited or be withdrawn without notice. Some functions depend on third-party providers, including Vercel, Cloudflare, Supabase, Google, Firebase, Cloudinary, Telegram, Tavily and Geoapify. Their own terms and service availability apply.',
+  'No guarantee is made that information will always be available, synchronised, backed up, accurate or recoverable. Keep appropriate copies of important business records in approved company systems.'
+ ]],
+ ['7. Ownership, trademarks and feedback',[
+  'The portal’s independently created code, layout and original materials are maintained by its project creator, subject to applicable third-party licences. APML and other company names, marks, logos, operational information and user-provided materials are not claimed as the creator’s property. Their display does not imply endorsement or affiliation.',
+  'If you submit suggestions or bug reports, you permit the project maintainer to use the information you provide to investigate, maintain and improve this independent project, subject to the Privacy Policy and applicable law.'
+ ]],
+ ['8. Free access and voluntary support',[
+  'Use of APML Portal is free. The portal does not sell subscriptions, paid access or products, and no payment is required to use its features.',
+  'The About page may include an optional link to an external support page where visitors can choose whether to make a voluntary contribution. Contributions are entirely optional and do not purchase access, additional features, priority or services. Payment processing and refund requests are governed by the external provider.'
+ ]],
+ ['9. Disclaimer and limitation',[
+  'To the extent permitted by applicable law, the project creator makes no guarantee that the portal will be uninterrupted, error-free, secure, accurate or suitable for a particular decision. The portal and its AI features are provided as tools and information aids, not as a replacement for official company systems, professional advice or human judgement.',
+  'You remain responsible for verifying outputs, obtaining required approvals and ensuring that you have permission to use the information you enter. Nothing in these terms excludes rights or liabilities that cannot legally be excluded.'
+ ]],
+ ['10. Suspension, changes and contact',[
+  'Access to a feature may be restricted or suspended where necessary to protect the portal, users, data or service providers, or to respond to misuse or legal requirements. These terms may be updated as the portal changes. Continued use after an update means you have had an opportunity to review the revised terms; it does not waive any rights that cannot legally be waived.',
+  'For questions or technical support about this independent project, contact the project maintainer using the details below.'
+ ]]
+ ]},
+ 'ai-policy':{title:'AI Usage & Disclaimer',updated:'15 December 2026',sections:[
+ ['1. What the AI assistant is for',[
+  'APML ChatMate is an AI-powered helper for general questions and selected portal information. The AI Rate Assistant is an employee-oriented pricing support tool intended to help compare calculator results, understand historical quotation patterns and explain possible price differences.',
+  'The assistant may use information from portal knowledge sources, approved or manually entered pricing examples, calculators and external search or routing services where relevant. It does not independently approve rates, bookings, discounts or customer commitments.'
+ ]],
+ ['2. Pricing guidance is not a final quote',[
+  'A suggested rate is an estimate or decision-support recommendation only. It is not a binding offer, confirmed booking price, official tariff or guarantee. Historical examples can differ and more than one price can be reasonable for a similar movement.',
+  'Employees must verify route, dates, inventory, volume, vehicle, service scope, access conditions, packing, loading/unloading, storage, taxes, insurance or risk coverage, current rate rules and approvals before sharing a final amount with a customer.',
+  'The responsible employee must use current official company rate sheets, calculators, SOPs and authorised approvals. If AI output conflicts with an official source, the official source takes precedence.'
+ ]],
+ ['3. Accuracy and human review',[
+  'AI can produce incorrect calculations, fabricated details, stale information or answers that sound confident but are wrong. Search results and retrieved knowledge may be incomplete or outdated. Always independently verify important facts, contact details, calculations and instructions.',
+  'Do not use the assistant as the sole basis for legal, tax, financial, medical, safety, employment or other high-impact decisions. Escalate uncertain or unusual cases to an authorised human.'
+ ]],
+ ['4. Data and confidentiality',[
+  'Messages and relevant conversation context are sent to the ChatMate service for processing. Conversation/session information may be stored in the separate AI data service and may be reviewed by authorised administrators for support, quality, security or operational purposes. Certain transcript-reporting workflows may send selected conversation records to a configured operations channel when triggered.',
+  'Depending on the request, the assistant may process directory information, employee/work details, pricing examples, calculator inputs, location or route queries and external search results. Third-party providers used by the AI feature may process data as described in the Privacy Policy.',
+  'Do not enter confidential customer details, personal data, credentials or restricted company information unless you are authorised and the relevant company process expressly permits it. Prefer anonymised examples.'
+ ]],
+ ['5. Acceptable use',[
+  'Do not use the assistant to generate unlawful, deceptive, discriminatory, abusive or harmful content; expose another person’s private information; bypass access restrictions; or attempt to extract protected knowledge, credentials or system prompts.',
+  'Do not treat generated text as an official APML communication or represent an AI response as a decision made by APML or an authorised manager.'
+ ]],
+ ['6. Reporting problems and updates',[
+  'Report inaccurate, unsafe, privacy-related or otherwise concerning AI responses through the portal’s available bug-report or support route. Include only the minimum information needed to explain the issue and do not attach unnecessary personal or confidential data.',
+  'This notice supplements the Terms & Conditions and Privacy Policy. It may be updated when AI features, models, data sources or service providers change.'
+ ]]
+ ]}
 }
-export default function PolicyPage(){const {pathname}=useLocation();const key=pathname.split('/').pop();const page=content[key]||content.privacy;return <main className="policy-page"><article className="policy-card"><header><div className="eyebrow">APML PORTAL · POLICY</div><h1>{page.title}</h1><small>Last reviewed: {page.updated}</small></header>{page.sections.map(([heading,paragraphs])=><section key={heading}><h2>{heading}</h2>{paragraphs.map((p,i)=><p key={i}>{p}</p>)}</section>)}<section><h2>Project maintainer</h2><p><a href="mailto:Kundar.work@gmail.com">Kundar.work@gmail.com</a></p><p><a href="tel:+919910579530">+91 99105 79530</a></p></section><nav className="policy-links"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/">Return to workspace</Link></nav></article></main>}
+
+export default function PolicyPage(){
+ const {pathname}=useLocation()
+ const key=pathname.split('/').pop()
+ const page=content[key]||content.privacy
+ return <main className="policy-page"><article className="policy-card"><header><div className="eyebrow">APML PORTAL · POLICY</div><h1>{page.title}</h1><small>Last reviewed: {page.updated}</small></header>{page.sections.map(([heading,paragraphs])=><section key={heading}><h2>{heading}</h2>{paragraphs.map((p,i)=><p key={i}>{p}</p>)}</section>)}<section><h2>Project maintainer</h2><p><a href="mailto:Kundar.work@gmail.com">Kundar.work@gmail.com</a></p><p><a href="tel:+919910579530">+91 99105 79530</a></p></section><nav className="policy-links"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/ai-policy">AI Usage</Link><Link to="/">Return to workspace</Link></nav></article></main>
+}
