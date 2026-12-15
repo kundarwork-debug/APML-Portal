@@ -15,7 +15,7 @@ const links = [
  {to:'/system-health',label:'System Health',icon:Activity},{to:'/admin',label:'Admin',icon:LockKeyhole},
  {to:'/about',label:'About',icon:CircleHelp}
 ]
-function FloatingMascot({pagePath,onOpenAssistant,pageContext}){
+function FloatingMascot({pagePath,onOpenAssistant}){
  const [visible,setVisible]=useState(false)
  const [bubbleVisible,setBubbleVisible]=useState(false)
  const [typedText,setTypedText]=useState('')
@@ -23,11 +23,25 @@ function FloatingMascot({pagePath,onOpenAssistant,pageContext}){
  const [isSpeaking,setIsSpeaking]=useState(false)
  const [direction,setDirection]=useState('center')
  const [reaction,setReaction]=useState('')
+ const [tipIndex,setTipIndex]=useState(0)
  const timers=useRef({type:null,hide:null,reaction:null})
  const typing=useRef(false)
  const token=useRef(0)
  const boops=useRef({count:0,last:0})
  const pageKey=(pagePath||'/').split('/').filter(Boolean).pop()||'index'
+ const pageTips={
+  index:['Welcome to APML Portal! Select any module below to get started. 🚀','Tip: Press Ctrl + K to quickly search pages and tools.','All telemetry systems and personnel metrics are live and synced!','Need a quotation? Open the Quotation Editor, and your PDF is saved to the Drive automatically. 📄','Click my avatar anytime for another quick hint!'],
+  editor:['💡 Pro Tip: Fill out quotation line items and click Preview A4 to generate an official PDF.','You can save your drafts locally right from this studio.','Freight calculations compute automatically based on your inputs.','Every PDF you download is also saved to Drive in the Quotation folder. 📁','Delete any charge line you do not need and totals update instantly.'],
+  gallery:['💡 Tip: Select a folder category and click Upload Media to add photos or videos instantly.','Click any asset card to preview it in the full-screen lightbox.','Deleted items are safely archived into the Trash Archive.','You can select several photos or videos and upload them in one go. 📸','Views and downloads are counted for every media item.'],
+  drive:['💡 Tip: Use Upload File to add documents, images and videos straight into the current folder.','Create folders with New Folder to keep your files organised.','Deleted files are routed to the Trash Archive for recovery.','Quotation PDFs from the editor land in the Quotation folder automatically. 📁'],
+  directory:['💡 Tip: Use the search bar to look up branch HODs and direct phone contacts.','Click location pins to open exact addresses in Google Maps.','Search works on city, in-charge name, phone number or designation.','Use the hamburger menu to jump to any other module quickly.','Click my avatar anytime for another quick hint!'],
+  'apml-lite':['💡 Tip: Enter volume dimensions to calculate CFT up to the 450 CFT ceiling limit.','Destination pricing and floor constraints compute automatically.','This calculator covers the Mumbai & Pune hub rates.','Enter a CFT volume between 1 and 450 to see the rate straight away.','Click my avatar anytime for another quick hint!'],
+  'local-rate':['💡 Tip: Enter the volume in CFT to calculate the local shifting rate.','Rates update instantly as you change the values.','Double-check the volume, since it drives the whole estimate.','Press Ctrl + K to switch to the other calculators.','Click my avatar anytime for another quick hint!'],
+  'car-rate':['💡 Tip: Type the vehicle model, for example Nexon, Creta or Brezza, to pick the car.','Enter the distance in KM to get the transport estimate.','Vehicle type and distance together decide the final rate.','Press Ctrl + K to switch to the other calculators.','Click my avatar anytime for another quick hint!'],
+  'field-officer':['💡 Tip: Search by name, branch (MUM, PUN, AHMD), APM code, designation or phone.','Type a branch code like MUM or PUN to see its field officers.','Every field officer’s APM code is listed for quick reference.','Use the hamburger menu to jump to other modules.','Click my avatar anytime for another quick hint!'],
+  about:['Hi! This page tells the story behind the APML Portal. 👋','Scroll down to see how the portal is built and what powers it.','Everything is synced in real-time with Firebase.','Press Ctrl + K to explore the other modules.','Click my avatar anytime for another quick hint!']
+ }
+ const tips=pageTips[pageKey]||['Welcome to the APML Enterprise workspace! 💼','Everything is synced in real-time with Firebase.','Press Ctrl + K to jump between modules.','Quotation PDFs are saved to the Drive automatically. 📁','Click my avatar anytime for another quick hint!']
  const isIndexPage=pageKey==='index'
  const directionNames=['up-left','up','up-right','left','center','right','down-left','down','down-right']
  const reactionNames=['blink','heart','sparkle','surprised','starry','blush','sleepy','dizzy','delighted']
@@ -104,49 +118,13 @@ function FloatingMascot({pagePath,onOpenAssistant,pageContext}){
   return()=>{window.removeEventListener('pointermove',aim);window.removeEventListener('pointerout',reset)}
  },[visible,reaction,isSpeaking])
  useEffect(()=>{
-  if(!visible||!pageContext||pageKey==='404'||pageKey==='play')return undefined
-  const storageKey='apml-wobnimo-proactive:'+pagePath
-  try{if(sessionStorage.getItem(storageKey))return undefined}catch(_){}
-  let cancelled=false
-  const controller=new AbortController()
-  const timer=window.setTimeout(async()=>{
-   let deviceId=''
-   try{
-    deviceId=localStorage.getItem('apml-ratemate-anonymous-device')||''
-    if(!/^[0-9a-f-]{36}$/i.test(deviceId)){
-     deviceId=window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})
-     localStorage.setItem('apml-ratemate-anonymous-device',deviceId)
-    }
-   }catch(_){deviceId=window.crypto?.randomUUID?.()||''}
-   if(!deviceId||cancelled)return
-   try{
-    const response=await fetch('https://apml-ai-rate-assistant-api.kundar-work.workers.dev/assistant/proactive',{
-     method:'POST',
-     headers:{'X-APML-Device':deviceId,'Content-Type':'application/json'},
-     body:JSON.stringify({page:pageKey,context:String(pageContext).slice(0,500)}),
-     signal:controller.signal
-    })
-    const data=await response.json().catch(()=>({}))
-    if(!response.ok||!data.message)throw new Error(data.error||'Wobnimo could not prepare a message.')
-    if(cancelled)return
-    try{sessionStorage.setItem(storageKey,'1')}catch(_){}
-    playTip(data.message,6500)
-   }catch(error){
-    if(error.name!=='AbortError')console.warn('Wobnimo proactive message unavailable:',error.message||error)
+  const initial=setTimeout(()=>{
+   if(!typing.current&&!bubbleVisible&&(!isIndexPage||window.scrollY>250)){
+    playTip(tips[tipIndex % tips.length])
    }
-  },650)
-  return()=>{
-   cancelled=true
-   controller.abort()
-   window.clearTimeout(timer)
-   clearTimers()
-   token.current++
-   typing.current=false
-   setIsSpeaking(false)
-   setBubbleVisible(false)
-  }
- },[visible,pagePath,pageContext,pageKey])
-
+  },1000)
+  return()=>clearTimeout(initial)
+ },[pagePath])
  useEffect(()=>{
   const api={
    pin(message){
@@ -318,7 +296,7 @@ export default function Shell(){
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
   <AIAssistantDrawer open={aiAssistantOpen} fullPage={location.pathname==="/ai"} assistantName={assistantMode==='wobnimo'?'Wobnimo':'ChatMate'} pageContext={assistantMode==='wobnimo'?pageContext:''} initialPrompt={location.state?.initialPrompt||""} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
-  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname} pageContext={pageContext} onOpenAssistant={()=>{setAssistantMode('wobnimo');setAiAssistantOpen(true)}}/>}
+  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname} onOpenAssistant={()=>{setAssistantMode('wobnimo');setAiAssistantOpen(true)}}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
     <FuzzyCritterFooter
