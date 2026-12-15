@@ -15,7 +15,7 @@ const links = [
  {to:'/system-health',label:'System Health',icon:Activity},{to:'/admin',label:'Admin',icon:LockKeyhole},
  {to:'/about',label:'About',icon:CircleHelp}
 ]
-function FloatingMascot({pagePath}){
+function FloatingMascot({pagePath,onOpenAssistant}){
  const [visible,setVisible]=useState(false)
  const [bubbleVisible,setBubbleVisible]=useState(false)
  const [typedText,setTypedText]=useState('')
@@ -202,30 +202,14 @@ function FloatingMascot({pagePath}){
  useEffect(()=>()=>{clearTimers();token.current++},[])
  const interact=()=>{
   if(pinnedRef.current)return
-
-  if(typing.current)return
-  const now=Date.now()
-  boops.current.count=now-boops.current.last<1600?boops.current.count+1:1
-  boops.current.last=now
-  const count=boops.current.count
-  const nextReaction=count>=4?'dizzy':['heart','sparkle','delighted'][(count-1)%3]
-  if(count>=4)boops.current.count=0
-  showReaction(nextReaction,900)
-  if(quietHoursRef.current){
-   const choices=afterHoursMessages.filter(message=>message!==typedText)
-   playTip(choices[Math.floor(Math.random()*choices.length)],12*60*60*1000)
-  }else{
-   const next=(tipIndex+1)%tips.length
-   setTipIndex(next)
-   playTip(tips[next])
-  }
+  onOpenAssistant?.()
  }
  return <div className={'apml-floating-mascot'+(visible?' is-visible':' is-hidden')+(isSpeaking?' is-speaking':'')}>
   <div className="apml-floating-mascot-inner">
    <div className={'apml-floating-tip'+(bubbleVisible?' show':'')} role="status" aria-live="polite">
     <span>{typedText}</span><span className="apml-floating-cursor" aria-hidden="true">|</span>
    </div>
-   <button id="supportAvatarBtn" type="button" aria-label="Click Wobnimo for another APML Portal tip" title="Click for a new message!" onClick={interact}>
+   <button id="supportAvatarBtn" type="button" aria-label="Open APML ChatMate" title="Open ChatMate" onClick={interact}>
     <span className="apml-floating-face" style={{backgroundPosition:position(direction,directionNames),opacity:reaction?0:1}}/>
     <span className="apml-floating-face apml-floating-reaction" style={{backgroundPosition:position(reaction,reactionNames),opacity:reaction?1:0}}/>
    </button>
@@ -341,7 +325,7 @@ export default function Shell(){
   </div>}
   <main className="page-content portal-page-content"><div key={location.pathname} className="apml-page-transition"><Outlet/></div></main>
   <AIAssistantDrawer open={aiAssistantOpen} fullPage={location.pathname==="/ai"} initialPrompt={location.state?.initialPrompt||""} onClose={()=>{setAiAssistantOpen(false);if(location.pathname==="/ai")navigate("/")}}/>
-  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname}/>}
+  {location.pathname!=="/about"&&location.pathname!=="/analytics"&&<FloatingMascot pagePath={location.pathname} onOpenAssistant={()=>setAiAssistantOpen(true)}/>}
   {location.pathname === "/about" ? (
    <Suspense fallback={null}>
     <FuzzyCritterFooter
