@@ -365,6 +365,7 @@ export default function Shell(){
      legal={[
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Terms & Conditions', href: '/terms' },
+      { label: 'AI Usage & Disclaimer', href: '/ai-policy' },
       { label: 'GitHub', href: 'https://github.com/kundarwork-debug/APML-Portal' }
      ]}
      copyright={`© ${new Date().getFullYear()} APML Portal. Unofficial operations workspace.`}
@@ -408,7 +409,8 @@ export default function Shell(){
       links: [
        { name: 'About APML Portal', Icon: BookOpen, href: '/about' },
        { name: 'Privacy Policy', Icon: ShieldCheck, href: '/privacy' },
-       { name: 'Terms & Conditions', Icon: Scale, href: '/terms' }
+       { name: 'Terms & Conditions', Icon: Scale, href: '/terms' },
+       { name: 'AI Usage & Disclaimer', Icon: Sparkles, href: '/ai-policy' }
       ]
      },
      {
