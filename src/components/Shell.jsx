@@ -24,8 +24,6 @@ function FloatingMascot({pagePath,onOpenAssistant}){
  const [direction,setDirection]=useState('center')
  const [reaction,setReaction]=useState('')
  const [tipIndex,setTipIndex]=useState(0)
- const [quietHours,setQuietHours]=useState(false)
- const quietHoursRef=useRef(false)
  const timers=useRef({type:null,hide:null,reaction:null})
  const typing=useRef(false)
  const token=useRef(0)
@@ -45,25 +43,6 @@ function FloatingMascot({pagePath,onOpenAssistant}){
  }
  const tips=pageTips[pageKey]||['Welcome to the APML Enterprise workspace! 💼','Everything is synced in real-time with Firebase.','Press Ctrl + K to jump between modules.','Quotation PDFs are saved to the Drive automatically. 📁','Click my avatar anytime for another quick hint!']
  const isIndexPage=pageKey==='index'
- const afterHoursMessages=[
-  "Clocking out! Even superheroes need their beauty sleep. 🦸",
-  "That's enough for today! Even great ideas need some rest.",
-  "Boss, it's time to log off. Tomorrow is another productive day!",
-  "My circuits need some sleep too. See you in the morning! 🤖",
-  "Today's productivity quota is complete. Recharging overnight…",
-  "The office may be quiet, but the ideas will be waiting tomorrow!",
-  "You've done enough today. Relax, recharge and come back stronger!",
-  "No more debugging tonight. Even bugs deserve office hours! 😄",
-  "APML is taking a little nap. See you tomorrow!",
-  "Signing off for today! Have a peaceful evening. 🌙"
- ]
- const isAfterHours=()=>{
-  const parts=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date())
-  const hour=Number(parts.find(part=>part.type==='hour')?.value||0)
-  const minute=Number(parts.find(part=>part.type==='minute')?.value||0)
-  const minutes=hour*60+minute
-  return minutes>=19*60+30||minutes<6*60
- }
  const directionNames=['up-left','up','up-right','left','center','right','down-left','down','down-right']
  const reactionNames=['blink','heart','sparkle','surprised','starry','blush','sleepy','dizzy','delighted']
  const position=(name,names)=>{const i=names.indexOf(name);return i<0?'50% 50%':((i%3)*50)+'% '+(Math.floor(i/3)*50)+'%'}
@@ -110,10 +89,10 @@ function FloatingMascot({pagePath,onOpenAssistant}){
    const nearBottom=scrollPosition>(bodyHeight-footerHeight+20)
    const keepMascotForHours=quietHoursRef.current
    setVisible(window.innerWidth>768&&!document.documentElement.classList.contains('is-native-apk')&&pageKey!=='404'&&pageKey!=='play'&&(!isIndexPage||scrollY>250)&&!nearBottom)
-   if(nearBottom&&!keepMascotForHours){
+   if(nearBottom){
     clearTimeout(timers.current.hide)
     if(!pinnedRef.current)setBubbleVisible(false)
-   }else if(pinnedRef.current||keepMascotForHours){
+   }else if(pinnedRef.current){
     setBubbleVisible(true)
    }
   }
@@ -139,29 +118,8 @@ function FloatingMascot({pagePath,onOpenAssistant}){
   return()=>{window.removeEventListener('pointermove',aim);window.removeEventListener('pointerout',reset)}
  },[visible,reaction,isSpeaking])
  useEffect(()=>{
-  const syncAfterHours=()=>{
-   const active=isAfterHours()
-   if(active&&!quietHoursRef.current){
-    quietHoursRef.current=true
-    setQuietHours(true)
-    playTip(afterHoursMessages[Math.floor(Math.random()*afterHoursMessages.length)],12*60*60*1000)
-   }else if(!active&&quietHoursRef.current){
-    quietHoursRef.current=false
-    setQuietHours(false)
-    clearTimeout(timers.current.hide)
-    if(!pinnedRef.current)setBubbleVisible(false)
-   }
-  }
-  syncAfterHours()
-  const clock=setInterval(syncAfterHours,15000)
-  return()=>clearInterval(clock)
- },[])
- useEffect(()=>{window.dispatchEvent(new Event('resize'))},[quietHours])
- useEffect(()=>{
   const initial=setTimeout(()=>{
-   if(quietHoursRef.current){
-    if(!bubbleVisible&&!typing.current)playTip(afterHoursMessages[Math.floor(Math.random()*afterHoursMessages.length)],12*60*60*1000)
-   }else if(!typing.current&&!bubbleVisible&&(!isIndexPage||window.scrollY>250)){
+   if(!typing.current&&!bubbleVisible&&(!isIndexPage||window.scrollY>250)){
     playTip(tips[tipIndex % tips.length])
    }
   },1000)
