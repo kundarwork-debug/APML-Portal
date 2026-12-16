@@ -628,24 +628,26 @@ async function sendTelegramTxt(env, job) {
 async function processRateMateJobs(env) {
   const kv = env.ANNOUNCE_KV;
   if (!kv || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+
+  // Scan first; do not create/read/delete a lock when the queue has no due work.
+  const listed = await kv.list({ prefix: RATEMATE_JOB_PREFIX, limit: 50 });
+  const jobs = [];
+  for (const key of listed.keys || []) {
+    const raw = await kv.get(key.name);
+    if (!raw) continue;
+    try {
+      const job = JSON.parse(raw);
+      if (Number(job.dueAt || 0) <= Date.now()) jobs.push({ key: key.name, job });
+    } catch { await kv.delete(key.name); }
+  }
+  jobs.sort((a, b) => Number(a.job.createdAt || 0) - Number(b.job.createdAt || 0));
+  if (!jobs.length) return;
+
   const lockKey = 'ratemate_job_lock';
   if (await kv.get(lockKey)) return;
   await kv.put(lockKey, '1', { expirationTtl: 55 });
 
   try {
-    const listed = await kv.list({ prefix: RATEMATE_JOB_PREFIX, limit: 50 });
-    const jobs = [];
-    for (const key of listed.keys || []) {
-      const raw = await kv.get(key.name);
-      if (!raw) continue;
-      try {
-        const job = JSON.parse(raw);
-        if (Number(job.dueAt || 0) <= Date.now()) jobs.push({ key: key.name, job });
-      } catch { await kv.delete(key.name); }
-    }
-    jobs.sort((a, b) => Number(a.job.createdAt || 0) - Number(b.job.createdAt || 0));
-    if (!jobs.length) return;
-
     const item = jobs[0];
     const job = item.job;
     const result = job.type === 'activity'
@@ -2783,28 +2785,21 @@ export default {
 
   async scheduled(event, env, ctx) {
 
-    // Keep one-minute delayed PDF delivery independent from quotation retention.
-    ctx.waitUntil(processQuotationPdfJobs(env));
-    ctx.waitUntil(processRateMateJobs(env));
+    // Keep queue delivery on the existing every-minute trigger.
+    if (event.cron === '* * * * *') {
+      ctx.waitUntil(processQuotationPdfJobs(env));
+      ctx.waitUntil(processRateMateJobs(env));
+      return;
+    }
 
-    // Check the quotation cap on every scheduled run (the Worker cron is every minute).
-    // Once the folder exceeds 200 PDFs, trimQuotations removes the oldest excess PDFs.
-    // No midnight or one-time bootstrap cleanup is used.
-    ctx.waitUntil((async () => {
-      const kv = env.ANNOUNCE_KV;
-      const lockKey = 'quotation_cleanup_lock_v1';
-      if (kv && await kv.get(lockKey)) return;
-      if (kv) await kv.put(lockKey, '1', { expirationTtl: 90 });
-      try {
+    // Run quotation retention once daily at 00:00 Asia/Kolkata (18:30 UTC).
+    if (event.cron === '30 18 * * *') {
+      ctx.waitUntil((async () => {
         const result = await trimQuotations(env);
         if (!result.ok) console.error('APML quotation threshold cleanup failed:', JSON.stringify(result));
         else if (result.trimmed) console.log('APML quotation threshold cleanup:', JSON.stringify(result));
-      } catch (error) {
-        console.error('APML quotation threshold cleanup error:', error?.message || String(error));
-      } finally {
-        if (kv) await kv.delete(lockKey);
-      }
-    })());
+      })());
+    }
 
   },
 
