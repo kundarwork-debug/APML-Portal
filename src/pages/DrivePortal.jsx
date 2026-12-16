@@ -74,13 +74,17 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
   if(!item?.fileId){await driveAlert('File unavailable','The file URL is missing.','error');return}
   if(downloadingKey)return;
   const name=item.name||'apml-file';
+  const mimeType=String(item.mimeType||'').toLowerCase();
+  const resourceType=String(item.resourceType||'').toLowerCase();
+  const isMediaDownload=/^(image|video|audio)\//.test(mimeType)||['image','video','audio'].includes(resourceType)||/\.(avif|bmp|gif|heic|jpe?g|png|svg|webp|mp4|mov|m4v|webm|mkv|avi|mp3|m4a|wav|ogg|flac)$/i.test(name);
+  const notifyMediaDownload=()=>{if(isMediaDownload)window.APMNotify?.send?.({type:'gallery',title:'Drive media downloaded',file:name,folder:folders.find(folder=>folder.key===(item.parentId||'root'))?.name||'APML Drive'})};
   setDownloadingKey(item.key||item.fileId);
   try{
    if(window.ApmNativeDownload?.start){
     await Promise.resolve(window.ApmNativeDownload.start(item.fileId,name));
     void incrementApmlMediaDownload().catch(e=>console.warn('Drive download counter unavailable',e))
     void logApmlAction({action:'File downloaded',module:'Drive',item:name,fileName:name,folder:folders.find(folder=>folder.key===(item.parentId||'root'))?.name||'APML Drive',fileSize:item.size,fileType:item.mimeType||item.resourceType||''});
-    window.APMNotify?.send?.({type:'drive',title:'Drive file downloaded',file:name,folder:folders.find(folder=>folder.key===(item.parentId||'root'))?.name||'APML Drive'});
+    notifyMediaDownload();
     await driveToast('Download started');
     return;
    }
@@ -93,7 +97,7 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
    void incrementApmlMediaDownload().catch(e=>console.warn('Drive download counter unavailable',e))
    setTimeout(()=>URL.revokeObjectURL(url),60000);
    void logApmlAction({action:'File downloaded',module:'Drive',item:name});
-   window.APMNotify?.send?.({type:'drive',title:'Drive file downloaded',file:name,folder:folders.find(folder=>folder.key===(item.parentId||'root'))?.name||'APML Drive'});
+   notifyMediaDownload();
    await driveToast('Download started');
   }catch(e){
    console.warn('Drive download fallback',e);
