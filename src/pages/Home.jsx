@@ -227,7 +227,7 @@ export default function Home(){
      <form className="apml-home-ai-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate"><Search size={21}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask anything about APML rates, branches, officers..." aria-label="Search APML Portal with ChatMate"/><button type="submit" disabled={!query.trim()}>Ask ChatMate <ArrowRight size={17}/></button></form>
      <p className="legacy-hero-note">Search once. Get answers from APML ChatMate.</p>
     </div>
-    <div className="apml-home-hero-visual" aria-label="APML workspace assistant and shortcuts">
+    <div className="apml-home-hero-visual">
      <div className="apml-home-hero-visual-glow"/>
      <div className="apml-home-hero-orbit apml-home-hero-orbit-one"/>
      <div className="apml-home-hero-orbit apml-home-hero-orbit-two"/>
