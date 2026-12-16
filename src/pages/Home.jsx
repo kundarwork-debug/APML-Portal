@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, ArrowRight, Search, Pencil, Grid2X2, Activity } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, Search, Pencil, Grid2X2, Activity, FileText, Cloud, Calculator } from 'lucide-react'
 import { modules } from '../data/modules'
 import { getApmlPresenceServices } from '../lib/firebase'
 
@@ -215,15 +215,33 @@ export default function Home(){
  const activeCount=homeTools.filter(t=>modules.some(m=>m.id===t.id)).length
  return <div ref={revealRoot} className={"home-page legacy-home "+(hubReady?"hub-ready":"hub-loading")}>
   <section className="legacy-hero apml-reveal is-visible" aria-labelledby="homeHeroTitle">
-   <HeroMascot name={welcomeName} editingName={editingName} nameDraft={nameDraft} setNameDraft={setNameDraft}
-    onEditName={()=>{setNameDraft(welcomeName);setEditingName(true)}}
-    onSaveName={saveWelcomeName}
-    onCancelEdit={()=>{setNameDraft(welcomeName);setEditingName(false)}}/>
-   <p className="legacy-eyebrow"><i/> APML PORTAL</p>
-   <h1 id="homeHeroTitle">The workday,<br/><span>made simpler.</span></h1>
-   <p className="legacy-hero-description">A connected workspace for the tools, information and everyday operations your team relies on.</p>
-   <form className="apml-home-ai-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate"><Search size={21}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask anything about APML rates, branches, officers..." aria-label="Search APML Portal with ChatMate"/><button type="submit" disabled={!query.trim()}>Search <ArrowRight size={17}/></button></form>
-   <p className="legacy-hero-note">Search once. Get answers from APML ChatMate.</p>
+   <div className="apml-home-hero-shell">
+    <div className="apml-home-hero-copy">
+     <p className="legacy-eyebrow"><i/> APML PORTAL <span className="apml-home-hero-status"><b/> YOUR EVERYDAY WORKSPACE</span></p>
+     <h1 id="homeHeroTitle">The workday,<br/><span>made simpler.</span></h1>
+     <p className="legacy-hero-description">A connected workspace for the tools, information and everyday operations your team relies on.</p>
+     <div className="apml-home-hero-actions">
+      <Link to="/editor" className="apml-home-primary-action">Create a quotation <ArrowUpRight size={17}/></Link>
+      <a href="#workspace" className="apml-home-secondary-action">Explore workspace <ArrowRight size={16}/></a>
+     </div>
+     <form className="apml-home-ai-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate"><Search size={21}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ask anything about APML rates, branches, officers..." aria-label="Search APML Portal with ChatMate"/><button type="submit" disabled={!query.trim()}>Ask ChatMate <ArrowRight size={17}/></button></form>
+     <p className="legacy-hero-note">Search once. Get answers from APML ChatMate.</p>
+    </div>
+    <div className="apml-home-hero-visual" aria-label="APML workspace assistant and shortcuts">
+     <div className="apml-home-hero-visual-glow"/>
+     <div className="apml-home-hero-orbit apml-home-hero-orbit-one"/>
+     <div className="apml-home-hero-orbit apml-home-hero-orbit-two"/>
+     <div className="apml-home-hero-float apml-home-hero-float-top"><span><FileText size={17}/></span><div><strong>Quotation Studio</strong><small>Documents & PDFs</small></div></div>
+     <div className="apml-home-hero-float apml-home-hero-float-bottom"><span><Cloud size={17}/></span><div><strong>APML Drive</strong><small>Files & workspace</small></div></div>
+     <div className="apml-home-hero-mascot-wrap">
+      <HeroMascot name={welcomeName} editingName={editingName} nameDraft={nameDraft} setNameDraft={setNameDraft}
+       onEditName={()=>{setNameDraft(welcomeName);setEditingName(true)}}
+       onSaveName={saveWelcomeName}
+       onCancelEdit={()=>{setNameDraft(welcomeName);setEditingName(false)}}/>
+     </div>
+     <div className="apml-home-hero-visual-caption"><span><Calculator size={14}/></span> One workspace. Everyday operations.</div>
+    </div>
+   </div>
   </section>
   <section className="legacy-workspace apml-reveal" id="workspace">
    <div className="legacy-section-bar"><div><h2><Grid2X2 size={21}/> Operational workspace</h2><p>Everything you need to keep daily operations moving.</p></div><span>{activeCount} Active Tools</span></div>
