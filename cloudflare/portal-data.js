@@ -86,7 +86,7 @@ async function getFirebaseServiceAccessToken(env) {
   return cachedAccessToken;
 }
 
-async function verifyPortalUser(request, env) {
+export async function verifyPortalUser(request, env) {
   const token = String(request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return { error: 'Portal sign-in required.', status: 401 };
   const apiKey = String(env.FIREBASE_API_KEY || env.APML_FIREBASE_API_KEY || '').trim();
