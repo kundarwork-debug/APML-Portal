@@ -355,7 +355,6 @@ export default function GalleryPortal() {
     if (!confirmed) return
     try {
       if (item.url) {
-        const user = window.firebase?.auth?.(window.firebase.app('portalapml-gallery'))?.currentUser
         if (!user) throw new Error('Admin session expired. Please sign in again.')
         const token = await user.getIdToken()
         const response = await fetch(`${DRIVE_API_URL}/delete`, {
