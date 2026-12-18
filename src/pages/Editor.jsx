@@ -119,7 +119,7 @@ async function queueQuotationPdfForTelegram(blob,fileName,metadata){
   form.append('file',blob,fileName);
   form.append('metadata',JSON.stringify(metadata));
   const {auth}=await getApmlPresenceServices();const user=auth.currentUser;if(!user)throw Error('Your APML Portal session has expired.');const token=await user.getIdToken();
-  const response=await fetch('https://apml-drive-api.kundar-work.workers.dev/quotation-pdf/queue',{method:'POST',headers:{Authorization:'Bearer '+token},body:form});
+  const response=await fetch((import.meta.env.VITE_APML_API_BASE||'https://apml-drive-api.kundar-work.workers.dev')+'/quotation-pdf/queue',{method:'POST',headers:{Authorization:'Bearer '+token},body:form});
   if(!response.ok)throw Error('Background PDF queue HTTP '+response.status);
   return true;
  }catch(error){console.warn('Telegram quotation PDF queued delivery failed:',error);return false}
