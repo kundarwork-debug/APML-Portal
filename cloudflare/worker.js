@@ -2651,8 +2651,8 @@ export default {
 
     }
 
-    if (request.method === 'POST' && path === '/portal-data') return await handlePortalData(request, env);
-    if (request.method === 'POST' && path === '/portal-upload-signature') return await handlePortalUploadSignature(request, env);
+    if (request.method === 'POST' && path === '/portal-data') return await handlePortalData(request, { ...env, FIREBASE_API_KEY: CONFIG.FIREBASE_API_KEY, FIREBASE_DB_URL: CONFIG.FIREBASE_DB_URL });
+    if (request.method === 'POST' && path === '/portal-upload-signature') return await handlePortalUploadSignature(request, { ...env, FIREBASE_API_KEY: CONFIG.FIREBASE_API_KEY });
 
     if (request.method === 'GET' && path === '/health') {
       return json({
