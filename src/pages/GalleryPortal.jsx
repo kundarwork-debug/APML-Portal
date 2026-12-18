@@ -28,7 +28,7 @@ function usePortalAdminAuth() {
 }
 function getGalleryDb() { return window.firebase.database(window.firebase.app('portalapml-gallery')) }
 const CLOUDINARY_UPLOAD = 'https://api.cloudinary.com/v1_1/wbrmw2pm/auto/upload'
-const DRIVE_API_URL = 'https://apml-drive-api.kundar-work.workers.dev'
+const DRIVE_API_URL = import.meta.env.VITE_APML_API_BASE || 'https://apml-drive-api.kundar-work.workers.dev'
 const FOLDER_STORAGE_KEY = 'apml_branch_gallery_folders_v1'
 const MEDIA_CACHE_KEY = 'apml_branch_gallery_cache_v1'
 const DEFAULT_FOLDERS = [
