@@ -1,4 +1,4 @@
-const API_BASE = 'https://apml-drive-api.kundar-work.workers.dev';
+const API_BASE = import.meta.env.VITE_APML_API_BASE || 'https://apml-drive-api.kundar-work.workers.dev';
 
 async function authenticatedRequest(user, path, payload) {
   if (!user || typeof user.getIdToken !== 'function') throw new Error('Your APML Portal session has expired. Please sign in again.');
