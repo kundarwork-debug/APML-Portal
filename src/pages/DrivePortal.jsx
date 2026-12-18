@@ -91,7 +91,6 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
    const confirmed=await driveConfirm('Delete permanently?',`“${item.name||'This item'}” and its contents will be permanently deleted. This cannot be undone.`,'Delete permanently');
    if(!confirmed)return;
    try{
-    const user=window.firebase?.auth?.(window.firebase.app('portalapml-drive'))?.currentUser;
     if(!user)throw new Error('Admin session expired. Please sign in again.');
     const token=await user.getIdToken();
     const folderKeys=new Set();
