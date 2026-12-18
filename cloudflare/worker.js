@@ -1,3 +1,5 @@
+import { handlePortalData } from './portal-data.js';
+
 // APML Portal production Worker — maintained in kundarwork-debug/APML-Portal.
 // Cloudflare Git deployment trigger — no runtime behavior change.
 // apml-drive-api — Cloudflare Worker
@@ -2648,6 +2650,8 @@ export default {
       return new Response(up.body, { status: 200, headers });
 
     }
+
+    if (request.method === 'POST' && path === '/portal-data') return await handlePortalData(request, env);
 
     if (request.method === 'GET' && path === '/health') {
       return json({
