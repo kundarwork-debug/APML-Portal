@@ -219,3 +219,34 @@ export async function handlePortalData(request, env) {
     return json({ ok: false, error: String(error?.message || error).slice(0, 240) }, 502);
   }
 }
+
+function toHex(buffer) {
+  return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function handlePortalUploadSignature(request, env) {
+  const user = await verifyPortalUser(request, env);
+  if (user.error) return json({ ok: false, error: user.error }, user.status);
+  const apiKey = String(env.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = String(env.CLOUDINARY_API_SECRET || '').trim();
+  if (!apiKey || !apiSecret) return json({ ok: false, error: 'Cloudinary signed uploads are not configured on the APML Worker.' }, 503);
+
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: 'A valid JSON request is required.' }, 400); }
+  const folder = String(body.folder || 'apml-drive').trim();
+  if (!/^[A-Za-z0-9_/-]{1,120}$/.test(folder) || folder.includes('..')) {
+    return json({ ok: false, error: 'The upload folder is invalid.' }, 400);
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  const params = { folder, timestamp, upload_preset: 'apml_drive' };
+  const signatureBase = Object.keys(params).sort().map(key => key + '=' + params[key]).join('&');
+  const secretKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(apiSecret),
+    { name: 'HMAC', hash: 'SHA-1' },
+    false,
+    ['sign'],
+  );
+  const signature = toHex(await crypto.subtle.sign('HMAC', secretKey, new TextEncoder().encode(signatureBase)));
+  return json({ ok: true, cloudName: 'wbrmw2pm', apiKey, timestamp, signature, folder, uploadPreset: 'apml_drive', actor: user.email });
+}
