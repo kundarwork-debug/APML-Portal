@@ -149,7 +149,7 @@ async function firebaseRequest(env, path, method, body) {
   return result;
 }
 
-function validateBatchUpdates(updates) {
+function validateBatchUpdates(updates, role) {
   if (!isPlainObject(updates)) return false;
   const entries = Object.entries(updates);
   if (!entries.length || entries.length > 500) return false;
@@ -157,7 +157,7 @@ function validateBatchUpdates(updates) {
     const [node, key, ...rest] = path.split('/');
     if (!['catbox_gdrive_files', 'catbox_gdrive_folders', 'apml_ranked_gallery'].includes(node)) return false;
     if (!key || !KEY_PATTERN.test(key) || rest.length > 0) return false;
-    return value === null || isPlainObject(value);
+    return (value === null && role === 'admin') || isPlainObject(value);
   });
 }
 
@@ -186,6 +186,8 @@ export async function handlePortalData(request, env) {
       return json({ ok: true, key: key?.name || null, actor: user.email });
     }
 
+    if (action === 'delete' && user.role !== 'admin') return json({ ok: false, error: 'Permanent deletion is reserved for administrators. Move the item to Trash instead.' }, 403);
+
     if (action === 'update' || action === 'delete') {
       const id = String(body.id || '');
       if (!KEY_PATTERN.test(id)) return json({ ok: false, error: 'A valid record ID is required.' }, 400);
@@ -198,6 +200,18 @@ export async function handlePortalData(request, env) {
       return json({ ok: true, actor: user.email });
     }
 
+    if (action === 'increment') {
+      const id = String(body.id || '');
+      const field = String(body.field || '');
+      if (resource !== 'gallery' || !KEY_PATTERN.test(id) || !['viewsCount', 'downloadsCount'].includes(field)) {
+        return json({ ok: false, error: 'The gallery counter request is invalid.' }, 400);
+      }
+      const current = await firebaseRequest(env, path + '/' + id + '/' + field, 'GET');
+      const next = Math.max(0, Number(current) || 0) + 1;
+      await firebaseRequest(env, path + '/' + id + '/' + field, 'PUT', next);
+      return json({ ok: true, value: next, actor: user.email });
+    }
+
     if (action === 'batch') {
       if (resource === 'directory' || resource === 'field_officers') {
         if (!isPlainObject(body.data) || Object.keys(body.data).length > 500
@@ -206,7 +220,7 @@ export async function handlePortalData(request, env) {
         }
         await firebaseRequest(env, path, 'PATCH', body.data);
       } else if (resource === 'driveFiles' || resource === 'driveFolders' || resource === 'gallery') {
-        if (!validateBatchUpdates(body.updates)) return json({ ok: false, error: 'The batch update is invalid.' }, 400);
+        if (!validateBatchUpdates(body.updates, user.role)) return json({ ok: false, error: 'The batch update is invalid.' }, 400);
         await firebaseRequest(env, '', 'PATCH', body.updates);
       } else {
         return json({ ok: false, error: 'Batch updates are not supported for this resource.' }, 400);
