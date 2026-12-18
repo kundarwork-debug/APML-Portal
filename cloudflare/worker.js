@@ -1,4 +1,4 @@
-import { handlePortalData } from './portal-data.js';
+import { handlePortalData, handlePortalUploadSignature } from './portal-data.js';
 
 // APML Portal production Worker — maintained in kundarwork-debug/APML-Portal.
 // Cloudflare Git deployment trigger — no runtime behavior change.
@@ -2652,6 +2652,7 @@ export default {
     }
 
     if (request.method === 'POST' && path === '/portal-data') return await handlePortalData(request, env);
+    if (request.method === 'POST' && path === '/portal-upload-signature') return await handlePortalUploadSignature(request, env);
 
     if (request.method === 'GET' && path === '/health') {
       return json({
