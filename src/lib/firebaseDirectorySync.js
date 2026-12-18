@@ -1,12 +1,12 @@
 const ENDPOINT = "https://ivnlscjnhxgsgzwbayxo.supabase.co/functions/v1/sync-firebase-directory";
 
-export async function syncFirebaseDirectory(appName, path) {
+export async function syncFirebaseDirectory(appName, path, portalUser = null) {
   try {
     const firebase = window.firebase;
     if (!firebase) return { success: false, reason: "Firebase SDK unavailable" };
     const app = firebase.app(appName);
-    const user = firebase.auth(app).currentUser;
-    if (!user) return { success: false, reason: "Admin sign-in required" };
+    const user = portalUser || firebase.auth(app).currentUser;
+    if (!user) return { success: false, reason: "Portal sign-in required" };
     const token = await user.getIdToken();
     const snapshot = await firebase.database(app).ref(path).once("value");
     const value = snapshot.val() || {};
