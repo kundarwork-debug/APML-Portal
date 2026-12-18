@@ -21,6 +21,7 @@ const toTitleCase=value=>String(value??'').toLocaleLowerCase('en-IN').replace(/(
 const calc=d=>{const subtotal=d.costItems.reduce((s,x)=>s+(Number(x.amount)||0),0),gst=subtotal*(Number(d.gstPercent)||0)/100;return{subtotal,gst,grand:subtotal+gst}}
 
 async function editorAlert(options){return apmlDialog(options)}
+async function editorDatabase(){const {database}=await getApmlPresenceServices();return database}
 async function reserveQuotationNumber(company){
  const {auth}=await getApmlPresenceServices()
  const user=auth.currentUser
@@ -69,7 +70,11 @@ async function getBranchDriveDatabase(){
     if(JSON.stringify(merged)!==JSON.stringify(existing))updates[path+'/'+key]=merged
    }
   }
-  if(Object.keys(updates).length)await mutatePortalData(user,{resource,action:'batch',updates})
+  const entries=Object.entries(updates)
+  for(let i=0;i<entries.length;i+=400){
+   const batch=Object.fromEntries(entries.slice(i,i+400))
+   await mutatePortalData(user,{resource,action:'batch',updates:batch})
+  }
  }
  const legacyFolders=legacyDriveExport.folders||{}
  const legacyQuotationFolderIds=new Set(Object.entries(legacyFolders)
