@@ -25,11 +25,9 @@ export function useApmlPortalAuth() {
   useEffect(() => {
     let active = true
     let unsubscribe = null
-    let instanceRef = null
 
     getApmlAuth().then(async (instance) => {
       if (!active) return
-      instanceRef = instance
       await instance.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL)
       unsubscribe = instance.onAuthStateChanged(async (nextUser) => {
         if (!active) return
