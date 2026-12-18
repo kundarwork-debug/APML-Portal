@@ -1,3 +1,5 @@
+import { handlePortalData, handlePortalUploadSignature, firebaseAdminRequest, verifyPortalUser } from './portal-data.js';
+
 // APML Portal production Worker — maintained in kundarwork-debug/APML-Portal.
 // Cloudflare Git deployment trigger — no runtime behavior change.
 // apml-drive-api — Cloudflare Worker
@@ -214,11 +216,9 @@ async function trimQuotations(env) {
     'apml_split_gallery'
   ];
   const paths = ['catbox_gdrive_folders', 'catbox_gdrive_files', ...galleryPaths];
-  const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json')));
-  const failed = responses.find(response => !response.ok);
-  if (failed) return { ok: false, error: 'Firebase reference scan failed with HTTP ' + failed.status + '; no quotation records were changed.' };
-
-  const values = await Promise.all(responses.map(response => response.json()));
+  let values;
+  try { values = await Promise.all(paths.map(path => firebaseAdminRequest(env, path, 'GET'))); }
+  catch (error) { return { ok: false, error: 'Firebase reference scan failed: ' + String(error?.message || error) + '; no quotation records were changed.' }; }
   const folders = values[0] && typeof values[0] === 'object' ? values[0] : {};
   const files = values[1] && typeof values[1] === 'object' ? values[1] : {};
   const galleries = values.slice(2);
@@ -308,9 +308,10 @@ async function trimQuotations(env) {
     }
 
     try {
-      const response = await fetch(CONFIG.FIREBASE_DB_URL + '/catbox_gdrive_files/' + encodeURIComponent(item.key) + '.json', { method: 'DELETE' });
-      if (!response.ok) {
-        errors.push({ key: item.key, error: 'Cloudinary step completed but Firebase returned HTTP ' + response.status + '; record may need retry.' });
+      try {
+        await firebaseAdminRequest(env, 'catbox_gdrive_files/' + item.key, 'DELETE');
+      } catch (firebaseError) {
+        errors.push({ key: item.key, error: 'Cloudinary step completed but Firebase deletion failed: ' + String(firebaseError?.message || firebaseError) });
         continue;
       }
       trimmed++;
@@ -2463,10 +2464,7 @@ async function handleStorageAudit(request, env) {
   let galleryItems = {};
   try {
     const paths = ['catbox_gdrive_files', 'catbox_gdrive_folders', 'apml_ranked_gallery'];
-    const responses = await Promise.all(paths.map(path => fetch('https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app/' + path + '.json')));
-    const failed = responses.find(response => !response.ok);
-    if (failed) return json({ ok: false, error: 'Firebase file-reference scan failed with HTTP ' + failed.status + '. No deleted-file classifications were generated.' }, 502);
-    const [filesData, foldersData, galleryData] = await Promise.all(responses.map(response => response.json()));
+    const [filesData, foldersData, galleryData] = await Promise.all(paths.map(path => firebaseAdminRequest(env, path, 'GET')));
     driveFiles = filesData || {};
     driveFolders = foldersData || {};
     galleryItems = galleryData || {};
@@ -2649,6 +2647,9 @@ export default {
 
     }
 
+    if (request.method === 'POST' && path === '/portal-data') return await handlePortalData(request, { ...env, FIREBASE_API_KEY: CONFIG.FIREBASE_API_KEY, FIREBASE_DB_URL: CONFIG.FIREBASE_DB_URL });
+    if (request.method === 'POST' && path === '/portal-upload-signature') return await handlePortalUploadSignature(request, { ...env, FIREBASE_API_KEY: CONFIG.FIREBASE_API_KEY });
+
     if (request.method === 'GET' && path === '/health') {
       return json({
         ok: true,
@@ -2681,7 +2682,11 @@ export default {
     if (request.method === 'GET' && path === '/storage-audit') return await handleStorageAudit(request, env);
 
     if (request.method === 'POST' && path === '/ratemate/queue') return await handleRateMateQueue(request, env);
-    if (request.method === 'POST' && path === '/quotation-pdf/queue') return await handleQuotationPdfQueue(request, env);
+    if (request.method === 'POST' && path === '/quotation-pdf/queue') {
+      const user = await verifyPortalUser(request, { ...env, FIREBASE_API_KEY: CONFIG.FIREBASE_API_KEY });
+      if (user.error) return json({ ok: false, error: user.error }, user.status);
+      return await handleQuotationPdfQueue(request, env);
+    }
 
     if (request.method === 'POST' && path === '/visitor/collect') return await handleVisitorCollect(request, env);
 

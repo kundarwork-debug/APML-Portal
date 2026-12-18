@@ -3,7 +3,8 @@ import ViewportPortal from '../components/ViewportPortal'
 import { Search, MapPin, Phone, Copy, Pencil, Trash2, RotateCcw, Plus, Upload, LogOut, Users, MapPinned, LoaderCircle, X, ExternalLink } from 'lucide-react'
 import { driveAlert, driveConfirm, driveToast, getSwal } from '../lib/sweetalert'
 import {syncFirebaseDirectory} from '../lib/firebaseDirectorySync'
-import { useApmlAdminAuth } from '../lib/firebaseAuth'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { mutatePortalData } from '../lib/portalDataApi'
 import './Directory.css'
 
 const firebaseConfig = {
@@ -37,34 +38,8 @@ function loadScript(src) {
 }
 const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 function usePortalAdminAuth(){
-  const [user,setUser]=useState(null),[auth,setAuth]=useState(null)
-  useEffect(()=>{
-    let active=true,unsubscribe=null
-    loadScript().then(fb=>{
-      if(!active)return
-      const instance=fb.auth(fb.app('portalapml-directory'))
-      setAuth(instance)
-      return instance.setPersistence(fb.auth.Auth.Persistence.LOCAL).then(()=>{
-        if(!active)return
-        unsubscribe=instance.onAuthStateChanged(async nextUser=>{
-          if(!active)return
-          const email=String(nextUser?.email||'').toLowerCase().trim()
-          if(nextUser&&!ADMIN_EMAILS.has(email)){await instance.signOut();if(active)setUser(null);return}
-          setUser(nextUser||null)
-        })
-      })
-    }).catch(error=>console.error('New Directory Firebase authentication unavailable:',error))
-    return()=>{active=false;if(unsubscribe)unsubscribe()}
-  },[])
-  const signIn=async()=>{
-    const fb=await loadScript(),instance=auth||fb.auth(fb.app('portalapml-directory'))
-    const provider=new fb.auth.GoogleAuthProvider()
-    provider.setCustomParameters({prompt:'select_account'})
-    await instance.signInWithPopup(provider)
-  }
-  const signOut=async()=>{const fb=await loadScript();await (auth||fb.auth(fb.app('portalapml-directory'))).signOut()}
-  const email=String(user?.email||'').toLowerCase().trim()
-  return {admin:Boolean(user&&ADMIN_EMAILS.has(email)),userEmail:email,signIn,signOut}
+  const { user, email, signOut } = usePortalAuth()
+  return { admin: ADMIN_EMAILS.has(email), userEmail: email, user, signOut }
 }
 function logApmlAction(){}
 function escapeText(value='') { return String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
@@ -74,7 +49,8 @@ export default function Directory(){
   const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
   const [query,setQuery]=useState(''),[busy,setBusy]=useState(false),[edit,setEdit]=useState(null)
   const [toast,setToast]=useState('')
-  const { admin, userEmail, signIn, signOut } = usePortalAdminAuth()
+  const { admin, userEmail, user } = usePortalAdminAuth()
+  const canManage = Boolean(user && userEmail)
   const [db,setDb]=useState(null)
   useEffect(()=>{
     let active=true,ref=null
@@ -93,7 +69,7 @@ export default function Directory(){
     }).catch(err=>{if(active){setError(err.message);setLoading(false)}})
     return ()=>{active=false;if(ref)ref.off('value')}
   },[])
-  useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-directory','directory')},[admin])
+  useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-directory','directory',user)},[admin])
   const activeCount=rows.filter(r=>!deleted(r)).length
   const visible=useMemo(()=>{
     const pool=admin?rows:[...rows.filter(r=>!deleted(r))]
@@ -102,15 +78,7 @@ export default function Directory(){
       .sort((a,b)=>Number(deleted(a))-Number(deleted(b)))
   },[rows,admin,query])
   const notify=(message)=>{driveToast(message).catch(()=>{setToast(message);window.setTimeout(()=>setToast(''),2600)})}
-  const authorized=()=>Boolean(admin && userEmail)
-  async function toggleAdmin(){
-    try{
-      setBusy(true)
-      if(admin){await signOut();notify('Admin view closed');return}
-      await signIn()
-    }catch(e){await driveAlert('Admin sign-in failed',e.message,'error').catch(()=>notify(e.message))}
-    finally{setBusy(false)}
-  }
+  const authorized=()=>canManage
   async function saveRecord(record){
     if(!db){notify('Directory is not connected.');return}
     if(!record.name.trim()||!record.location.trim()){notify('Name and location are required.');return}
@@ -120,9 +88,9 @@ export default function Directory(){
     }
     try{
       setBusy(true)
-      if(record.id) await db.child(record.id).set({...record,isDeleted:deleted(record)})
-      else await db.push({...record,isDeleted:false})
-      await syncFirebaseDirectory('portalapml-directory','directory')
+      const { id, ...recordData } = record
+      await mutatePortalData(user, { resource:'directory', action:id?'update':'create', ...(id?{id}:{}), data:{...recordData,isDeleted:deleted(record)} })
+      await syncFirebaseDirectory('portalapml-directory','directory',user)
       void logApmlAction({action:record.id?'Contact updated':'Contact created',module:'Directory',item:record.name,details:record.location})
       setEdit(null);notify(record.id?'Contact updated':'Contact created')
     }catch(e){notify('Save failed: '+e.message)}finally{setBusy(false)}
@@ -130,12 +98,12 @@ export default function Directory(){
   async function updateFlag(id,patch){
     if(patch.isDeleted===true && !(await driveConfirm('Hide this contact?','It will move to deleted records and remain recoverable by admins.','Hide contact')))return
     if(patch.isDeleted===false && !(await driveConfirm('Restore this contact?','It will become visible in the public directory again.','Restore contact','question')))return
-    try{setBusy(true);await db.child(id).update(patch);await syncFirebaseDirectory('portalapml-directory','directory');void logApmlAction({action:patch.isDeleted===true?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify(patch.isDeleted?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated')}
+    try{setBusy(true);await mutatePortalData(user,{resource:'directory',action:'update',id,data:patch});await syncFirebaseDirectory('portalapml-directory','directory',user);void logApmlAction({action:patch.isDeleted===true?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify(patch.isDeleted?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated')}
     catch(e){notify('Update failed: '+e.message)}finally{setBusy(false)}
   }
   async function permanentlyDelete(id){
     if(!(await driveConfirm('Delete permanently?','This contact will be permanently removed. This cannot be undone.','Delete permanently','error')))return
-    try{setBusy(true);await db.child(id).remove();await syncFirebaseDirectory('portalapml-directory','directory');void logApmlAction({action:'Contact permanently deleted',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify('Contact permanently deleted')}
+    try{setBusy(true);await mutatePortalData(user,{resource:'directory',action:'delete',id});await syncFirebaseDirectory('portalapml-directory','directory',user);void logApmlAction({action:'Contact permanently deleted',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify('Contact permanently deleted')}
     catch(e){notify('Delete failed: '+e.message)}finally{setBusy(false)}
   }
   async function importExcel(event){
@@ -168,9 +136,9 @@ export default function Directory(){
 
       for(let i=0;i<unique.length;i+=200){
         const batch={};unique.slice(i,i+200).forEach(x=>{batch[db.push().key]=x.record})
-        await db.update(batch)
+        await mutatePortalData(user,{resource:'directory',action:'batch',data:batch})
       }
-      await syncFirebaseDirectory('portalapml-directory','directory')
+      await syncFirebaseDirectory('portalapml-directory','directory',user)
       void logApmlAction({action:'Excel import completed',module:'Directory',item:unique.length+' contacts'})
       await Swal.fire({icon:'success',title:'Import complete',text:unique.length+' contacts added. Duplicates skipped: '+duplicates.length+'. Invalid rows: '+invalid.length+'.'})
     }catch(e){await driveAlert('Import failed',e.message,'error').catch(()=>notify(e.message))}
@@ -207,13 +175,13 @@ export default function Directory(){
       <div className="directory-kicker"><MapPinned size={15}/> APML UNIFIED ENTERPRISE DIRECTORY · NEW DATABASE</div>
       <h1>APML Hub &amp; Branch <span>Directory</span></h1>
       <div className="directory-live"><i/> Firebase real-time sync <b>{activeCount.toLocaleString('en-IN')} active records</b></div>
-      <button className={admin?'directory-admin directory-admin-active':'directory-admin directory-google-admin'} onClick={toggleAdmin} disabled={busy} title={admin?'Exit admin view':'Sign in with Google'} aria-label={admin?'Exit admin view':'Sign in with Google'}>{busy?<span className="admin-button-spinner"/>:admin?<LogOut size={17}/>:<GoogleMark/>}</button>
+      
     </div>
     <section className="directory-panel">
       <div className="directory-toolbar">
         <div className="directory-panel-title"><Users size={19}/> Search all hubs &amp; branches</div>
         <div className="directory-actions">
-          {admin&&userEmail&&<><button className="directory-btn import" onClick={()=>document.getElementById('directory-excel').click()}><Upload size={16}/> Upload Excel</button>
+          {canManage&&<><button className="directory-btn import" onClick={()=>document.getElementById('directory-excel').click()}><Upload size={16}/> Upload Excel</button>
           <input id="directory-excel" hidden type="file" accept=".xlsx,.xls,.csv" onChange={importExcel}/></>}
           <button className="directory-btn create" onClick={()=>setEdit({...EMPTY})}><Plus size={16}/> Create contact</button>
         </div>
