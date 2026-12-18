@@ -69,7 +69,7 @@ export default function Directory(){
     }).catch(err=>{if(active){setError(err.message);setLoading(false)}})
     return ()=>{active=false;if(ref)ref.off('value')}
   },[])
-  useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-directory','directory')},[admin])
+  useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-directory','directory',user)},[admin])
   const activeCount=rows.filter(r=>!deleted(r)).length
   const visible=useMemo(()=>{
     const pool=admin?rows:[...rows.filter(r=>!deleted(r))]
@@ -90,7 +90,7 @@ export default function Directory(){
       setBusy(true)
       const { id, ...recordData } = record
       await mutatePortalData(user, { resource:'directory', action:id?'update':'create', ...(id?{id}:{}), data:{...recordData,isDeleted:deleted(record)} })
-      await syncFirebaseDirectory('portalapml-directory','directory')
+      await syncFirebaseDirectory('portalapml-directory','directory',user)
       void logApmlAction({action:record.id?'Contact updated':'Contact created',module:'Directory',item:record.name,details:record.location})
       setEdit(null);notify(record.id?'Contact updated':'Contact created')
     }catch(e){notify('Save failed: '+e.message)}finally{setBusy(false)}
@@ -98,12 +98,12 @@ export default function Directory(){
   async function updateFlag(id,patch){
     if(patch.isDeleted===true && !(await driveConfirm('Hide this contact?','It will move to deleted records and remain recoverable by admins.','Hide contact')))return
     if(patch.isDeleted===false && !(await driveConfirm('Restore this contact?','It will become visible in the public directory again.','Restore contact','question')))return
-    try{setBusy(true);await mutatePortalData(user,{resource:'directory',action:'update',id,data:patch});await syncFirebaseDirectory('portalapml-directory','directory');void logApmlAction({action:patch.isDeleted===true?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify(patch.isDeleted?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated')}
+    try{setBusy(true);await mutatePortalData(user,{resource:'directory',action:'update',id,data:patch});await syncFirebaseDirectory('portalapml-directory','directory',user);void logApmlAction({action:patch.isDeleted===true?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify(patch.isDeleted?'Contact moved to deleted records':patch.isDeleted===false?'Contact restored':'Contact updated')}
     catch(e){notify('Update failed: '+e.message)}finally{setBusy(false)}
   }
   async function permanentlyDelete(id){
     if(!(await driveConfirm('Delete permanently?','This contact will be permanently removed. This cannot be undone.','Delete permanently','error')))return
-    try{setBusy(true);await mutatePortalData(user,{resource:'directory',action:'delete',id});await syncFirebaseDirectory('portalapml-directory','directory');void logApmlAction({action:'Contact permanently deleted',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify('Contact permanently deleted')}
+    try{setBusy(true);await mutatePortalData(user,{resource:'directory',action:'delete',id});await syncFirebaseDirectory('portalapml-directory','directory',user);void logApmlAction({action:'Contact permanently deleted',module:'Directory',item:rows.find(row=>row.id===id)?.name||'Contact'});notify('Contact permanently deleted')}
     catch(e){notify('Delete failed: '+e.message)}finally{setBusy(false)}
   }
   async function importExcel(event){
@@ -138,7 +138,7 @@ export default function Directory(){
         const batch={};unique.slice(i,i+200).forEach(x=>{batch[db.push().key]=x.record})
         await mutatePortalData(user,{resource:'directory',action:'batch',data:batch})
       }
-      await syncFirebaseDirectory('portalapml-directory','directory')
+      await syncFirebaseDirectory('portalapml-directory','directory',user)
       void logApmlAction({action:'Excel import completed',module:'Directory',item:unique.length+' contacts'})
       await Swal.fire({icon:'success',title:'Import complete',text:unique.length+' contacts added. Duplicates skipped: '+duplicates.length+'. Invalid rows: '+invalid.length+'.'})
     }catch(e){await driveAlert('Import failed',e.message,'error').catch(()=>notify(e.message))}
