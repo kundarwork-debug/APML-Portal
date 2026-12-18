@@ -1,24 +1,24 @@
 {
   "rules": {
     "catbox_gdrive_folders": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))"
     },
     "catbox_gdrive_files": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))"
     },
     "apml_ranked_gallery": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))"
     },
     "directory": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     },
     "field_officers": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\\\.com$/))",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     },
     "Analytics page": {
       "_meta": {
