@@ -29,7 +29,6 @@ function loadFirebaseScript(src, ready) {
 
 let databasePromise
 let authPromise
-let presencePromise
 const ANALYTICS_ROOT = 'analytics'
 
 async function loadCore() {
@@ -61,20 +60,8 @@ export async function getApmlAuth() {
 export async function getApmlPresenceServices() {
   const database = await getApmlDatabase()
   const auth = await getApmlAuth()
-  if (!presencePromise) {
-    presencePromise = (async () => {
-      const sessionId = (window.crypto?.randomUUID?.() || ('session-' + Date.now() + '-' + Math.random().toString(36).slice(2)))
-      const user = auth.currentUser
-      const sessionRef = database.ref(ANALYTICS_ROOT + '/active_sessions/' + sessionId)
-      const payload = () => ({ online: true, timestamp: Date.now(), user: user?.displayName || user?.email || 'Guest' })
-      await sessionRef.onDisconnect().remove()
-      await sessionRef.set(payload())
-      const heartbeat = window.setInterval(() => { sessionRef.update(payload()).catch(error => console.warn('APML presence heartbeat failed:', error)) }, 30000)
-      window.addEventListener('beforeunload', () => { window.clearInterval(heartbeat); sessionRef.remove().catch(() => {}) }, { once: true })
-      return true
-    })().catch(error => { presencePromise = null; throw error })
-  }
-  await presencePromise
+  // Presence is handled by the portal shell/Worker. Do not create a second
+  // browser-writable analytics session from quotation or editor code.
   return { database, auth }
 }
 
