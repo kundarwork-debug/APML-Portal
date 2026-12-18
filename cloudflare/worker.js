@@ -1,4 +1,4 @@
-import { handlePortalData, handlePortalUploadSignature, firebaseAdminRequest } from './portal-data.js';
+import { handlePortalData, handlePortalUploadSignature, firebaseAdminRequest, verifyPortalUser } from './portal-data.js';
 
 // APML Portal production Worker — maintained in kundarwork-debug/APML-Portal.
 // Cloudflare Git deployment trigger — no runtime behavior change.
@@ -2687,7 +2687,11 @@ export default {
     if (request.method === 'GET' && path === '/storage-audit') return await handleStorageAudit(request, env);
 
     if (request.method === 'POST' && path === '/ratemate/queue') return await handleRateMateQueue(request, env);
-    if (request.method === 'POST' && path === '/quotation-pdf/queue') return await handleQuotationPdfQueue(request, env);
+    if (request.method === 'POST' && path === '/quotation-pdf/queue') {
+      const user = await verifyPortalUser(request, { ...env, FIREBASE_API_KEY: CONFIG.FIREBASE_API_KEY });
+      if (user.error) return json({ ok: false, error: user.error }, user.status);
+      return await handleQuotationPdfQueue(request, env);
+    }
 
     if (request.method === 'POST' && path === '/visitor/collect') return await handleVisitorCollect(request, env);
 
