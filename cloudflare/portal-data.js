@@ -299,3 +299,7 @@ export async function handlePortalUploadSignature(request, env) {
   const signature = toHex(await crypto.subtle.sign('HMAC', secretKey, new TextEncoder().encode(signatureBase)));
   return json({ ok: true, cloudName: 'wbrmw2pm', apiKey, timestamp, signature, folder, uploadPreset: 'apml_drive', actor: user.email });
 }
+
+export async function firebaseAdminRequest(env, path, method, body) {
+  return firebaseRequest(env, path, method, body);
+}
