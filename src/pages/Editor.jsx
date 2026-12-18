@@ -7,6 +7,7 @@ import { getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/fireb
 import { apmlDialog } from '../lib/sweetalert'
 import { logApmlAction } from '../lib/apmlActivity'
 import legacyDriveExport from '../data/legacyDriveExport.json'
+import { mutatePortalData, uploadPortalFile } from '../lib/portalDataApi'
 const dateNow=()=>{const d=new Date(),n=d.getDate(),s=n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th';return n+s+' '+d.toLocaleDateString('en-IN',{month:'short'})+' '+d.getFullYear()}
 const indiaYear=()=>new Intl.DateTimeFormat('en',{timeZone:'Asia/Kolkata',year:'numeric'}).format(new Date())
 const sharedDefault=()=>({date:dateNow(),custName:'',custCompany:'Unregistered',custGst:'GST Exempted',fromCity:'',toCity:''})
@@ -20,14 +21,14 @@ const toTitleCase=value=>String(value??'').toLocaleLowerCase('en-IN').replace(/(
 const calc=d=>{const subtotal=d.costItems.reduce((s,x)=>s+(Number(x.amount)||0),0),gst=subtotal*(Number(d.gstPercent)||0)/100;return{subtotal,gst,grand:subtotal+gst}}
 
 async function editorAlert(options){return apmlDialog(options)}
-async function editorDatabase(){const {database}=await getApmlPresenceServices();return database}
 async function reserveQuotationNumber(company){
- const database=await editorDatabase()
+ const {auth}=await getApmlPresenceServices()
+ const user=auth.currentUser
+ if(!user)throw Error('Your APML Portal session has expired. Please sign in again.')
  const year=indiaYear()
- const counterRef=database.ref(`quotation_counters/${company}/${year}`)
- const result=await counterRef.transaction(current=>(Number.isSafeInteger(Number(current))&&Number(current)>=0?Number(current):0)+1)
- if(!result.committed)throw Error('Could not reserve a unique quotation number. Please try again.')
- const sequence=Number(result.snapshot.val())
+ const result=await mutatePortalData(user,{resource:'quotationCounters',action:'reserve',company,year})
+ const sequence=Number(result.sequence)
+ if(!Number.isSafeInteger(sequence)||sequence<1)throw Error('Could not reserve a unique quotation number. Please try again.')
  if(company==='exact')return `${year}0811${String(sequence).padStart(3,'0')}`
  const suffix=sequence<=1000?String(1000-sequence).padStart(3,'0'):`/${String(sequence-1000).padStart(3,'0')}`
  return `MAX${year}2712${suffix}`
@@ -52,27 +53,24 @@ async function loadEditorFirebaseScript(src,ready){
  if(!ready())throw Error('Firebase database services did not initialise.')
 }
 async function getBranchDriveDatabase(){
- await loadEditorFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',()=>!!window.firebase?.apps)
- await loadEditorFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js',()=>!!window.firebase?.database)
- if(!window.firebase.apps.some(app=>app.name==='portalapml-drive'))window.firebase.initializeApp(portalDriveConfig,'portalapml-drive')
- const db=window.firebase.database(window.firebase.app('portalapml-drive'))
- // Merge the supplied legacy export by original Firebase keys. Existing target
- // records win, while missing fields from the export are filled without
- // replacing newer target values. The old Firebase is no longer contacted.
- const mergeNode=async(path,records)=>{
-  const entries=Object.entries(records||{})
-  await Promise.all(entries.map(([key,value])=>db.ref(path+'/'+key).transaction(current=>{
-   if(current===null)return value
-   if(current&&typeof current==='object'&&!Array.isArray(current)&&value&&typeof value==='object'&&!Array.isArray(value)){
-    const merged={...value,...current}
-    return Object.keys(merged).every(field=>merged[field]===current[field])?undefined:merged
+ const {database:db,auth}=await getApmlPresenceServices()
+ const user=auth.currentUser
+ if(!user)throw Error('Your APML Portal session has expired. Please sign in again.')
+ // Preserve the existing one-time legacy merge, but send all changes through the
+ // authenticated server API rather than allowing browser-side Firebase writes.
+ const mergeNode=async(resource,path,records)=>{
+  const current=(await db.ref(path).once('value')).val()||{}
+  const updates={}
+  for(const [key,value] of Object.entries(records||{})){
+   const existing=current[key]
+   if(existing===null||existing===undefined){updates[path+'/'+key]=value;continue}
+   if(existing&&typeof existing==='object'&&!Array.isArray(existing)&&value&&typeof value==='object'&&!Array.isArray(value)){
+    const merged={...value,...existing}
+    if(JSON.stringify(merged)!==JSON.stringify(existing))updates[path+'/'+key]=merged
    }
-   return undefined
-  })))
+  }
+  if(Object.keys(updates).length)await mutatePortalData(user,{resource,action:'batch',updates})
  }
- // Do not re-import quotation PDFs from the static legacy snapshot. The Worker
- // now owns quotation retention, and merging these records could resurrect files
- // that the retention job has correctly removed from Firebase and Cloudinary.
  const legacyFolders=legacyDriveExport.folders||{}
  const legacyQuotationFolderIds=new Set(Object.entries(legacyFolders)
   .filter(([,folder])=>['quotation','quotations'].includes(String(folder?.name||'').trim().toLowerCase()))
@@ -90,32 +88,23 @@ async function getBranchDriveDatabase(){
  const legacyNonQuotationFiles=Object.fromEntries(Object.entries(legacyDriveExport.files||{})
   .filter(([,file])=>!legacyQuotationFolderIds.has(file?.parentId)))
  await Promise.all([
-  mergeNode('catbox_gdrive_folders',legacyDriveExport.folders),
-  mergeNode('catbox_gdrive_files',legacyNonQuotationFiles)
+  mergeNode('driveFolders','catbox_gdrive_folders',legacyDriveExport.folders),
+  mergeNode('driveFiles','catbox_gdrive_files',legacyNonQuotationFiles)
  ])
- return db
+ return {db,user}
 }
 async function saveQuotationToDrive(blob,fileName){
  if(!blob||blob.size>10*1024*1024)throw Error('Quotation PDF exceeds the 10 MB Drive limit.')
- const db=await getBranchDriveDatabase()
+ const {db,user}=await getBranchDriveDatabase()
  const folderRef=db.ref('catbox_gdrive_folders')
  const folders=await folderRef.once('value'),all=folders.val()||{}
  let folderId=Object.keys(all).find(key=>all[key]?.parentId==='root'&&String(all[key]?.name||'').trim().toLowerCase()==='quotation')
  if(!folderId){
-  const reservedRef=folderRef.child('quotation_folder')
-  const reserved=await reservedRef.once('value')
-  const newFolderRef=reserved.exists()?folderRef.push():reservedRef
-  folderId=newFolderRef.key
-  await newFolderRef.set({name:'Quotation',parentId:'root',timestamp:Date.now()})
+  folderId='quotation_folder'
+  await mutatePortalData(user,{resource:'driveFolders',action:'update',id:folderId,data:{name:'Quotation',parentId:'root',timestamp:Date.now()}})
  }
- const form=new FormData()
- form.append('file',blob,fileName)
- form.append('upload_preset','apml_drive')
- form.append('folder','apml-drive')
- const response=await fetch('https://api.cloudinary.com/v1_1/wbrmw2pm/auto/upload',{method:'POST',body:form})
- const data=await response.json().catch(()=>({}))
- if(!response.ok||!data.secure_url)throw Error(data.error?.message||'Cloudinary upload failed')
- await db.ref('catbox_gdrive_files').push({fileId:data.secure_url,parentId:folderId,name:fileName,size:blob.size||0,timestamp:Date.now(),createdBy:'quotation-editor'})
+ const data=await uploadPortalFile(user,blob,{folder:'apml-drive'})
+ await mutatePortalData(user,{resource:'driveFiles',action:'create',data:{fileId:data.secure_url,parentId:folderId,name:fileName,size:blob.size||0,timestamp:Date.now(),createdBy:'quotation-editor'}})
  return true
 }
 
