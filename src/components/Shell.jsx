@@ -6,6 +6,7 @@ import { getApmlPresenceServices } from '../lib/firebase'
 import VisitorAnalyticsTracker from './VisitorAnalyticsTracker'
 import { Calculator, ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Activity, MapPinned, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight, Sparkles } from 'lucide-react'
 import AIAssistantDrawer from './AIAssistantDrawer'
+import { usePortalAuth } from './PortalAuthGate'
 
 const links = [
  {to:'/',label:'Home',icon:Home},{to:'/editor',label:'Quotation Editor',icon:FileText},
@@ -215,6 +216,7 @@ function FloatingMascot({pagePath,onOpenAssistant}){
 }
 
 export default function Shell(){
+ const { email: signedInEmail, signOut } = usePortalAuth()
  const [installEvent,setInstallEvent]=useState(null),[showInstall,setShowInstall]=useState(false)
  const [aiAssistantOpen,setAiAssistantOpen]=useState(false)
  const [darkTheme,setDarkTheme]=useState(()=>{try{return localStorage.getItem('apml-theme')==='dark'}catch(_){return false}})
@@ -310,7 +312,7 @@ export default function Shell(){
   {showInstall&&installEvent&&<aside className="install-prompt"><div><strong>Install APML Portal</strong><span>Add the workspace to your phone for quick access.</span></div><button onClick={installPortal}>Install</button><button className="install-dismiss" onClick={()=>setShowInstall(false)} aria-label="Dismiss install prompt">×</button></aside>}
   <header className="portal-header"><div className="portal-header-inner">
    <Link to="/" className="portal-brand"><img className="apml-rotating-logo" src={import.meta.env.BASE_URL+'logo.svg'} alt="APML Portal"/><span><b>APML <i>Portal</i></b></span></Link>
-   <div className="portal-header-actions"><button type="button" className="apml-ai-launcher" onClick={()=>setAiAssistantOpen(true)} aria-label="Open APML ChatMate"><Sparkles size={16}/><span>ChatMate</span></button><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
+   <div className="portal-header-actions"><button type="button" className="apml-session-signout" onClick={signOut} title={`Signed in as ${signedInEmail}`} aria-label={`Sign out ${signedInEmail}`}><span>Sign out</span></button><button type="button" className="apml-ai-launcher" onClick={()=>setAiAssistantOpen(true)} aria-label="Open APML ChatMate"><Sparkles size={16}/><span>ChatMate</span></button><button type="button" className="apml-command-trigger" onClick={()=>setPaletteOpen(true)} aria-label="Search pages and tools"><Search size={16}/><span>Search anything...</span><kbd>Ctrl K</kbd></button><label className="apml-theme-switch" title={darkTheme?"Switch to light theme":"Switch to dark theme"} aria-label="Toggle dark theme"><input type="checkbox" checked={darkTheme} onChange={e=>setDarkTheme(e.target.checked)} aria-label="Enable dark theme"/><span className="apml-theme-slider" aria-hidden="true"><span className="apml-theme-thumb-icon">{darkTheme?"☾":"☀"}</span></span></label></div>
   </div></header> 
   {paletteOpen&&<div className="apml-command-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setPaletteOpen(false);setPaletteQuery('')}}}>
    <section className="apml-command-dialog" role="dialog" aria-modal="true" aria-label="Search APML Portal">
