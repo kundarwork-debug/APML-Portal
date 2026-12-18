@@ -1,4 +1,4 @@
-import { handlePortalData, handlePortalUploadSignature } from './portal-data.js';
+import { handlePortalData, handlePortalUploadSignature, firebaseAdminRequest } from './portal-data.js';
 
 // APML Portal production Worker — maintained in kundarwork-debug/APML-Portal.
 // Cloudflare Git deployment trigger — no runtime behavior change.
@@ -310,9 +310,10 @@ async function trimQuotations(env) {
     }
 
     try {
-      const response = await fetch(CONFIG.FIREBASE_DB_URL + '/catbox_gdrive_files/' + encodeURIComponent(item.key) + '.json', { method: 'DELETE' });
-      if (!response.ok) {
-        errors.push({ key: item.key, error: 'Cloudinary step completed but Firebase returned HTTP ' + response.status + '; record may need retry.' });
+      try {
+        await firebaseAdminRequest(env, 'catbox_gdrive_files/' + item.key, 'DELETE');
+      } catch (firebaseError) {
+        errors.push({ key: item.key, error: 'Cloudinary step completed but Firebase deletion failed: ' + String(firebaseError?.message || firebaseError) });
         continue;
       }
       trimmed++;
