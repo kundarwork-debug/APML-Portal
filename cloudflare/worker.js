@@ -216,11 +216,9 @@ async function trimQuotations(env) {
     'apml_split_gallery'
   ];
   const paths = ['catbox_gdrive_folders', 'catbox_gdrive_files', ...galleryPaths];
-  const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json')));
-  const failed = responses.find(response => !response.ok);
-  if (failed) return { ok: false, error: 'Firebase reference scan failed with HTTP ' + failed.status + '; no quotation records were changed.' };
-
-  const values = await Promise.all(responses.map(response => response.json()));
+  let values;
+  try { values = await Promise.all(paths.map(path => firebaseAdminRequest(env, path, 'GET'))); }
+  catch (error) { return { ok: false, error: 'Firebase reference scan failed: ' + String(error?.message || error) + '; no quotation records were changed.' }; }
   const folders = values[0] && typeof values[0] === 'object' ? values[0] : {};
   const files = values[1] && typeof values[1] === 'object' ? values[1] : {};
   const galleries = values.slice(2);
@@ -2466,10 +2464,7 @@ async function handleStorageAudit(request, env) {
   let galleryItems = {};
   try {
     const paths = ['catbox_gdrive_files', 'catbox_gdrive_folders', 'apml_ranked_gallery'];
-    const responses = await Promise.all(paths.map(path => fetch('https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app/' + path + '.json')));
-    const failed = responses.find(response => !response.ok);
-    if (failed) return json({ ok: false, error: 'Firebase file-reference scan failed with HTTP ' + failed.status + '. No deleted-file classifications were generated.' }, 502);
-    const [filesData, foldersData, galleryData] = await Promise.all(responses.map(response => response.json()));
+    const [filesData, foldersData, galleryData] = await Promise.all(paths.map(path => firebaseAdminRequest(env, path, 'GET')));
     driveFiles = filesData || {};
     driveFolders = foldersData || {};
     galleryItems = galleryData || {};
