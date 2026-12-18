@@ -25,7 +25,7 @@ function usePortalDriveAdminAuth(){
  const { user, email, signOut } = usePortalAuth()
  return { admin: ADMIN_EMAILS.has(email), user, signOut }
 }
-const cloud='wbrmw2pm',preset='apml_drive',base='https://apml-drive-api.kundar-work.workers.dev';
+const cloud='wbrmw2pm',preset='apml_drive',base=import.meta.env.VITE_APML_API_BASE||'https://apml-drive-api.kundar-work.workers.dev';
 const isProtectedFolderName=name=>['prasad','quotation'].includes(String(name||'').trim().toLowerCase());
 const isBugFolder=folder=>String(folder?.name||'').trim().toLowerCase()==='bug reports'||folder?.isHidden===true;
 const isImage=x=>/\.(png|jpe?g|gif|webp|avif|svg)$/i.test((x.name||'')+' '+(x.fileId||''));const isVideo=x=>/\.(mp4|mov|webm|m4v)$/i.test((x.name||'')+' '+(x.fileId||''))
