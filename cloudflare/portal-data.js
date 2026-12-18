@@ -6,6 +6,7 @@ const RESOURCE_PATHS = Object.freeze({
   driveFolders: 'catbox_gdrive_folders',
   driveFiles: 'catbox_gdrive_files',
   gallery: 'apml_ranked_gallery',
+  quotationCounters: 'quotation_counters',
 });
 const KEY_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 let cachedAccessToken = '';
@@ -134,6 +135,30 @@ function validRecord(resource, value) {
   return false;
 }
 
+
+async function reserveFirebaseCounter(env, path) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const token = await getFirebaseServiceAccessToken(env);
+    const base = String(env.FIREBASE_DB_URL || 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app').replace(/\/$/, '');
+    const url = new URL(base + '/' + path + '.json');
+    url.searchParams.set('access_token', token);
+    const currentResponse = await fetch(url.toString(), { headers: { 'X-Firebase-ETag': 'true' } });
+    if (!currentResponse.ok) throw new Error('Could not read the quotation number counter.');
+    const etag = currentResponse.headers.get('ETag');
+    const current = await currentResponse.json().catch(() => 0);
+    const sequence = Math.max(0, Number(current) || 0) + 1;
+    const writeResponse = await fetch(url.toString(), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': etag || 'null_etag' },
+      body: JSON.stringify(sequence),
+    });
+    if (writeResponse.status === 412) continue;
+    if (!writeResponse.ok) throw new Error('Could not reserve a quotation number.');
+    return sequence;
+  }
+  throw new Error('Quotation number reservation is busy. Please try again.');
+}
+
 async function firebaseRequest(env, path, method, body) {
   const token = await getFirebaseServiceAccessToken(env);
   const base = String(env.FIREBASE_DB_URL || 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app').replace(/\/$/, '');
@@ -200,6 +225,16 @@ export async function handlePortalData(request, env) {
       return json({ ok: true, actor: user.email });
     }
 
+    if (action === 'reserve' && resource === 'quotationCounters') {
+      const company = String(body.company || '');
+      const year = String(body.year || '');
+      if (!['exact', 'maxcare'].includes(company) || !/^20[0-9]{2}$/.test(year)) {
+        return json({ ok: false, error: 'The quotation counter request is invalid.' }, 400);
+      }
+      const sequence = await reserveFirebaseCounter(env, path + '/' + company + '/' + year);
+      return json({ ok: true, sequence, actor: user.email });
+    }
+
     if (action === 'increment') {
       const id = String(body.id || '');
       const field = String(body.field || '');
@@ -248,7 +283,7 @@ export async function handlePortalUploadSignature(request, env) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'A valid JSON request is required.' }, 400); }
   const folder = String(body.folder || 'apml-drive').trim();
-  if (!/^[A-Za-z0-9_/-]{1,120}$/.test(folder) || folder.includes('..')) {
+  if (!/^[A-Za-z0-9_ /-]{1,120}$/.test(folder) || folder.includes('..')) {
     return json({ ok: false, error: 'The upload folder is invalid.' }, 400);
   }
   const timestamp = Math.floor(Date.now() / 1000);
