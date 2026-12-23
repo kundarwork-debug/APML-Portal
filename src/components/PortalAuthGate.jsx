@@ -11,7 +11,7 @@ export function usePortalAuth() {
   return context
 }
 
-export default function PortalAuthGate({ children }) {
+export default function PortalAuthGate({ children, requireAuth = false }) {
   const auth = useApmlPortalAuth()
   const [busy, setBusy] = useState(false)
   const [localError, setLocalError] = useState('')
@@ -30,7 +30,7 @@ export default function PortalAuthGate({ children }) {
     }
   }
 
-  if (auth.loading) {
+  if (requireAuth && auth.loading) {
     return <main className="portal-auth-screen">
       <section className="portal-auth-card" aria-live="polite">
         <span className="portal-auth-icon"><RefreshCw className="portal-auth-spin" size={22}/></span>
@@ -41,13 +41,13 @@ export default function PortalAuthGate({ children }) {
     </main>
   }
 
-  if (!auth.user) {
+  if (requireAuth && !auth.user) {
     return <main className="portal-auth-screen">
       <section className="portal-auth-card">
         <img className="portal-auth-logo" src={import.meta.env.BASE_URL + 'logo.svg'} alt="APML Portal"/>
         <p className="portal-auth-kicker">APML PORTAL · SECURE WORKSPACE</p>
         <h1>Welcome to your workspace.</h1>
-        <p className="portal-auth-description">Sign in with your approved APML Google account to continue to the portal.</p>
+        <p className="portal-auth-description">Sign in with your approved APML Google account to continue to this protected area.</p>
         <button className="portal-auth-google" type="button" onClick={login} disabled={busy}>
           <span className="portal-auth-google-mark" aria-hidden="true">G</span>
           <span>{busy ? 'Connecting to Google…' : 'Continue with Google'}</span>

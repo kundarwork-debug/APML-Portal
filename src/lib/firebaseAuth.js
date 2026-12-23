@@ -31,10 +31,16 @@ export function useApmlPortalAuth() {
       await instance.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL)
       unsubscribe = instance.onAuthStateChanged(async (nextUser) => {
         if (!active) return
+        if (nextUser?.isAnonymous) {
+          setUser(null)
+          setLoading(false)
+          return
+        }
         if (nextUser && !allowedPortalUser(nextUser)) {
           setUser(null)
           setError('This Google account is not on the APML Portal access list. Use an approved APML account.')
           try { await instance.signOut() } catch (signOutError) { console.error('Unable to clear unauthorised APML session:', signOutError) }
+          setLoading(false)
           return
         }
         setUser(nextUser || null)

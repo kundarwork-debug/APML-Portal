@@ -94,8 +94,11 @@ jobs:
             'https://apmlportal.vercel.app/editor'
             'https://apmlportal.vercel.app/analytics'
             'https://apmlportal.vercel.app/system-health'
+            'https://apmlportal.vercel.app/calculator-hub'
             'https://apmlportal.vercel.app/local-rate'
             'https://apmlportal.vercel.app/car-rate'
+            'https://apmlportal.vercel.app/bike-rate'
+            'https://apmlportal.vercel.app/storage-rate'
             'https://apmlportal.vercel.app/apml-lite'
             'https://apmlportal.vercel.app/directory'
             'https://apmlportal.vercel.app/field-officer'
@@ -105,6 +108,7 @@ jobs:
             'https://apmlportal.vercel.app/bug-report'
             'https://apmlportal.vercel.app/privacy'
             'https://apmlportal.vercel.app/terms'
+            'https://apmlportal.vercel.app/ai-policy'
             'https://apmlportal.vercel.app/cookies'
             'https://apmlportal.vercel.app/about'
           output: ./lychee-report.md
@@ -120,14 +124,18 @@ jobs:
             https://apmlportal.vercel.app/editor
             https://apmlportal.vercel.app/analytics
             https://apmlportal.vercel.app/system-health
+            https://apmlportal.vercel.app/calculator-hub
             https://apmlportal.vercel.app/local-rate
             https://apmlportal.vercel.app/car-rate
+            https://apmlportal.vercel.app/bike-rate
+            https://apmlportal.vercel.app/storage-rate
             https://apmlportal.vercel.app/apml-lite
             https://apmlportal.vercel.app/directory
             https://apmlportal.vercel.app/field-officer
             https://apmlportal.vercel.app/drive
             https://apmlportal.vercel.app/gallery
             https://apmlportal.vercel.app/about
+            https://apmlportal.vercel.app/ai-policy
           runs: 1
           uploadArtifacts: true
           temporaryPublicStorage: false

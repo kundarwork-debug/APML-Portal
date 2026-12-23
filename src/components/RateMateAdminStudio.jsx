@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, BookOpen, CheckCircle2, FlaskConical, GraduationCap, LoaderCircle, LogOut, Pencil, RefreshCw, Save, Settings2, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { AI_API_URL as API_URL } from '../lib/config'
 import './RateMateAdminStudio.css'
 
-const API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
 const DEFAULT_CONFIG = {
   language: 'english_hinglish',
   tone: 'professional_friendly',

@@ -1,7 +1,7 @@
 const API_BASE = import.meta.env.VITE_APML_API_BASE || 'https://apml-drive-api.kundar-work.workers.dev';
 
 async function authenticatedRequest(user, path, payload) {
-  if (!user || typeof user.getIdToken !== 'function') throw new Error('Your APML Portal session has expired. Please sign in again.');
+  if (!user || typeof user.getIdToken !== 'function') throw new Error('Sign in with your approved APML Google account to save changes.');
   const token = await user.getIdToken();
   const response = await fetch(API_BASE + path, {
     method: 'POST',

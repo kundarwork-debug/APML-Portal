@@ -57,12 +57,29 @@ export async function getApmlAuth() {
   return authPromise
 }
 
+let anonAuthPromise
+export async function ensureApmlAnonymousUser() {
+  const auth = await getApmlAuth()
+  if (auth.currentUser) return auth.currentUser
+  if (!anonAuthPromise) {
+    anonAuthPromise = auth.signInAnonymously()
+      .then(credential => credential.user || auth.currentUser || null)
+      .catch(error => {
+        console.warn('APML anonymous sign-in unavailable:', error?.code || error?.message || error)
+        return null
+      })
+      .finally(() => { anonAuthPromise = null })
+  }
+  return anonAuthPromise
+}
+
 export async function getApmlPresenceServices() {
   const database = await getApmlDatabase()
   const auth = await getApmlAuth()
-  // Presence is handled by the portal shell/Worker. Do not create a second
-  // browser-writable analytics session from quotation or editor code.
-  return { database, auth }
+  const user = auth.currentUser || await ensureApmlAnonymousUser()
+  // Presence is tracked under /presence/{uid}/{sessionId} by Shell.jsx.
+  // Do not create a second browser-writable analytics/active_sessions entry.
+  return { database, auth, user }
 }
 
 function indiaDateKey() {

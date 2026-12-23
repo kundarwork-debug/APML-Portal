@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Activity, RefreshCw, Search, MapPinned, AlertCircle, Clock3, Zap, Database, AlertTriangle } from 'lucide-react'
 import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
+import { AI_API_URL } from '../lib/config'
 
-const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
 const number = value => Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 1 })
 const percent = (used, limit) => limit > 0 ? Math.min(100, Math.max(0, used / limit * 100)) : 0
 const dateTime = value => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not yet tracked'

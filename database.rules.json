@@ -1,23 +1,23 @@
 {
   "rules": {
     "catbox_gdrive_folders": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
+      ".read": true,
       ".write": false
     },
     "catbox_gdrive_files": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
+      ".read": true,
       ".write": false
     },
     "apml_ranked_gallery": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
+      ".read": true,
       ".write": false
     },
     "directory": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
+      ".read": true,
       ".write": false
     },
     "field_officers": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
+      ".read": true,
       ".write": false
     },
     "Analytics page": {
@@ -65,7 +65,7 @@
       }
     },
     "analytics": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
+      ".read": true,
       "totalPdfDownloads": {
         ".write": "auth != null && auth.token.firebase.sign_in_provider == 'anonymous' && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
         ".validate": "newData.isNumber()"
@@ -73,6 +73,36 @@
       "totalMediaDownloads": {
         ".write": "auth != null && auth.token.firebase.sign_in_provider == 'anonymous' && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
         ".validate": "newData.isNumber()"
+      },
+      "pdf_generation": {
+        "lifetime": {
+          ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
+          ".validate": "newData.isNumber()"
+        },
+        "daily": {
+          "$day": {
+            ".write": "auth != null && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
+            ".validate": "newData.isNumber()"
+          }
+        }
+      },
+      "media_downloads": {
+        "lifetime": {
+          ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
+          ".validate": "newData.isNumber()"
+        },
+        "daily": {
+          "$day": {
+            ".write": "auth != null && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
+            ".validate": "newData.isNumber()"
+          }
+        }
+      },
+      "active_sessions": {
+        "$sessionId": {
+          ".write": "auth != null",
+          ".validate": "!newData.exists() || (newData.hasChildren(['online','timestamp']) && newData.child('online').isBoolean() && newData.child('timestamp').isNumber())"
+        }
       },
       "daily_logs": {
         "$day": {
@@ -83,8 +113,32 @@
         }
       }
     },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        "$sessionId": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "!newData.exists() || (newData.hasChildren(['online','timestamp']) && newData.child('online').isBoolean() && newData.child('timestamp').isNumber())"
+        }
+      }
+    },
+    "quotation_counters": {
+      ".read": "auth != null",
+      "$company": {
+        "$year": {
+          ".write": "auth != null && $year.matches(/^[0-9]{4}$/) && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
     "visitor_intelligence": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
+      ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'anonymous' || (auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))))",
+      "visitors": {
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider == 'anonymous'",
+          ".validate": "newData.hasChildren(['visitorId','firstSeen','lastSeen','visitCount','device','browser','os']) && newData.child('firstSeen').isNumber() && newData.child('lastSeen').isNumber() && newData.child('visitCount').isNumber()"
+        }
+      },
       "sessions": {
         "$uid": {
           "$sessionId": {
@@ -96,8 +150,8 @@
       "daily": {
         "$day": {
           "$uid": {
-            ".write": "auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider == 'anonymous' && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && !data.exists() && newData.val() == true",
-            ".validate": "newData.isBoolean() && newData.val() == true"
+            ".write": "auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider == 'anonymous' && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+            ".validate": "(newData.isBoolean() && newData.val() == true) || (newData.hasChildren(['visitorId','lastSeen','device','browser','os']) && newData.child('lastSeen').isNumber())"
           }
         }
       }
