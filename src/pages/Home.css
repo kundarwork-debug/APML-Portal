@@ -309,112 +309,84 @@ html[data-theme="dark"] .portal-page-content .home-v2 .home-search input#home-ch
   transform: translateY(-1px);
 }
 
-/* ---------- Companion Card (Wobnimo) ---------- */
-.home-companion {
+/* ---------- Open-Canvas Mascot (Wobnimo) ---------- */
+.home-mascot {
   position: relative;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0 8px;
+  gap: 14px;
+}
+
+.home-mascot-bubble {
+  position: relative;
+  max-width: 240px;
+  padding: 9px 14px;
   border: 1px solid var(--apml-border);
-  border-radius: var(--apml-radius-xl, 24px);
-  background:
-    radial-gradient(280px 180px at 88% 8%, color-mix(in srgb, var(--apml-red-500) 9%, transparent), transparent 72%),
-    var(--apml-surface);
-  box-shadow: var(--apml-shadow-card);
-  padding: 24px 22px 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-}
-
-.home-companion .apml-mascot-stage {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 132px;
-  height: 132px;
-  margin: 0 auto;
-}
-
-.home-companion .apml-mascot-halo {
-  inset: -14px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--apml-red-500) 14%, transparent), transparent 68%);
-}
-
-.home-companion .apml-hero-mascot {
-  width: 124px;
-  height: 124px;
-  transform: none;
-}
-
-.home-companion-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.home-companion-meta strong {
-  font-family: var(--apml-font-display, 'Manrope', sans-serif);
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--apml-ink);
-  letter-spacing: -0.02em;
-}
-
-.home-companion-meta span {
-  font-size: 12px;
-  color: var(--apml-muted);
-  line-height: 1.5;
-  min-height: 18px;
-}
-
-.home-companion-links {
-  width: 100%;
-  margin-top: 4px;
-  border-top: 1px solid var(--apml-border);
-  display: flex;
-  flex-direction: column;
-}
-
-.home-companion-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 11px 4px;
-  border: 0;
-  border-bottom: 1px solid var(--apml-border);
-  background: transparent;
+  border-radius: 14px;
+  background: var(--apml-surface);
   color: var(--apml-ink);
   font-size: 13px;
   font-weight: 600;
-  text-decoration: none;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(16, 16, 20, 0.06);
+}
+
+.home-mascot-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: var(--apml-surface);
+  border-right: 1px solid var(--apml-border);
+  border-bottom: 1px solid var(--apml-border);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+html[data-theme="dark"] .home-mascot-bubble {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.home-mascot .apml-mascot-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 204px;
+  height: 204px;
+  margin: 0 auto;
+}
+
+.home-mascot .apml-mascot-halo {
+  inset: -26px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--apml-red-500) 13%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+.home-mascot .apml-hero-mascot {
+  width: 192px;
+  height: 192px;
+  transform: none;
   cursor: pointer;
 }
 
-.home-companion-link:last-child {
-  border-bottom: 0;
-  padding-bottom: 2px;
+.home-mascot-shadow {
+  width: 112px;
+  height: 14px;
+  margin-top: -18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--apml-ink) 12%, transparent), transparent 72%);
+  pointer-events: none;
 }
 
-.home-companion-link span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.home-companion-link svg {
+.home-mascot-hint {
+  font-size: 12px;
+  font-weight: 500;
   color: var(--apml-muted);
-  flex: 0 0 auto;
-}
-
-.home-companion-link:hover {
-  color: var(--apml-red-600);
-}
-
-.home-companion-link:hover svg {
-  color: var(--apml-red-600);
 }
 
 /* ---------- Workspace Grid (Symmetrical 3x2) ---------- */
@@ -822,59 +794,47 @@ html[data-theme="dark"] .home-tool-icon.pink { background: #392331; color: #f9a8
     gap: 20px;
   }
 
-  .home-companion {
+  .home-mascot {
+    order: -1;
     flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    text-align: left;
-    padding: 16px;
-    gap: 14px;
+    justify-content: flex-start;
+    padding: 0;
+    gap: 12px;
   }
 
-  .home-companion .apml-mascot-stage {
-    width: 78px;
-    height: 78px;
+  .home-mascot .apml-mascot-stage {
+    width: 82px;
+    height: 82px;
     margin: 0;
-    flex: 0 0 78px;
+    flex: 0 0 82px;
+    order: -1;
   }
 
-  .home-companion .apml-hero-mascot {
-    width: 74px;
-    height: 74px;
+  .home-mascot .apml-hero-mascot {
+    width: 80px;
+    height: 80px;
   }
 
-  .home-companion-meta {
-    flex: 1 1 160px;
-    min-width: 0;
-  }
-
-  .home-companion-links {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 10px;
-    margin-top: 0;
-  }
-
-  .home-companion-link {
-    width: auto;
-    flex: 1 1 0;
-    min-width: max-content;
-    padding: 9px 10px;
-    border: 1px solid var(--apml-border);
-    border-radius: 10px;
+  .home-mascot-bubble {
+    text-align: left;
+    max-width: none;
+    padding: 8px 12px;
     font-size: 12px;
-    white-space: nowrap;
   }
 
-  .home-companion-link span {
-    gap: 6px;
-    white-space: nowrap;
-  }
-
-  .home-companion-link:last-child {
+  .home-mascot-bubble::after {
+    left: -6px;
+    top: 50%;
+    bottom: auto;
+    border-right: 0;
     border-bottom: 1px solid var(--apml-border);
-    padding-bottom: 9px;
+    border-left: 1px solid var(--apml-border);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .home-mascot-shadow,
+  .home-mascot-hint {
+    display: none;
   }
 
   .home-search-kbd {

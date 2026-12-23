@@ -12,9 +12,7 @@ import {
   Info,
   Pencil,
   Search,
-  Sparkles,
-  HeartPulse,
-  ChevronRight
+  HeartPulse
 } from 'lucide-react'
 import { calculatorQuickLinks, homeModules } from '../data/modules'
 import { getApmlPresenceServices } from '../lib/firebase'
@@ -78,10 +76,10 @@ function useCountUp(target, active) {
   return display
 }
 
-function CompanionCard() {
+function HeroMascot() {
   const [direction, setDirection] = useState('center')
   const [reaction, setReaction] = useState('')
-  const [status, setStatus] = useState('Tap Wobnimo for a quick reaction')
+  const [message, setMessage] = useState('Need a rate or branch contact?')
   const reactionTimer = useRef()
   const buttonRef = useRef()
 
@@ -109,18 +107,21 @@ function CompanionCard() {
   const boop = () => {
     const messages = {
       heart: 'Ready to help your workday!',
-      sparkle: 'Try Ctrl + K for instant navigation.',
-      delighted: 'Ask ChatMate for rates or branch contacts.'
+      sparkle: 'Try Ctrl + K to jump anywhere.',
+      delighted: 'Ask ChatMate for rates or contacts.'
     }
     const next = reactions[Math.floor(Math.random() * 3)]
     setReaction(next)
-    setStatus(messages[next])
+    setMessage(messages[next])
     clearTimeout(reactionTimer.current)
     reactionTimer.current = setTimeout(() => setReaction(''), 850)
   }
 
   return (
-    <aside className="home-companion" aria-label="Wobnimo assistant companion">
+    <div className="home-mascot" aria-label="Wobnimo assistant mascot">
+      <div className="home-mascot-bubble" role="status" aria-live="polite">
+        {message}
+      </div>
       <div className="apml-mascot-stage">
         <div className="apml-mascot-halo" />
         <button
@@ -148,23 +149,9 @@ function CompanionCard() {
           </span>
         </button>
       </div>
-
-      <div className="home-companion-meta">
-        <strong>Wobnimo</strong>
-        <span>{status}</span>
-      </div>
-
-      <div className="home-companion-links">
-        <Link to="/ai" className="home-companion-link">
-          <span><Sparkles size={15} /> Open ChatMate</span>
-          <ChevronRight size={15} />
-        </Link>
-        <button type="button" className="home-companion-link" onClick={openCommandPalette}>
-          <span><Command size={15} /> Quick jump</span>
-          <ChevronRight size={15} />
-        </button>
-      </div>
-    </aside>
+      <span className="home-mascot-shadow" aria-hidden="true" />
+      <span className="home-mascot-hint">Tap Wobnimo</span>
+    </div>
   )
 }
 
@@ -316,7 +303,7 @@ function HomeHero() {
         </div>
       </div>
 
-      <CompanionCard />
+      <HeroMascot />
     </section>
   )
 }
