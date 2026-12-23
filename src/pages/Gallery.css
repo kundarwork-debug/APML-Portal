@@ -17,9 +17,9 @@ html[data-theme="dark"] .gal-lightbox {
 
 .gal-page {
   width: 100%;
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: clamp(24px, 3.6vw, 48px) clamp(16px, 3vw, 40px) clamp(44px, 5.5vw, 72px);
+  max-width: none;
+  margin: 0;
+  padding: clamp(24px, 3.6vw, 48px) clamp(16px, 2.8vw, 48px) clamp(44px, 5.5vw, 72px);
   color: var(--apml-ink);
   font-family: var(--apml-font-body, 'DM Sans', sans-serif);
   display: flex;
@@ -826,6 +826,12 @@ html[data-theme="dark"] .gal-lightbox {
 }
 
 /* ---------- Responsive ---------- */
+@media (min-width: 1560px) {
+  .gal-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1120px) {
   .gal-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

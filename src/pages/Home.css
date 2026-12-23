@@ -2,9 +2,9 @@
 
 .home-v2 {
   width: 100%;
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: clamp(24px, 3vw, 44px) clamp(16px, 3vw, 40px) 28px;
+  max-width: none;
+  margin: 0;
+  padding: clamp(24px, 3vw, 44px) clamp(16px, 2.8vw, 48px) 28px;
   color: var(--apml-ink);
   font-family: var(--apml-font-body, 'DM Sans', sans-serif);
   display: flex;

@@ -3,9 +3,9 @@
 .about-v2 {
   --about-accent-text: var(--apml-red-600, #b91c1c);
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: clamp(28px, 4.5vw, 60px) clamp(16px, 3.2vw, 40px) clamp(48px, 6vw, 84px);
+  max-width: none;
+  margin: 0;
+  padding: clamp(28px, 4.5vw, 60px) clamp(16px, 2.8vw, 48px) clamp(48px, 6vw, 84px);
   color: var(--apml-ink);
   font-family: var(--apml-font-body, 'DM Sans', sans-serif);
   display: flex;
