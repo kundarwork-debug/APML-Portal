@@ -60,7 +60,7 @@ The portal is being migrated and refined as a native React application. The aim 
 - **Searchable directories:** Quickly locate branch and field officer information.
 - **Consistent design:** A light, warm visual system with clear typography and APML-inspired accents.
 - **Mobile install support:** Eligible mobile browsers can offer an install prompt for quick access.
-- **Offline shell support:** A service worker provides limited offline app-shell caching; live data and connected services still require connectivity.
+- **PWA install support:** A network-only service worker preserves installability without caching pages or API responses for offline use; connectivity is required.
 
 > **Note:** Features that depend on Firebase, Cloudinary, the Cloudflare Worker or other external services require those services to be available. The migration is ongoing, and feature parity with the earlier portal is still being verified.
 

@@ -44,7 +44,7 @@ function AIRateAssistant() {
         <div className="ai-rate-footer-note"><ShieldCheck size={14}/> Historical pricing is based on admin-approved observations.</div>
       </aside>
     </div>
-    <div className="ai-rate-footer-note"><Clock3 size={14}/> Login is intentionally postponed. The assistant interface is being integrated here first; chat responses will be enabled in the next backend stage.</div>
+    <div className="ai-rate-footer-note"><ShieldCheck size={14}/> Historical pricing ranges will activate once admin-approved observations are populated. For live rate questions, <Link to="/ai" style={{color:'var(--apml-red-600,#b91c1c)',fontWeight:700,marginLeft:4}}>open APML ChatMate →</Link></div>
   </section>
 }
 export default function CalculatorHub() {
@@ -52,8 +52,8 @@ export default function CalculatorHub() {
   return <main className="calculator-hub-page">
     <div className="calculator-hub-heading"><div><span className="calculator-hub-eyebrow">APML TOOLS</span><h1>Calculator <span>Hub</span></h1></div><p>All your APML rate and estimation calculators, organised in one place.</p></div>
     <button className="ai-rate-launch" type="button" onClick={()=>setAssistantOpen(open=>!open)} aria-expanded={assistantOpen}>
-      <span className="ai-rate-launch-main"><span className="ai-rate-launch-icon"><Sparkles size={22}/></span><span className="ai-rate-launch-copy"><h3>APML AI Rate Assistant</h3><p>Ask pricing questions, understand quote differences and explore all four APML pricing categories.</p></span></span>
-      <span className="ai-rate-launch-meta">{assistantOpen?'Close assistant':'Open assistant'} {assistantOpen?<X size={17}/>:<ArrowUpRight size={18}/>}</span>
+      <span className="ai-rate-launch-main"><span className="ai-rate-launch-icon"><Sparkles size={22}/></span><span className="ai-rate-launch-copy"><h3>APML AI Rate Assistant</h3><p>See how pricing guidance works — or launch live APML ChatMate for rate and branch questions.</p></span></span>
+      <span className="ai-rate-launch-meta">{assistantOpen?'Close overview':'How it works'} {assistantOpen?<X size={17}/>:<ArrowUpRight size={18}/>}</span>
     </button>
     {assistantOpen && <AIRateAssistant/>}
     <section className="calculator-hub-section" aria-labelledby="calculatorHubTitle">

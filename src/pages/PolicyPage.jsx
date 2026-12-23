@@ -2,7 +2,7 @@ import {useLocation,Link} from 'react-router-dom'
 import './PolicyPage.css'
 
 const content={
- privacy:{title:'Privacy Policy',updated:'15 December 2026',sections:[
+ privacy:{title:'Privacy Policy',updated:'23 December 2026',sections:[
  ['1. About this portal',[
   'APML Portal is an independently created, unofficial utility workspace intended primarily to help APML employees with selected work tasks. It is publicly accessible, but is not the official website of Agarwal Packers and Movers Limited (APML), an employer, or any other organisation. It is not operated, approved or endorsed by APML unless the company separately confirms that in writing.',
   'The portal may display company names, logos, operational information, directory records and other materials supplied by users or public sources. Those materials remain subject to the rights and responsibilities of their respective owners.'
@@ -20,7 +20,7 @@ const content={
  ]],
  ['4. Visitor analytics, cookies and browser storage',[
   'The portal uses technical and usage analytics to understand reliability and feature usage. Visitor analytics may include page paths without query strings, visit timestamps, session duration, broad device/browser/operating-system categories and approximate country, region or city.',
-  'For Visitor Intelligence, Cloudflare processes the connecting IP address to derive a secret-keyed one-way identifier and approximate location from connection metadata. The raw IP address is not written to the portal analytics session records. The identifier is not proof of a unique person: shared networks, VPNs and changing IP addresses can affect the estimates.',
+  'For Visitor Intelligence, the portal may query third-party IP-geolocation services (such as ipwho.is and ipapi.co) directly from your browser to estimate approximate location. Those providers receive the connecting IP address when called; raw IP addresses are not written into the portal analytics session records. Cloudflare may also process connection metadata for API requests. Identifiers are not proof of a unique person: shared networks, VPNs and changing IP addresses can affect estimates.',
   'The portal may use essential browser storage, including localStorage and sessionStorage, for preferences, temporary prompts, device/session identifiers and feature operation. The AI assistant stores a random device identifier in localStorage; temporary pending prompts and visitor session identifiers may use sessionStorage. These are functional storage mechanisms, not a promise that every browser or third-party service uses no cookies.',
   'Analytics are estimates and may be incomplete or inaccurate. They are not a verified count of individual people or a complete record of every interaction.'
  ]],
@@ -29,9 +29,9 @@ const content={
   'Only enter or upload information you are authorised to process. You are responsible for checking that personal and customer information is appropriate for the feature and purpose.'
  ]],
  ['6. Service providers, sharing and external links',[
-  'Information may be processed by service providers that host, secure or operate the portal and its features, including Vercel, Cloudflare, Supabase, Google, Firebase, Cloudinary, Telegram, Tavily and Geoapify, as applicable to the feature. Provider names and integrations may change.',
+  'Information may be processed by service providers that host, secure or operate the portal and its features, including Vercel, Cloudflare, Supabase, Google, Firebase, Cloudinary, Telegram, Tavily, Geoapify, ipwho.is and ipapi.co, as applicable to the feature. Provider names and integrations may change.',
   'Information is not sold by this independent project for advertising. Information may be shared with a service provider to fulfil a feature you request, with an authorised administrator for operational support or security, or where disclosure is required by applicable law.',
-  'The About page may link to external voluntary-support or payment pages. Those pages and payment providers operate independently; their own privacy notices and terms apply.'
+  'The About page may display a voluntary-support QR code generated via an external QR-image service (api.qrserver.com), which receives the encoded payment-link payload in the image request URL. External support and payment pages operate independently under their own privacy notices and terms.'
  ]],
  ['7. Retention, security and your choices',[
   'Information is retained for as long as it is needed for the relevant feature, operational purpose, security, troubleshooting or legal requirements. Different providers and data types may have different retention periods. This policy does not promise a fixed deletion period where one has not been configured or verified.',

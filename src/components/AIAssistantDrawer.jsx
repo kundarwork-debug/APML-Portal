@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Sparkles, ArrowLeft, AlertCircle, LoaderCircle, Send } from 'lucide-react'
 import { aiSupabase, aiSupabaseConfigured } from '../lib/aiSupabase'
 import RateMateAdminStudio from './RateMateAdminStudio'
+import { AI_API_URL } from '../lib/config'
 import './AIAssistantDrawer.css'
 
-const AI_API_URL = 'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
 const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 const createDeviceId = () => {
   try {

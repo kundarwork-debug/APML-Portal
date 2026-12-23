@@ -58,13 +58,29 @@ export async function getApmlAuth() {
   return authPromise
 }
 
+let anonAuthPromise
+export async function ensureApmlAnonymousUser() {
+  const auth = await getApmlAuth()
+  if (auth.currentUser) return auth.currentUser
+  if (!anonAuthPromise) {
+    anonAuthPromise = auth.signInAnonymously()
+      .then(credential => credential.user || auth.currentUser || null)
+      .catch(error => {
+        console.warn('APML anonymous sign-in unavailable:', error?.code || error?.message || error)
+        return null
+      })
+      .finally(() => { anonAuthPromise = null })
+  }
+  return anonAuthPromise
+}
+
 export async function getApmlPresenceServices() {
   const database = await getApmlDatabase()
   const auth = await getApmlAuth()
+  const user = auth.currentUser || await ensureApmlAnonymousUser()
   if (!presencePromise) {
     presencePromise = (async () => {
       const sessionId = (window.crypto?.randomUUID?.() || ('session-' + Date.now() + '-' + Math.random().toString(36).slice(2)))
-      const user = auth.currentUser
       const sessionRef = database.ref(ANALYTICS_ROOT + '/active_sessions/' + sessionId)
       const payload = () => ({ online: true, timestamp: Date.now(), user: user?.displayName || user?.email || 'Guest' })
       await sessionRef.onDisconnect().remove()
@@ -72,10 +88,14 @@ export async function getApmlPresenceServices() {
       const heartbeat = window.setInterval(() => { sessionRef.update(payload()).catch(error => console.warn('APML presence heartbeat failed:', error)) }, 30000)
       window.addEventListener('beforeunload', () => { window.clearInterval(heartbeat); sessionRef.remove().catch(() => {}) }, { once: true })
       return true
-    })().catch(error => { presencePromise = null; throw error })
+    })().catch(error => {
+      console.warn('APML active_sessions presence skipped:', error?.code || error?.message || error)
+      presencePromise = null
+      return false
+    })
   }
   await presencePromise
-  return { database, auth }
+  return { database, auth, user }
 }
 
 function indiaDateKey() {
