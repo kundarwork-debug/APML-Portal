@@ -73,7 +73,7 @@ export default function CarRate() {
         </div>
         <div className="car-field"><label htmlFor="car-category">Vehicle Category</label><select id="car-category" value={category} onChange={e=>{setCategory(e.target.value);setBadge('Selected: '+RATES[e.target.value].name)}}><option value="hatchback">Small Car</option><option value="sedan">Medium Car</option><option value="suv">Big Car</option></select></div>
         <div className="car-field"><label htmlFor="car-distance">Transport Distance (KM)</label><input id="car-distance" type="number" min="1" value={distance} onChange={e=>setDistance(e.target.value)} /></div>
-        <p className="car-search-help">Start typing at least two letters to search the saved Indian car list and live suggestions.</p>
+        <p className="car-search-help">Start typing at least two letters to search the saved Indian car list and live suggestions. Always verify the auto-detected vehicle category (Small / Medium / Big) before sharing a quote.</p>
       </section>
       <section className="car-card car-cost"><div className="car-card-title"><h2><ReceiptText size={19}/> Cost Breakdown</h2></div>
         <div className="car-price-row"><span>Base Rate (Up to 600 KM)</span><b>{money(km ? rate.base : 0)}</b></div>

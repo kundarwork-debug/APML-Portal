@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { getApmlDatabase } from '../lib/firebase'
+import { ensureApmlAnonymousUser, getApmlDatabase } from '../lib/firebase'
 
 const GEO_URL = 'https://ipwho.is/'
 const VISITOR_KEY = 'apml-firebase-visitor-id'
@@ -153,7 +153,7 @@ export default function VisitorAnalyticsTracker() {
           country: geo.country || prior.country || '', countryCode: geo.countryCode || prior.countryCode || '',
           timezone: geo.timezone || prior.timezone || '',
           source: geo.city || geo.region || geo.country ? geo.source : (prior.source || geo.source),
-          trafficClass: 'likely_human', interactionVerified: true, ...device
+          trafficClass: 'likely_human', ...device
         }
       }, undefined, false)
     }
@@ -212,12 +212,13 @@ export default function VisitorAnalyticsTracker() {
     const start = async () => {
       try {
         publishStatus({ state: 'connecting', message: 'Checking visitor session before counting it.', backend: 'portalapml Firebase' })
-        visitorId = getStoredId(VISITOR_KEY, localStorage)
-        const results = await Promise.allSettled([getApmlDatabase(), getIpLocation()])
+        const results = await Promise.allSettled([getApmlDatabase(), ensureApmlAnonymousUser(), getIpLocation()])
         if (!active) return
         if (results[0].status !== 'fulfilled') throw results[0].reason
         database = results[0].value
-        if (results[1].status === 'fulfilled') geo = results[1].value
+        const authUser = results[1].status === 'fulfilled' ? results[1].value : null
+        visitorId = authUser?.uid || getStoredId(VISITOR_KEY, localStorage)
+        if (results[2].status === 'fulfilled') geo = results[2].value
         const date = indiaDateKey()
         if (automation.suspected) {
           publishStatus({ state: 'filtered', message: 'Automated traffic detected; excluded from visitor totals.', backend: 'portalapml Firebase', trafficClass: 'suspected_bot' })

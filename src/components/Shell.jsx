@@ -253,7 +253,7 @@ export default function Shell(){
   const start=async()=>{
    try{
     const presence=await getApmlPresenceServices()
-    if(!active)return
+    if(!active||!presence?.user?.uid)return
     db=presence.database
     let sessionId
     try{sessionId=sessionStorage.getItem('apml_presence_session')}catch(_){}
