@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Activity, CheckCircle2, AlertTriangle, CloudOff, RefreshCw, Globe, Server, Database, Wifi, Package, Smartphone, Sparkles } from 'lucide-react'
 import { AI_API_URL, DRIVE_WORKER_URL } from '../lib/config'
+import './UtilitySystem.css'
 import './SystemHealth.css'
 
 const WORKER_HEALTH = `${DRIVE_WORKER_URL}/health`
@@ -25,6 +26,7 @@ const services = [
   { id: 'pwa', name: 'PWA service worker', icon: Smartphone, detail: 'Checking service-worker registration.' }
 ]
 const label = s => s === 'operational' ? 'Operational' : s === 'degraded' ? 'Degraded' : s === 'offline' ? 'Offline' : 'Checking'
+const badgeTone = s => s === 'operational' ? 'is-good' : s === 'degraded' ? 'is-warn' : s === 'offline' ? 'is-bad' : ''
 const fetchWithTimeout = async (url, options = {}, timeoutMs = 8000) => {
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), timeoutMs)
@@ -39,6 +41,11 @@ export default function SystemHealth() {
   const [status, setStatus] = useState(Object.fromEntries(services.map(s => [s.id, { status: 'checking', value: 'Checking', message: s.detail }])))
   const [overall, setOverall] = useState('checking'), [checked, setChecked] = useState('—'), [busy, setBusy] = useState(false), [history, setHistory] = useState([])
   const [uptime] = useState(Date.now())
+
+  useEffect(() => {
+    document.title = 'System Health | APML Portal'
+  }, [])
+
   const update = (id, next) => setStatus(old => ({ ...old, [id]: next }))
   const refresh = useCallback(async () => {
     setBusy(true); let workerOk = false, aiOk = false, firebaseOk = false, assetFailed = 0, workerMs = 0
@@ -62,7 +69,7 @@ export default function SystemHealth() {
       if (!response.ok) throw new Error('Firebase returned HTTP ' + response.status)
       await response.json(); firebaseOk = true; update('firebase', { status: 'operational', value: elapsed + ' ms', message: 'Firebase analytics daily-log read check responded (write permissions not tested).' })
     } catch (e) { update('firebase', { status: 'degraded', value: 'Unavailable', message: e.message || 'Firebase check failed.' }) }
-    const assetResults = await Promise.all(assets.map(async path => { try { const t = performance.now(), r = await fetchWithTimeout(path, { method: 'HEAD', cache: 'no-store' }); return { ok: r.ok, ms: Math.round(performance.now() - t) } } catch { return { ok: false, ms: 0 } } }))
+    const assetResults = await Promise.all(assets.map(async path => { try { const r = await fetchWithTimeout(path, { method: 'HEAD', cache: 'no-store' }); return { ok: r.ok } } catch { return { ok: false } } }))
     assetFailed = assetResults.filter(x => !x.ok).length
     update('assets', { status: assetFailed ? 'degraded' : 'operational', value: assetFailed ? assetFailed + ' failed' : 'All available', message: assetFailed ? assetFailed + ' of ' + assets.length + ' public assets could not be reached.' : 'All tested public assets responded.' })
     update('portal', { status: 'operational', value: 'Online', message: 'This React page is loaded and responding.' })
@@ -77,11 +84,91 @@ export default function SystemHealth() {
   const max = Math.max(1, ...history)
   const OverallIcon = overall === 'operational' ? CheckCircle2 : overall === 'degraded' ? AlertTriangle : overall === 'offline' ? CloudOff : Activity
   const browser = useMemo(() => { const ua = navigator.userAgent; return /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser' }, [])
-  return <div className="health-page">
-    <header className="health-heading"><div><span className="health-kicker"><Activity size={14} /> OPERATIONS</span><h1>System health</h1><p>A live overview of monitored portal endpoints from this browser.</p></div><div className="health-controls"><span>Auto-refresh · 30 sec</span><button onClick={refresh} disabled={busy}><RefreshCw size={16} className={busy ? 'spin' : ''} /> {busy ? 'Checking…' : 'Refresh now'}</button></div></header>
-    <section className={'health-overall ' + overall}><div className="health-overall-icon"><OverallIcon size={25} /></div><div className="health-overall-copy"><strong>{overall === 'checking' ? 'Checking monitored endpoints…' : overall === 'operational' ? 'All monitored checks passing' : overall === 'degraded' ? 'Some monitored checks need attention' : 'Connection unavailable'}</strong><span>{overall === 'operational' ? 'The portal, Drive Worker, AI Worker health route and Firebase read check responded normally.' : 'Review the service cards below for the latest check results.'}</span></div><b>{label(overall)}</b></section>
-    <section className="health-grid">{services.map(s => { const Icon = s.icon; const item = status[s.id]; return <article className={'health-service ' + item.status} key={s.id}><div className="health-service-top"><span><Icon size={19} /></span><strong>{s.name}</strong><i /></div><div className="health-service-meta"><span>{s.id === 'api' || s.id === 'ai' || s.id === 'firebase' || s.id === 'assets' ? 'Response / state' : 'Status'}</span><b>{item.value}</b></div><p>{item.message}</p></article> })}</section>
-    <section className="health-bottom"><article className="health-panel"><h2>Drive Worker response history</h2><div className="health-bars">{history.length ? history.slice().reverse().map((v, i) => <i key={i} style={{ height: Math.max(5, Math.round(v / max * 52)) + 'px' }} title={v + ' ms'} />) : <span>Waiting for the first check.</span>}</div><small>{history.length ? 'Latest Worker response: ' + history[0] + ' ms · ' + history.length + ' checks in this session' : 'Waiting for the first check.'}</small></article><article className="health-panel"><h2>Runtime details</h2><div className="health-info"><span>Last checked</span><b>{checked}</b></div><div className="health-info"><span>Page uptime</span><b>{Math.floor((Date.now() - uptime) / 60000)} min</b></div><div className="health-info"><span>Browser</span><b>{browser}</b></div><div className="health-info"><span>Service refresh</span><b>30 seconds</b></div></article></section>
-    <p className="health-disclaimer"><strong>Monitoring scope:</strong> Checks verify availability from this browser only. Firebase status checks read access to the analytics daily-log path (not writes). Not checked here: Supabase database queries, Cloudinary upload presets, Telegram delivery, Tavily, Geoapify, or live Gemini generation.</p>
-  </div>
+  const passingCount = services.filter(s => status[s.id]?.status === 'operational').length
+
+  return (
+    <article className="apml-util hlth-page">
+      <header className="ut-header">
+        <div className="ut-header-copy">
+          <span className="ut-eyebrow"><Activity size={13} aria-hidden="true" /> Operations</span>
+          <h1 className="ut-title">System <span>health</span></h1>
+          <p className="ut-subtitle">Live availability overview of monitored APML Portal services checked directly from this browser.</p>
+        </div>
+        <div className="ut-actions">
+          <span className="ut-meta-pill">Auto-refresh · 30 sec</span>
+          <button type="button" className="ut-btn ut-btn-primary" onClick={refresh} disabled={busy}>
+            <RefreshCw size={15} className={busy ? 'ut-spin' : ''} aria-hidden="true" />
+            {busy ? 'Checking…' : 'Refresh now'}
+          </button>
+        </div>
+      </header>
+
+      <section className={`ut-card hlth-overall is-${overall}`} aria-live="polite">
+        <div className="hlth-overall-icon"><OverallIcon size={24} aria-hidden="true" /></div>
+        <div className="hlth-overall-copy">
+          <strong>{overall === 'checking' ? 'Checking monitored endpoints…' : overall === 'operational' ? 'All monitored checks passing' : overall === 'degraded' ? 'Some monitored checks need attention' : 'Connection unavailable'}</strong>
+          <span>{overall === 'operational' ? 'The portal, Drive Worker, AI Worker health route, and Firebase read check responded normally.' : 'Review the individual service cards below for the latest check results.'}</span>
+        </div>
+        <div className="hlth-overall-right">
+          <span className="hlth-count">{passingCount} / {services.length} passing</span>
+          <span className={`ut-badge ${badgeTone(overall)}`}>{label(overall)}</span>
+        </div>
+      </section>
+
+      <section className="hlth-grid" aria-label="Service checks">
+        {services.map(s => {
+          const Icon = s.icon
+          const item = status[s.id]
+          return (
+            <article className={`ut-card hlth-service is-${item.status}`} key={s.id}>
+              <div className="hlth-service-top">
+                <span className="hlth-service-icon"><Icon size={18} aria-hidden="true" /></span>
+                <strong>{s.name}</strong>
+                <span className={`hlth-dot is-${item.status}`} title={label(item.status)} aria-label={label(item.status)} />
+              </div>
+              <div className="hlth-service-meta">
+                <span>{s.id === 'api' || s.id === 'ai' || s.id === 'firebase' || s.id === 'assets' ? 'Response / state' : 'Status'}</span>
+                <b>{item.value}</b>
+              </div>
+              <p className="hlth-service-msg">{item.message}</p>
+            </article>
+          )
+        })}
+      </section>
+
+      <section className="hlth-bottom">
+        <article className="ut-card hlth-panel">
+          <div className="hlth-panel-head">
+            <h2>Drive Worker response history</h2>
+            <span>{history.length ? `${history[0]} ms latest` : 'Pending'}</span>
+          </div>
+          <div className="hlth-bars">
+            {history.length
+              ? history.slice().reverse().map((v, i) => (
+                <i key={i} style={{ height: Math.max(8, Math.round(v / max * 84)) + 'px' }} title={v + ' ms'} />
+              ))
+              : <span className="hlth-empty">Waiting for the first check.</span>}
+          </div>
+          <small>{history.length ? `Latest Worker response: ${history[0]} ms · ${history.length} check${history.length === 1 ? '' : 's'} in this session` : 'Charts update automatically every 30 seconds.'}</small>
+        </article>
+
+        <article className="ut-card hlth-panel">
+          <div className="hlth-panel-head">
+            <h2>Runtime details</h2>
+            <span>Client session</span>
+          </div>
+          <dl className="hlth-dl">
+            <div><dt>Last checked</dt><dd>{checked}</dd></div>
+            <div><dt>Page uptime</dt><dd>{Math.floor((Date.now() - uptime) / 60000)} min</dd></div>
+            <div><dt>Browser</dt><dd>{browser}</dd></div>
+            <div><dt>Service refresh</dt><dd>30 seconds</dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <p className="ut-disclaimer">
+        <strong>Monitoring scope:</strong> Checks verify availability from this browser only. Firebase status checks read access to the analytics daily-log path (not writes). Not checked here: Supabase database queries, Cloudinary upload presets, Telegram delivery, Tavily, Geoapify, or live Gemini generation.
+      </p>
+    </article>
+  )
 }
