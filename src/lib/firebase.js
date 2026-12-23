@@ -29,7 +29,6 @@ function loadFirebaseScript(src, ready) {
 
 let databasePromise
 let authPromise
-let presencePromise
 const ANALYTICS_ROOT = 'analytics'
 
 async function loadCore() {
@@ -78,23 +77,8 @@ export async function getApmlPresenceServices() {
   const database = await getApmlDatabase()
   const auth = await getApmlAuth()
   const user = auth.currentUser || await ensureApmlAnonymousUser()
-  if (!presencePromise) {
-    presencePromise = (async () => {
-      const sessionId = (window.crypto?.randomUUID?.() || ('session-' + Date.now() + '-' + Math.random().toString(36).slice(2)))
-      const sessionRef = database.ref(ANALYTICS_ROOT + '/active_sessions/' + sessionId)
-      const payload = () => ({ online: true, timestamp: Date.now(), user: user?.displayName || user?.email || 'Guest' })
-      await sessionRef.onDisconnect().remove()
-      await sessionRef.set(payload())
-      const heartbeat = window.setInterval(() => { sessionRef.update(payload()).catch(error => console.warn('APML presence heartbeat failed:', error)) }, 30000)
-      window.addEventListener('beforeunload', () => { window.clearInterval(heartbeat); sessionRef.remove().catch(() => {}) }, { once: true })
-      return true
-    })().catch(error => {
-      console.warn('APML active_sessions presence skipped:', error?.code || error?.message || error)
-      presencePromise = null
-      return false
-    })
-  }
-  await presencePromise
+  // Presence is tracked under /presence/{uid}/{sessionId} by Shell.jsx.
+  // Do not create a second browser-writable analytics/active_sessions entry.
   return { database, auth, user }
 }
 

@@ -8,6 +8,8 @@ import './Gallery.css'
 import { EmptyState } from '../components/ui/StateViews'
 import WheelPagination from '../components/ui/WheelPagination'
 import UploadCenter from '../components/UploadCenter'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { mutatePortalData, uploadPortalFile } from '../lib/portalDataApi'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
@@ -20,49 +22,13 @@ const firebaseConfig = {
   measurementId: 'G-GXLWXXBT7P'
 }
 const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
-function getGalleryDb() { return window.firebase.database(window.firebase.app('portalapml-gallery')) }
-async function loadGalleryAuthSdk() {
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-  if (!window.firebase.apps.some(app => app.name === 'portalapml-gallery')) window.firebase.initializeApp(firebaseConfig, 'portalapml-gallery')
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js')
-  return window.firebase
-}
 function usePortalAdminAuth() {
-  const [user, setUser] = useState(null)
-  useEffect(() => {
-    let active = true, unsubscribe = null
-    loadGalleryAuthSdk().then(() => {
-      if (!active) return
-      const auth = window.firebase.auth(window.firebase.app('portalapml-gallery'))
-      auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).then(() => {
-        if (!active) return
-        unsubscribe = auth.onAuthStateChanged(async next => {
-          if (!active) return
-          const email = String(next?.email || '').toLowerCase().trim()
-          if (next && !ADMIN_EMAILS.has(email)) { await auth.signOut(); if (active) setUser(null); return }
-          setUser(next || null)
-        })
-      })
-    }).catch(error => console.error('Gallery admin authentication unavailable:', error))
-    return () => { active = false; if (unsubscribe) unsubscribe() }
-  }, [])
-  const email = String(user?.email || '').toLowerCase().trim()
-  const signIn = async () => {
-    await loadGalleryAuthSdk()
-    const auth = window.firebase.auth(window.firebase.app('portalapml-gallery'))
-    const provider = new window.firebase.auth.GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
-    await auth.signInWithPopup(provider)
-  }
-  const signOut = async () => {
-    await loadGalleryAuthSdk()
-    const auth = window.firebase.auth(window.firebase.app('portalapml-gallery'))
-    await auth.signOut()
-  }
-  return { admin: Boolean(user && ADMIN_EMAILS.has(email)), signIn, signOut }
+  const { user, email } = usePortalAuth()
+  return { admin: ADMIN_EMAILS.has(email), user }
 }
+function getGalleryDb() { return window.firebase.database(window.firebase.app('portalapml-gallery')) }
 const CLOUDINARY_UPLOAD = 'https://api.cloudinary.com/v1_1/wbrmw2pm/auto/upload'
-const DRIVE_API_URL = 'https://apml-drive-api.kundar-work.workers.dev'
+const DRIVE_API_URL = import.meta.env.VITE_APML_API_BASE || 'https://apml-drive-api.kundar-work.workers.dev'
 const FOLDER_STORAGE_KEY = 'apml_branch_gallery_folders_v1'
 const MEDIA_CACHE_KEY = 'apml_branch_gallery_cache_v1'
 const DEFAULT_FOLDERS = [
@@ -142,7 +108,7 @@ export default function GalleryPortal() {
   const [folders, setFolders] = useState(DEFAULT_FOLDERS)
   const [activeFolder, setActiveFolder] = useState('')
   const [uploadFolder, setUploadFolder] = useState('')
-  const { admin, signIn, signOut } = usePortalAdminAuth()
+  const { admin, user } = usePortalAdminAuth()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('Connecting to gallery…')
   const [lightbox, setLightbox] = useState(null)
@@ -279,16 +245,8 @@ export default function GalleryPortal() {
     const folder = requireDestination()
     if (!folder) throw new Error('Select a destination folder first.')
     const isVideo = file.type.startsWith('video/')
-    const form = new FormData()
-    form.append('file', file); form.append('upload_preset', 'apml_drive'); form.append('folder', 'apml-drive')
-    const xhr = new XMLHttpRequest()
-    const data = await new Promise((resolve,reject)=>{
-      xhr.open('POST', CLOUDINARY_UPLOAD)
-      xhr.upload.onprogress = event => { if(event.lengthComputable) onProgress?.(Math.round(event.loaded/event.total*100)) }
-      xhr.onload = ()=>{ let result={};try{result=JSON.parse(xhr.responseText||'{}')}catch{}; if(xhr.status>=200&&xhr.status<300&&result.secure_url)resolve(result);else reject(new Error(result.error?.message||'Cloudinary upload failed (HTTP '+xhr.status+')'))}
-      xhr.onerror=()=>reject(new Error('Network error during upload'));xhr.onabort=()=>reject(new Error('Upload cancelled'));xhr.send(form)
-    })
-    await getGalleryDb().ref('apml_ranked_gallery').push({url:data.secure_url,folder,name:file.name,size:file.size,isVideo,viewsCount:0,downloadsCount:0,timestamp:Date.now()})
+    const data = await uploadPortalFile(user, file, { folder: 'apml-drive', onProgress })
+    await mutatePortalData(user, { resource:'gallery', action:'create', data:{url:data.secure_url,folder,name:file.name,size:file.size,isVideo,viewsCount:0,downloadsCount:0,timestamp:Date.now()} })
     void logApmlAction({action:'Media uploaded',module:'Gallery',item:file.name,details:folder,fileName:file.name,folder,fileSize:file.size,fileType:file.type})
     setUploadStatus('Successfully uploaded '+file.name)
   }
@@ -323,17 +281,14 @@ export default function GalleryPortal() {
     const info = result.value
     const name = info.file.replace(/['"`<>\\]/g, '').trim() || info.file
     try {
-      await getGalleryDb().ref('apml_ranked_gallery').push({
-        url: info.url, folder, name, size: 0, isVideo: info.isVideo,
-        viewsCount: 0, downloadsCount: 0, timestamp: Date.now()
-      })
+      await mutatePortalData(user,{resource:'gallery',action:'create',data:{url:info.url,folder,name,size:0,isVideo:info.isVideo,viewsCount:0,downloadsCount:0,timestamp:Date.now()}})
       void logApmlAction({action:'Media link added',module:'Gallery',item:name,details:folder,fileName:name,folder,fileType:'External link'})
       await driveToast('Catbox media added')
     } catch (error) { await driveAlert('Could not add Catbox link', error.message, 'error') }
   }
   async function metric(item, field) {
     try {
-      await getGalleryDb().ref(`apml_ranked_gallery/${item.key}/${field}`).transaction(value => (Number(value) || 0) + 1)
+      await mutatePortalData(user,{resource:'gallery',action:'increment',id:item.key,field})
     } catch {}
   }
   function openMedia(item) {
@@ -390,7 +345,7 @@ export default function GalleryPortal() {
   }
   async function move(item, folder) {
     try {
-      await getGalleryDb().ref(`apml_ranked_gallery/${item.key}`).update({ folder, trashedAt: folder === 'deleted' ? Date.now() : null })
+      await mutatePortalData(user,{resource:'gallery',action:'update',id:item.key,data:{folder,trashedAt:folder==='deleted'?Date.now():null}})
       void logApmlAction({action:folder==='deleted'?'Media moved to trash':'Media moved',module:'Gallery',item:item.name||'Media',details:folder})
       await driveToast(folder === 'deleted' ? 'Media moved to trash' : 'Media moved')
     } catch (error) { await driveAlert('Could not move media', error.message, 'error') }
@@ -400,7 +355,6 @@ export default function GalleryPortal() {
     if (!confirmed) return
     try {
       if (item.url) {
-        const user = window.firebase?.auth?.(window.firebase.app('portalapml-gallery'))?.currentUser
         if (!user) throw new Error('Admin session expired. Please sign in again.')
         const token = await user.getIdToken()
         const response = await fetch(`${DRIVE_API_URL}/delete`, {
@@ -411,7 +365,7 @@ export default function GalleryPortal() {
         const result = await response.json().catch(() => ({}))
         if (!response.ok || result.ok !== true) throw new Error(result.error || 'Cloudinary could not delete this media. The Gallery record was kept.')
       }
-      await getGalleryDb().ref(`apml_ranked_gallery/${item.key}`).remove()
+      await mutatePortalData(user,{resource:'gallery',action:'delete',id:item.key})
       void logApmlAction({action:'Permanently deleted',module:'Gallery',item:item.name||'Media',details:'Cloudinary asset and Gallery record'})
       await driveToast('Media permanently deleted from Gallery and cloud storage')
     } catch (error) { await driveAlert('Delete failed', error.message, 'error') }
@@ -447,9 +401,7 @@ export default function GalleryPortal() {
           <span><LucideIcon name="videocam" style={{ fontSize: 14 }}/><strong>{videos}</strong> Videos</span>
         </div>
       </div>
-      <button className={admin?'gallery-admin gallery-admin-active':'gallery-admin gallery-google-admin'} onClick={toggleAdmin} disabled={busy} title={admin?'Exit admin':'Sign in with Google'} aria-label={admin?'Exit admin':'Sign in with Google'}>
-        {busy?<span className="admin-button-spinner"/>:admin?<><LucideIcon name="verified_user" style={{ fontSize: 16 }}/> Exit admin</>:<svg className="apml-google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/></svg>}
-      </button>
+
     </header>
 
     <section className="gallery-action-bar">

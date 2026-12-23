@@ -2,27 +2,27 @@
   "rules": {
     "catbox_gdrive_folders": {
       ".read": true,
-      ".write": true
+      ".write": false
     },
     "catbox_gdrive_files": {
       ".read": true,
-      ".write": true
+      ".write": false
     },
     "apml_ranked_gallery": {
       ".read": true,
-      ".write": true
+      ".write": false
     },
     "directory": {
       ".read": true,
-      ".write": true
+      ".write": false
     },
     "field_officers": {
       ".read": true,
-      ".write": true
+      ".write": false
     },
     "Analytics page": {
       "_meta": {
-        ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'anonymous' || (auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com'))) ",
+        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
         ".write": "auth != null && auth.token.firebase.sign_in_provider == 'anonymous' && !data.exists() && newData.child('schemaVersion').val() == 1 && newData.child('timezone').val() == 'Asia/Kolkata' && newData.child('createdAt').isNumber() && newData.child('description').val() == 'Source of truth for all metrics displayed on the APML Analytics page.'",
         ".validate": "newData.hasChildren(['schemaVersion', 'timezone', 'createdAt', 'description'])"
       },
@@ -57,7 +57,7 @@
         }
       },
       "recent_actions": {
-        ".read": true,
+        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))",
         "$actionId": {
           ".write": "auth != null && ((auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')) || (auth.token.firebase.sign_in_provider == 'anonymous' && !data.exists() && newData.exists() && newData.hasChildren(['action','module','item','details','user','timestamp']) && newData.child('action').isString() && newData.child('action').val().length <= 80 && newData.child('module').isString() && newData.child('module').val().length <= 40 && newData.child('item').isString() && newData.child('item').val().length <= 180 && newData.child('details').isString() && newData.child('details').val().length <= 180 && newData.child('user').isString() && newData.child('user').val().length <= 100 && newData.child('timestamp').isNumber())",
           ".validate": "newData.hasChildren(['action','module','item','details','user','timestamp']) && newData.child('action').isString() && newData.child('module').isString() && newData.child('item').isString() && newData.child('details').isString() && newData.child('user').isString() && newData.child('timestamp').isNumber()"
@@ -132,7 +132,7 @@
       }
     },
     "visitor_intelligence": {
-      ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'anonymous' || (auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')))",
+      ".read": "auth != null && (auth.token.firebase.sign_in_provider == 'anonymous' || (auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com' || auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/))))",
       "visitors": {
         "$uid": {
           ".write": "auth != null && auth.uid == $uid && auth.token.firebase.sign_in_provider == 'anonymous'",

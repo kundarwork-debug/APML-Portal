@@ -3,6 +3,8 @@ import ViewportPortal from '../components/ViewportPortal'
 import {Plus,Pencil,Trash2,RotateCcw,LogOut,Search,Phone,Upload,Users,MapPin,Clock3,BriefcaseBusiness,RefreshCw,LoaderCircle} from 'lucide-react'
 import {driveAlert,driveConfirm,driveToast} from '../lib/sweetalert'
 import {syncFirebaseDirectory} from '../lib/firebaseDirectorySync'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { mutatePortalData } from '../lib/portalDataApi'
 import './FieldOfficer.css'
 
 const firebaseConfig = {
@@ -16,44 +18,9 @@ const firebaseConfig = {
  measurementId: 'G-GXLWXXBT7P'
 }
 const ADMIN_EMAILS = new Set(['kundar701@gmail.com','kundar.work@gmail.com'])
-let firebasePromise
-function loadFirebase(){
- if(!firebasePromise)firebasePromise=(async()=>{
-  const add=url=>new Promise((resolve,reject)=>{
-   if(document.querySelector('script[data-apml-src="'+url+'"]'))return resolve()
-   const s=document.createElement('script');s.src=url;s.async=true;s.dataset.apmlSrc=url;s.onload=resolve;s.onerror=()=>reject(new Error('Unable to load Firebase services.'));document.head.appendChild(s)
-  })
-  if(!window.firebase)await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-  if(!window.firebase.database)await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-  if(!window.firebase.auth)await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js')
-  if(!window.firebase.apps.some(app=>app.name==='portalapml-field-officer'))window.firebase.initializeApp(firebaseConfig,'portalapml-field-officer')
-  return window.firebase
- })()
- return firebasePromise
-}
 function usePortalAdminAuth(){
- const [user,setUser]=useState(null)
- useEffect(()=>{
-  let active=true,unsubscribe=null
-  loadFirebase().then(fb=>{
-   if(!active)return
-   const auth=fb.auth(fb.app('portalapml-field-officer'))
-   auth.setPersistence(fb.auth.Auth.Persistence.LOCAL).then(()=>{
-    if(!active)return
-    unsubscribe=auth.onAuthStateChanged(async next=>{
-     if(!active)return
-     const email=String(next?.email||'').toLowerCase().trim()
-     if(next&&!ADMIN_EMAILS.has(email)){await auth.signOut();if(active)setUser(null);return}
-     setUser(next||null)
-    })
-   })
-  }).catch(e=>console.error('Field Officer Firebase auth unavailable:',e))
-  return()=>{active=false;if(unsubscribe)unsubscribe()}
- },[])
- const email=String(user?.email||'').toLowerCase().trim()
- const signIn=async()=>{const fb=await loadFirebase(),auth=fb.auth(fb.app('portalapml-field-officer')),provider=new fb.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(provider)}
- const signOut=async()=>{const fb=await loadFirebase();await fb.auth(fb.app('portalapml-field-officer')).signOut()}
- return {admin:Boolean(user&&ADMIN_EMAILS.has(email)),signIn,signOut}
+ const { user, email, signOut } = usePortalAuth()
+ return { admin: ADMIN_EMAILS.has(email), user, userEmail: email, signOut }
 }
 function logApmlAction(){}
 const empty={name:'',branch:'',apmCode:'N/A',mobile:'',designation:'Marketing Executive',role:'BFO',status:'Active',isDeleted:false}
@@ -64,7 +31,8 @@ function isDeleted(x){return x.isDeleted===true||x.isDeleted==='true'||x.isDelet
 
 export default function FieldOfficer(){
  const [records,setRecords]=useState([]),[query,setQuery]=useState(''),[status,setStatus]=useState('Connecting to live officer directory…'),[busy,setBusy]=useState(false),[edit,setEdit]=useState(null),[toast,setToast]=useState('')
- const { admin, signIn, signOut } = usePortalAdminAuth()
+ const { admin, user, userEmail } = usePortalAdminAuth()
+ const canManage = Boolean(user && userEmail)
  const [ref,setRef]=useState(null),[importing,setImporting]=useState(false),[statusFilter,setStatusFilter]=useState('All')
  useEffect(()=>{let active=true,dbRef=null,handler=null;(async()=>{try{const fb=await loadFirebase();if(!active)return;const db=fb.database(fb.app('portalapml-field-officer'));dbRef=db.ref('field_officers');setRef(dbRef);handler=snap=>{if(!active)return;const v=snap.val()||{};setRecords(Object.entries(v).map(([id,x])=>({...x,id})));setStatus('Live sync connected')};dbRef.on('value',handler,e=>{if(active)setStatus('Unable to load directory: '+e.message)})}catch(e){if(active)setStatus('Firebase connection unavailable. '+e.message)}})();return()=>{active=false;if(dbRef&&handler)dbRef.off('value',handler)}},[])
  useEffect(()=>{if(admin)void syncFirebaseDirectory('portalapml-field-officer','field_officers')},[admin])
@@ -85,9 +53,8 @@ export default function FieldOfficer(){
    notify('Phone number copied');
   }catch{notify('Could not copy number. Please select and copy it manually.')}
  }
- async function toggleAdmin(){setBusy(true);try{if(admin){await signOut();notify('Admin view closed');return}await signIn()}catch(e){try{await driveAlert('Admin sign-in failed',e.message||'Please try again.','error')}catch{notify(e.message||'Admin sign-in failed')}}finally{setBusy(false)}}
- async function save(){if(!ref)return notify('Directory is not connected');const value={...edit,name:edit.name.trim(),branch:edit.branch.trim().toUpperCase(),apmCode:edit.apmCode.trim()||'N/A',mobile:edit.mobile.trim(),role:'BFO'};if(!value.name||!value.branch||!value.mobile)return notify('Name, branch and mobile are required.');setBusy(true);try{if(edit.id)await ref.child(edit.id).update(value);else await ref.push({...value,isDeleted:false});await syncFirebaseDirectory('portalapml-field-officer','field_officers');void logApmlAction({action:edit.id?'Officer updated':'Officer created',module:'Field Officer',item:value.name,details:value.branch});setEdit(null);notify(edit.id?'Officer details updated':'New field officer created')}catch(e){notify('Save failed: '+e.message)}finally{setBusy(false)}}
- async function update(id,patch){if(!ref)return;if(patch.isDeleted===true){const ok=await driveConfirm('Hide this officer?','The contact will disappear from the public directory. It can be restored or permanently deleted from the directory.','Hide contact');if(!ok)return}setBusy(true);try{await ref.child(id).update(patch);await syncFirebaseDirectory('portalapml-field-officer','field_officers');void logApmlAction({action:patch.isDeleted?'Officer hidden':'Officer restored',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify(patch.isDeleted?'Contact hidden from public directory':'Officer restored')}catch(e){notify('Update failed: '+e.message)}finally{setBusy(false)}}
+ async function save(){if(!ref)return notify('Directory is not connected');const value={...edit,name:edit.name.trim(),branch:edit.branch.trim().toUpperCase(),apmCode:edit.apmCode.trim()||'N/A',mobile:edit.mobile.trim(),role:'BFO'};if(!value.name||!value.branch||!value.mobile)return notify('Name, branch and mobile are required.');setBusy(true);try{await mutatePortalData(user,{resource:'field_officers',action:edit.id?'update':'create',...(edit.id?{id:edit.id}:{}),data:edit.id?value:{...value,isDeleted:false}});await syncFirebaseDirectory('portalapml-field-officer','field_officers',user);void logApmlAction({action:edit.id?'Officer updated':'Officer created',module:'Field Officer',item:value.name,details:value.branch});setEdit(null);notify(edit.id?'Officer details updated':'New field officer created')}catch(e){notify('Save failed: '+e.message)}finally{setBusy(false)}}
+ async function update(id,patch){if(!ref)return;if(patch.isDeleted===true){const ok=await driveConfirm('Hide this officer?','The contact will disappear from the public directory. It can be restored or permanently deleted from the directory.','Hide contact');if(!ok)return}setBusy(true);try{await mutatePortalData(user,{resource:'field_officers',action:'update',id,data:patch});await syncFirebaseDirectory('portalapml-field-officer','field_officers',user);void logApmlAction({action:patch.isDeleted?'Officer hidden':'Officer restored',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify(patch.isDeleted?'Contact hidden from public directory':'Officer restored')}catch(e){notify('Update failed: '+e.message)}finally{setBusy(false)}}
  async function importExcel(file){
   if(!ref)return notify('Directory is not connected');
   if(!file)return;
@@ -113,20 +80,20 @@ export default function FieldOfficer(){
     imported.push({name,branch:branch.toUpperCase(),apmCode:pick('apmcode','apm','code')||'N/A',mobile,designation:pick('designation','title')||'Marketing Executive',role:'BFO',status:officerStatus,isDeleted:false});
    }
    if(!imported.length)throw new Error('No valid new officers found. Required columns: Name, Branch and Mobile.');
-   for(let i=0;i<imported.length;i+=25){const updates={};imported.slice(i,i+25).forEach(v=>{updates[ref.push().key]=v});await ref.update(updates)}
-   await syncFirebaseDirectory('portalapml-field-officer','field_officers');
+   for(let i=0;i<imported.length;i+=25){const updates={};imported.slice(i,i+25).forEach(v=>{updates[ref.push().key]=v});await mutatePortalData(user,{resource:'field_officers',action:'batch',data:updates})}
+   await syncFirebaseDirectory('portalapml-field-officer','field_officers',user);
    void logApmlAction({action:'Excel import completed',module:'Field Officer',item:imported.length+' officers'})
    notify('Imported '+imported.length+' officers'+(skipped.length?' · skipped '+skipped.length+' invalid/duplicate rows':''));
   }catch(e){notify('Excel import failed: '+e.message)}finally{setImporting(false)}
  }
- async function permanentlyDelete(id){if(!ref)return;const ok=await driveConfirm('Delete officer permanently?','This removes the record from Firebase and cannot be undone.','Delete forever');if(!ok)return;setBusy(true);try{await ref.child(id).remove();await syncFirebaseDirectory('portalapml-field-officer','field_officers');void logApmlAction({action:'Officer permanently deleted',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify('Officer permanently deleted')}catch(e){notify('Delete failed: '+e.message)}finally{setBusy(false)}}
+ async function permanentlyDelete(id){if(!ref)return;const ok=await driveConfirm('Delete officer permanently?','This removes the record from Firebase and cannot be undone.','Delete forever');if(!ok)return;setBusy(true);try{await mutatePortalData(user,{resource:'field_officers',action:'delete',id});await syncFirebaseDirectory('portalapml-field-officer','field_officers',user);void logApmlAction({action:'Officer permanently deleted',module:'Field Officer',item:records.find(row=>row.id===id)?.name||'Officer'});notify('Officer permanently deleted')}catch(e){notify('Delete failed: '+e.message)}finally{setBusy(false)}}
  return <main className="fo-page">
   <header className="fo-head"><div className="fo-heading-copy"><div className="fo-eyebrow"><Users size={14}/> APML PEOPLE DIRECTORY</div><h1 className="fo-title">Field Officer <span>Directory</span></h1>
    <div className="fo-stats"><span><Users size={14}/><strong>{activeCount.toLocaleString('en-IN')}</strong> Active officers</span><span><MapPin size={14}/><strong>{branchCount.toLocaleString('en-IN')}</strong> Branches</span><span><Clock3 size={14}/><strong>{leaveCount.toLocaleString('en-IN')}</strong> On leave / associate</span></div>
-  </div><button className={admin?'fo-admin':'fo-admin fo-google-admin'} onClick={toggleAdmin} disabled={busy} title={admin?'Exit admin':'Sign in with Google'} aria-label={admin?'Exit admin':'Sign in with Google'}>{busy?<RefreshCw size={17} className="fo-admin-spinner"/>:admin?<><LogOut size={15}/> Exit admin</>:<svg className="fo-google-mark" viewBox="0 0 48 48" role="img" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/></svg>}</button></header>
+  </div></header>
   <section className="fo-action-bar"><div className="fo-action-intro"><span className="fo-action-icon"><BriefcaseBusiness size={19}/></span><div><strong>Officer directory</strong><small>Search, contact and manage branch officer records</small></div></div>
    <div className="fo-action-buttons"><label className="fo-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search name, branch, APM code or mobile…"/></label>
-    <><button className="fo-action fo-action-primary" onClick={()=>setEdit({...empty})}><Plus size={15}/> Create officer</button>{admin&&<label className="fo-action fo-action-primary fo-import-label"><Upload size={15}/>{importing?'Importing…':'Import Excel'}<input type="file" accept=".xlsx,.xls,.csv" disabled={importing||busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';importExcel(f)}} hidden/></label>}</>
+    <><button className="fo-action fo-action-primary" onClick={()=>setEdit({...empty})}><Plus size={15}/> Create officer</button>{canManage&&<label className="fo-action fo-action-primary fo-import-label"><Upload size={15}/>{importing?'Importing…':'Import Excel'}<input type="file" accept=".xlsx,.xls,.csv" disabled={importing||busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';importExcel(f)}} hidden/></label>}</>
    </div>
   </section>
   <div className="fo-toolbar"><div className="fo-filter-tabs">{['All','Active','Assco','Leave','Left',...(admin?['Deleted']:[])].map(x=><button key={x} className={statusFilter===x?'selected':''} onClick={()=>setStatusFilter(x)}>{x==='All'?'All officers':x}</button>)}</div>

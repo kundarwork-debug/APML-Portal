@@ -8,6 +8,8 @@ import { EmptyState } from '../components/ui/StateViews'
 import WheelPagination from '../components/ui/WheelPagination'
 import DriveFilePreview from '../components/DriveFilePreview'
 import UploadCenter from '../components/UploadCenter'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { mutatePortalData, uploadPortalFile } from '../lib/portalDataApi'
 import '../components/UploadCenter.css'
 const cfg={apiKey:'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM',authDomain:'portalapml.firebaseapp.com',databaseURL:'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'portalapml',storageBucket:'portalapml.firebasestorage.app',messagingSenderId:'461187970356',appId:'1:461187970356:web:e9dfc58a502fd3e04d2161',measurementId:'G-GXLWXXBT7P'}
 const ADMIN_EMAILS=new Set(['kundar.work@gmail.com','kundar701@gmail.com'])
@@ -20,41 +22,15 @@ async function loadPortalDriveFirebase(){
  return window.firebase
 }
 function usePortalDriveAdminAuth(){
- const [user,setUser]=useState(null)
- useEffect(()=>{
-  let active=true,unsubscribe=null
-  loadPortalDriveFirebase().then(firebase=>{
-   if(!active)return
-   const auth=firebase.auth(firebase.app('portalapml-drive'))
-   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>{
-    if(!active)return
-    unsubscribe=auth.onAuthStateChanged(async next=>{
-     if(!active)return
-     const email=String(next?.email||'').toLowerCase().trim()
-     if(next&&!ADMIN_EMAILS.has(email)){await auth.signOut();if(active)setUser(null);return}
-     setUser(next||null)
-    })
-   })
-  }).catch(error=>console.error('Drive admin authentication unavailable:',error))
-  return()=>{active=false;if(unsubscribe)unsubscribe()}
- },[])
- const email=String(user?.email||'').toLowerCase().trim()
- const signIn=async()=>{
-  const firebase=await loadPortalDriveFirebase()
-  const auth=firebase.auth(firebase.app('portalapml-drive'))
-  const provider=new firebase.auth.GoogleAuthProvider()
-  provider.setCustomParameters({prompt:'select_account'})
-  await auth.signInWithPopup(provider)
- }
- const signOut=async()=>{const firebase=await loadPortalDriveFirebase();await firebase.auth(firebase.app('portalapml-drive')).signOut()}
- return {admin:Boolean(user&&ADMIN_EMAILS.has(email)),signIn,signOut}
+ const { user, email, signOut } = usePortalAuth()
+ return { admin: ADMIN_EMAILS.has(email), user, signOut }
 }
-const cloud='wbrmw2pm',preset='apml_drive',base='https://apml-drive-api.kundar-work.workers.dev';
+const cloud='wbrmw2pm',preset='apml_drive',base=import.meta.env.VITE_APML_API_BASE||'https://apml-drive-api.kundar-work.workers.dev';
 const isProtectedFolderName=name=>['prasad','quotation'].includes(String(name||'').trim().toLowerCase());
 const isBugFolder=folder=>String(folder?.name||'').trim().toLowerCase()==='bug reports'||folder?.isHidden===true;
 const isImage=x=>/\.(png|jpe?g|gif|webp|avif|svg)$/i.test((x.name||'')+' '+(x.fileId||''));const isVideo=x=>/\.(mp4|mov|webm|m4v)$/i.test((x.name||'')+' '+(x.fileId||''))
 function script(src){return new Promise((ok,no)=>{let s=[...document.scripts].find(x=>x.src===src);const ready=()=>src.includes('firebase-auth')?!!window.firebase?.auth:src.includes('firebase-database')?!!window.firebase?.database:src.includes('firebase-app')?!!window.firebase?.apps:!!s?.dataset.loaded;if(ready()){ok();return}if(s){s.addEventListener('load',ok,{once:true});s.addEventListener('error',no,{once:true});return}s=document.createElement('script');s.src=src;s.onload=()=>{s.dataset.loaded='1';ok()};s.onerror=no;document.head.append(s)})}
-export default function DrivePortal(){const [folders,setFolders]=useState([]),[files,setFiles]=useState([]),[downloadingKey,setDownloadingKey]=useState(null),[parent,setParent]=useState('root'),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[status,setStatus]=useState('Connecting to cloud drive…'),[page,setPage]=useState(1),[searchOpen,setSearchOpen]=useState(false),[search,setSearch]=useState('');const input=useRef();const [uploadOpen,setUploadOpen]=useState(false);const [previewFile,setPreviewFile]=useState(null);const [pageSize,setPageSize]=useState(()=>window.innerWidth<=760?6:window.innerWidth<=1200?12:15);const {admin,signIn,signOut}=usePortalDriveAdminAuth()
+export default function DrivePortal(){const [folders,setFolders]=useState([]),[files,setFiles]=useState([]),[downloadingKey,setDownloadingKey]=useState(null),[parent,setParent]=useState('root'),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[status,setStatus]=useState('Connecting to cloud drive…'),[page,setPage]=useState(1),[searchOpen,setSearchOpen]=useState(false),[search,setSearch]=useState('');const input=useRef();const [uploadOpen,setUploadOpen]=useState(false);const [previewFile,setPreviewFile]=useState(null);const [pageSize,setPageSize]=useState(()=>window.innerWidth<=760?6:window.innerWidth<=1200?12:15);const {admin,user}=usePortalDriveAdminAuth()
  const isQuotationFolder=(folder)=>{if(!folder)return false;let current=folder,seen=new Set();while(current&&current.key&&!seen.has(current.key)){if(isProtectedFolderName(current.name))return true;seen.add(current.key);current=folders.find(f=>f.key===(current.parentId||'root'))}return false};
  const isQuotationFile=(file)=>{if(!file)return false;let id=file.parentId||file.prevParentId||'root';if(id==='deleted')id=file.prevParentId||'root';let seen=new Set();while(id&&id!=='root'&&id!=='deleted'&&!seen.has(id)){seen.add(id);const folder=folders.find(f=>f.key===id);if(!folder)return false;if(isProtectedFolderName(folder.name))return true;id=folder.parentId||'root'}return false};
  const isBugFile=(file)=>{if(!file)return false;let id=file.parentId||file.prevParentId||'root';if(id==='deleted')id=file.prevParentId||'root';const seen=new Set();while(id&&id!=='root'&&id!=='deleted'&&!seen.has(id)){seen.add(id);const folder=folders.find(f=>f.key===id);if(!folder)return false;if(isBugFolder(folder))return true;id=folder.parentId||'root'}return false};
@@ -69,7 +45,6 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
  const searchFolders=useMemo(()=>normalizedSearch?folders.filter(x=>x.parentId!=='deleted'&&(admin||!isBugFolder(x))&&String(x.name||'').toLowerCase().includes(normalizedSearch)):hereFolders,[folders,normalizedSearch,hereFolders,admin]);
  const searchFiles=useMemo(()=>normalizedSearch?files.filter(x=>x.parentId!=='deleted'&&(admin||!isBugFile(x))&&String(x.name||'').toLowerCase().includes(normalizedSearch)).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)):hereFiles,[files,normalizedSearch,hereFiles,admin]);
  const trash=admin&&parent==='deleted';const pageFiles=trash?files.filter(x=>x.parentId==='deleted').sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)):searchFiles;const pageCount=Math.max(1,Math.ceil(pageFiles.length/pageSize));const pagedFiles=pageFiles.slice((Math.min(page,pageCount)-1)*pageSize,Math.min(page,pageCount)*pageSize);const total=folders.filter(x=>x.parentId!=='deleted'&&(admin||!isBugFolder(x))).length+files.filter(x=>x.parentId!=='deleted'&&(admin||!isBugFile(x))).length
- async function adminToggle(){setBusy(true);try{if(admin){await signOut();if(parent==='deleted')setParent('root')}else{await signIn()}}catch(e){try{await driveAlert('Admin sign-in failed',e.message,'error')}catch{setStatus(e.message)}}finally{setBusy(false)}}
  async function downloadFile(item){
   if(!item?.fileId){await driveAlert('File unavailable','The file URL is missing.','error');return}
   if(downloadingKey)return;
@@ -106,17 +81,16 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
    setDownloadingKey(null);
   }
  }
- async function createFolder(){try{const name=await driveInput('Create new folder',{placeholder:'Folder name',confirmText:'Create folder'});if(!name)return;await getPortalDriveDb().ref('catbox_gdrive_folders').push({name,parentId:parent,timestamp:Date.now()});void logApmlAction({action:'Folder created',module:'Drive',item:name});await driveToast('Folder created')}catch(e){await driveAlert('Could not create folder',e.message,'error')}}
- async function uploadFile(file,onProgress){if(!file)return;const video=(file.type||'').startsWith('video/');if(file.size>(video?100:10)*1024*1024)throw Error('File exceeds the '+(video?'100':'10')+' MB limit');const form=new FormData();form.append('file',file);form.append('upload_preset',preset);form.append('folder','apml-drive');const xhr=new XMLHttpRequest();const data=await new Promise((resolve,reject)=>{xhr.open('POST','https://api.cloudinary.com/v1_1/'+cloud+'/auto/upload');xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress?.(Math.round(e.loaded/e.total*100))};xhr.onload=()=>{let result={};try{result=JSON.parse(xhr.responseText||'{}')}catch{}if(xhr.status>=200&&xhr.status<300&&result.secure_url)resolve(result);else reject(new Error(result.error?.message||'Cloudinary upload failed (HTTP '+xhr.status+')'))};xhr.onerror=()=>reject(new Error('Network error during upload'));xhr.onabort=()=>reject(new Error('Upload cancelled'));xhr.send(form)});await getPortalDriveDb().ref('catbox_gdrive_files').push({fileId:data.secure_url,parentId:parent,name:file.name,size:file.size||0,timestamp:Date.now()});void logApmlAction({action:'File uploaded',module:'Drive',item:file.name,fileName:file.name,folder:folders.find(folder=>folder.key===parent)?.name||'My Drive',fileSize:file.size,fileType:file.type});}
- async function move(item,type){const confirmed=await driveConfirm('Move to Trash?',`“${item.name||'This item'}” will be moved to Trash Archive.`,'Move to trash');if(!confirmed)return;const ref=getPortalDriveDb().ref(type==='folder'?'catbox_gdrive_folders':'catbox_gdrive_files').child(item.key);try{await ref.update({parentId:'deleted',prevParentId:item.parentId||'root',trashedAt:Date.now()});void logApmlAction({action:'Moved to trash',module:'Drive',item:item.name||'File'});await driveToast('Moved to Trash')}catch(e){await driveAlert('Move failed',e.message,'error')}}
- async function rename(item,type){try{const name=await driveInput('Rename '+(type==='folder'?'folder':'file'),{value:item.name||'',placeholder:'Enter a new name',confirmText:'Save changes'});if(!name||name===(item.name||''))return;await getPortalDriveDb().ref((type==='folder'?'catbox_gdrive_folders':'catbox_gdrive_files')+'/'+item.key).update({name});void logApmlAction({action:'Renamed',module:'Drive',item:name,details:'Previous name: '+(item.name||'')});await driveToast('Name updated')}catch(e){await driveAlert('Rename failed',e.message,'error')}}
- async function restore(item,type){const p=item.prevParentId||'root';try{await getPortalDriveDb().ref((type==='folder'?'catbox_gdrive_folders':'catbox_gdrive_files')+'/'+item.key).update({parentId:p,prevParentId:null,trashedAt:null});void logApmlAction({action:'Restored from trash',module:'Drive',item:item.name||'File'});await driveToast('Item restored')}catch(e){await driveAlert('Restore failed',e.message,'error')}}
- async function addLink(){try{const raw=await driveInput('Add Catbox / direct link',{placeholder:'https://…',confirmText:'Add link',maxLength:2000});if(!raw)return;let url;try{url=new URL(raw);if(!['http:','https:'].includes(url.protocol))throw Error('Use a valid http or https link.')}catch(e){await driveAlert('Invalid link',e.message||'Please enter a valid full URL.','error');return}const name=decodeURIComponent(url.pathname.split('/').filter(Boolean).pop()||'file');await getPortalDriveDb().ref('catbox_gdrive_files').push({fileId:url.href,parentId:parent,name,size:0,timestamp:Date.now(),source:'link'});await driveToast('Link added to Drive')}catch(e){await driveAlert('Could not save link',e.message,'error')}}async function dropFile(e,folderKey){e.preventDefault();const key=e.dataTransfer.getData('text/plain');if(!key)return;try{await getPortalDriveDb().ref('catbox_gdrive_files/'+key).update({parentId:folderKey,trashedAt:null,prevParentId:null});await driveToast('File moved')}catch(e){await driveAlert('Could not move file',e.message,'error')}}async function permanent(item,type){
+ async function createFolder(){try{const name=await driveInput('Create new folder',{placeholder:'Folder name',confirmText:'Create folder'});if(!name)return;await mutatePortalData(user,{resource:'driveFolders',action:'create',data:{name,parentId:parent,timestamp:Date.now()}});void logApmlAction({action:'Folder created',module:'Drive',item:name});await driveToast('Folder created')}catch(e){await driveAlert('Could not create folder',e.message,'error')}}
+ async function uploadFile(file,onProgress){if(!file)return;const video=(file.type||'').startsWith('video/');if(file.size>(video?100:10)*1024*1024)throw Error('File exceeds the '+(video?'100':'10')+' MB limit');const data=await uploadPortalFile(user,file,{folder:'apml-drive',onProgress});await mutatePortalData(user,{resource:'driveFiles',action:'create',data:{fileId:data.secure_url,parentId:parent,name:file.name,size:file.size||0,timestamp:Date.now()}});void logApmlAction({action:'File uploaded',module:'Drive',item:file.name,fileName:file.name,folder:folders.find(folder=>folder.key===parent)?.name||'My Drive',fileSize:file.size,fileType:file.type});}
+ async function move(item,type){const confirmed=await driveConfirm('Move to Trash?',`“${item.name||'This item'}” will be moved to Trash Archive.`,'Move to trash');if(!confirmed)return;try{await mutatePortalData(user,{resource:type==='folder'?'driveFolders':'driveFiles',action:'update',id:item.key,data:{parentId:'deleted',prevParentId:item.parentId||'root',trashedAt:Date.now()}});void logApmlAction({action:'Moved to trash',module:'Drive',item:item.name||'File'});await driveToast('Moved to Trash')}catch(e){await driveAlert('Move failed',e.message,'error')}}
+ async function rename(item,type){try{const name=await driveInput('Rename '+(type==='folder'?'folder':'file'),{value:item.name||'',placeholder:'Enter a new name',confirmText:'Save changes'});if(!name||name===(item.name||''))return;await mutatePortalData(user,{resource:type==='folder'?'driveFolders':'driveFiles',action:'update',id:item.key,data:{name}});void logApmlAction({action:'Renamed',module:'Drive',item:name,details:'Previous name: '+(item.name||'')});await driveToast('Name updated')}catch(e){await driveAlert('Rename failed',e.message,'error')}}
+ async function restore(item,type){const p=item.prevParentId||'root';try{await mutatePortalData(user,{resource:type==='folder'?'driveFolders':'driveFiles',action:'update',id:item.key,data:{parentId:p,prevParentId:null,trashedAt:null}});void logApmlAction({action:'Restored from trash',module:'Drive',item:item.name||'File'});await driveToast('Item restored')}catch(e){await driveAlert('Restore failed',e.message,'error')}}
+ async function addLink(){try{const raw=await driveInput('Add Catbox / direct link',{placeholder:'https://…',confirmText:'Add link',maxLength:2000});if(!raw)return;let url;try{url=new URL(raw);if(!['http:','https:'].includes(url.protocol))throw Error('Use a valid http or https link.')}catch(e){await driveAlert('Invalid link',e.message||'Please enter a valid full URL.','error');return}const name=decodeURIComponent(url.pathname.split('/').filter(Boolean).pop()||'file');await mutatePortalData(user,{resource:'driveFiles',action:'create',data:{fileId:url.href,parentId:parent,name,size:0,timestamp:Date.now(),source:'link'}});await driveToast('Link added to Drive')}catch(e){await driveAlert('Could not save link',e.message,'error')}}async function dropFile(e,folderKey){e.preventDefault();const key=e.dataTransfer.getData('text/plain');if(!key)return;try{await mutatePortalData(user,{resource:'driveFiles',action:'update',id:key,data:{parentId:folderKey,trashedAt:null,prevParentId:null}});await driveToast('File moved')}catch(e){await driveAlert('Could not move file',e.message,'error')}}async function permanent(item,type){
    if(!admin){await driveAlert('Administrator access required','Only an administrator can permanently delete Drive items.','warning');return}
    const confirmed=await driveConfirm('Delete permanently?',`“${item.name||'This item'}” and its contents will be permanently deleted. This cannot be undone.`,'Delete permanently');
    if(!confirmed)return;
    try{
-    const user=window.firebase?.auth?.(window.firebase.app('portalapml-drive'))?.currentUser;
     if(!user)throw new Error('Admin session expired. Please sign in again.');
     const token=await user.getIdToken();
     const folderKeys=new Set();
@@ -142,7 +116,7 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
      folderKeys.forEach(key=>{updates['catbox_gdrive_folders/'+key]=null});
      filesToDelete.forEach(file=>{updates['catbox_gdrive_files/'+file.key]=null});
     }else updates['catbox_gdrive_files/'+item.key]=null;
-    await getPortalDriveDb().ref().update(updates);
+    await mutatePortalData(user,{resource:'driveFiles',action:'batch',updates});
     void logApmlAction({action:'Permanently deleted',module:'Drive',item:item.name||'File',details:type==='folder'?'Folder and contents':'File'});
     await driveToast(type==='folder'?'Folder and all contents permanently deleted':'File permanently deleted from Drive and cloud storage');
    }catch(e){await driveAlert('Delete failed',e.message,'error')}
@@ -177,7 +151,7 @@ export default function DrivePortal(){const [folders,setFolders]=useState([]),[f
      <span className="drive-stat"><HardDrive size={14}/> <strong>{(folderBytes/1048576).toFixed(1)} MB</strong> Stored</span>
     </div>
    </div>
-   <button className={admin?'drive-admin drive-admin-active':'drive-admin drive-google-admin'} onClick={adminToggle} disabled={busy} title={admin?'Exit admin':'Sign in with Google'} aria-label={admin?'Exit admin':'Sign in with Google'}>{busy?<span className="admin-button-spinner"/>:admin?<><ShieldCheck size={16}/> Exit admin</>:<svg className="apml-google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12z"/></svg>}</button>
+
   </header>
   <section className="drive-action-bar">
    <nav className="drive-breadcrumb" aria-label="Drive location">

@@ -3,8 +3,8 @@ import { AlertTriangle, CheckCircle2, Cloud, Download, ExternalLink, FileSearch,
 import { getApmlAuth } from '../lib/firebase'
 import './StorageManager.css'
 
-const API='https://apml-drive-api.kundar-work.workers.dev/storage-audit'
-const DELETE_API='https://apml-drive-api.kundar-work.workers.dev/delete'
+const API=(import.meta.env.VITE_APML_API_BASE||'https://apml-drive-api.kundar-work.workers.dev')+'/storage-audit'
+const DELETE_API=(import.meta.env.VITE_APML_API_BASE||'https://apml-drive-api.kundar-work.workers.dev')+'/delete'
 const formatBytes=value=>{
  const bytes=Math.max(0,Number(value)||0)
  if(!bytes)return '0 B'
