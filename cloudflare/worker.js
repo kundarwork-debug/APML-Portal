@@ -239,13 +239,8 @@ async function trimQuotations(env) {
     }
   }
 
-  const isPdf = file => {
-    const name = String(file?.name || file?.fileName || '').toLowerCase();
-    const url = String(file?.fileId || file?.url || file?.secure_url || '').toLowerCase();
-    return name.endsWith('.pdf') || url.split('?')[0].endsWith('.pdf') || String(file?.mimeType || '').toLowerCase() === 'application/pdf';
-  };
   const quotationFiles = Object.entries(files).filter(([, file]) =>
-    file && quotationFolderIds.has(file.parentId) && isPdf(file)
+    file && !file.trashedAt && quotationFolderIds.has(file.parentId)
   ).map(([key, file]) => {
     const url = file.fileId || file.url || file.secure_url || '';
     return { key, file, asset: parseCloudinaryUrl(url), timestamp: Number(file.timestamp || file.createdAt || file.uploadedAt || 0) };
@@ -255,7 +250,7 @@ async function trimQuotations(env) {
     return { ok: true, scanned: quotationFiles.length, kept: quotationFiles.length, trimmed: 0, cloudinaryDeleted: 0, sharedAssetsPreserved: 0 };
   }
   if (quotationFiles.some(item => !Number.isFinite(item.timestamp) || item.timestamp <= 0)) {
-    return { ok: false, scanned: quotationFiles.length, error: 'Some quotation PDFs have no valid upload timestamp. Cleanup was stopped to avoid deleting the wrong files.' };
+    return { ok: false, scanned: quotationFiles.length, error: 'Some quotation files have no valid upload timestamp. Cleanup was stopped to avoid deleting the wrong files.' };
   }
 
   const oldest = quotationFiles.sort((a, b) => a.timestamp - b.timestamp || a.key.localeCompare(b.key));
@@ -325,6 +320,16 @@ async function trimQuotations(env) {
   if (!ok) console.error('APML quotation retention cleanup incomplete:', JSON.stringify(summary));
   else console.log('APML quotation retention cleanup completed:', JSON.stringify(summary));
   return summary;
+}
+
+let quotationTrimInFlight = null;
+function runQuotationTrimSerialized(env) {
+  if (!quotationTrimInFlight) {
+    quotationTrimInFlight = trimQuotations(env).finally(() => {
+      quotationTrimInFlight = null;
+    });
+  }
+  return quotationTrimInFlight;
 }
 
 const TRASH_RETENTION_MS = 60 * 24 * 60 * 60 * 1000;
@@ -431,10 +436,24 @@ async function tgSendPhoto(env, chatId, photo, caption) {
 
 
 
-// Delayed quotation PDF delivery. PDFs are kept briefly in KV (max 8 MB each)
-// and delivered by the minute cron; this endpoint never blocks PDF generation.
+// Quotation PDF delivery. PDFs are delivered immediately via ctx.waitUntil when
+// queued; KV is only retained for retry if Telegram fails or rate-limits.
 const QUOTE_PDF_PREFIX = 'quotation_pdf_job:';
-async function handleQuotationPdfQueue(request, env) {
+async function sendAndFinalizeQuotationPdfJob(env, keyName, job) {
+  const kv = env.ANNOUNCE_KV;
+  if (!kv || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const result = await sendTelegramPdf(env, job);
+  if (result.ok) { await kv.delete(keyName); return; }
+  job.attempts = (Number(job.attempts) || 0) + 1;
+  if (job.attempts >= 5) {
+    await kv.delete(keyName);
+    console.error('Delayed quotation PDF delivery abandoned after retries:', job.id, result.error || 'retry limit');
+    return;
+  }
+  job.dueAt = Date.now() + Math.max(30, Number(result.retryAfter) || 60) * 1000;
+  await kv.put(keyName, JSON.stringify(job), { expirationTtl: 86400 });
+}
+async function handleQuotationPdfQueue(request, env, ctx) {
   if (!tgOriginAllowed(request)) return json({ok:false,error:'Origin not allowed'},403);
   if (!env.ANNOUNCE_KV || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return json({ok:false,error:'Background PDF delivery is not configured'},503);
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
@@ -453,9 +472,13 @@ async function handleQuotationPdfQueue(request, env) {
   const bytes=new Uint8Array(await file.arrayBuffer());
   let binary='';
   for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  const keyName=QUOTE_PDF_PREFIX+id;
   const job={id,fileName:clean(file.name,150)||'Quotation.pdf',caption:'🧾 <b>APML Quotation</b>\n📄 '+tgEsc(clean(metadata.quotationNo,80)||'Quotation')+'\n👤 '+tgEsc(clean(metadata.customer,100)||'Customer')+'\n🏢 '+tgEsc(clean(metadata.company,100))+'\n🚚 '+tgEsc(clean(metadata.route,160))+'\n💰 '+tgEsc(clean(metadata.total,60))+'\n🕒 '+tgTime(),pdfBase64:btoa(binary),dueAt:Date.now(),attempts:0,createdAt:Date.now()};
-  await env.ANNOUNCE_KV.put(QUOTE_PDF_PREFIX+id,JSON.stringify(job),{expirationTtl:3600});
+  await env.ANNOUNCE_KV.put(keyName,JSON.stringify(job),{expirationTtl:86400});
   await env.ANNOUNCE_KV.put(rateKey,String(count+1),{expirationTtl:3600});
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(sendAndFinalizeQuotationPdfJob(env, keyName, job).catch(error => console.error('Immediate quotation PDF delivery failed:', id, error)));
+  }
   return json({ok:true,id,dueAt:job.dueAt,delaySeconds:0});
 }
 async function sendTelegramPdf(env,job) {
@@ -492,19 +515,14 @@ async function processQuotationPdfJobs(env) {
     if(!raw) continue;
     let job; try { job=JSON.parse(raw); } catch { await kv.delete(key.name); continue; }
     if(Number(job.dueAt)>Date.now()) continue;
-    const result=await sendTelegramPdf(env,job);
-    if(result.ok) { await kv.delete(key.name); continue; }
-    job.attempts=(Number(job.attempts)||0)+1;
-    if(job.attempts>=5) { await kv.delete(key.name); console.error('Delayed quotation PDF delivery abandoned after retries:',job.id,result.error||'retry limit'); continue; }
-    job.dueAt=Date.now()+Math.max(30,Number(result.retryAfter)||60)*1000;
-    await kv.put(key.name,JSON.stringify(job),{expirationTtl:3600});
+    await sendAndFinalizeQuotationPdfJob(env, key.name, job);
   }
 }
 
 
 const RATEMATE_JOB_PREFIX = 'ratemate_job:';
 
-async function handleRateMateQueue(request, env) {
+async function handleRateMateQueue(request, env, ctx) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return json({ ok: false, error: 'Authentication required' }, 401);
 
@@ -585,6 +603,9 @@ async function handleRateMateQueue(request, env) {
   }
 
   await env.ANNOUNCE_KV.put(key, JSON.stringify(job), { expirationTtl: 604800 });
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(finalizeRateMateJob(env, key, job).catch(error => console.error('Immediate RateMate Telegram delivery failed:', jobId, error)));
+  }
   return json({ ok: true, queued: true, jobId });
 }
 
@@ -625,6 +646,34 @@ async function sendTelegramTxt(env, job) {
   }
 }
 
+async function finalizeRateMateJob(env, keyName, job) {
+  const kv = env.ANNOUNCE_KV;
+  if (!kv || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const result = job.type === 'activity'
+    ? await tgSendMessage(env, env.TELEGRAM_CHAT_ID, { text: job.text })
+    : await sendTelegramTxt(env, job);
+
+  if (result && result.ok) {
+    await kv.put('ratemate_done:' + job.id, '1', { expirationTtl: 2592000 });
+    await kv.delete(keyName);
+    return;
+  }
+
+  job.attempts = (Number(job.attempts) || 0) + 1;
+  if (job.attempts >= 10) {
+    await kv.put('ratemate_failed:' + job.id, JSON.stringify({
+      id: job.id, type: job.type, failedAt: Date.now(),
+      error: result?.data?.description || result?.error || 'retry limit'
+    }), { expirationTtl: 2592000 });
+    await kv.delete(keyName);
+    console.error('RateMate Telegram job exhausted retries:', job.id);
+    return;
+  }
+  const retryAfter = Number(result?.data?.parameters?.retry_after || result?.retryAfter || 60);
+  job.dueAt = Date.now() + Math.max(30, retryAfter) * 1000;
+  await kv.put(keyName, JSON.stringify(job), { expirationTtl: 604800 });
+}
+
 async function processRateMateJobs(env) {
   const kv = env.ANNOUNCE_KV;
   if (!kv || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
@@ -648,31 +697,7 @@ async function processRateMateJobs(env) {
   await kv.put(lockKey, '1', { expirationTtl: 55 });
 
   try {
-    const item = jobs[0];
-    const job = item.job;
-    const result = job.type === 'activity'
-      ? await tgSendMessage(env, env.TELEGRAM_CHAT_ID, { text: job.text })
-      : await sendTelegramTxt(env, job);
-
-    if (result && result.ok) {
-      await kv.put('ratemate_done:' + job.id, '1', { expirationTtl: 2592000 });
-      await kv.delete(item.key);
-      return;
-    }
-
-    job.attempts = (Number(job.attempts) || 0) + 1;
-    if (job.attempts >= 10) {
-      await kv.put('ratemate_failed:' + job.id, JSON.stringify({
-        id: job.id, type: job.type, failedAt: Date.now(),
-        error: result?.data?.description || result?.error || 'retry limit'
-      }), { expirationTtl: 2592000 });
-      await kv.delete(item.key);
-      console.error('RateMate Telegram job exhausted retries:', job.id);
-      return;
-    }
-    const retryAfter = Number(result?.data?.parameters?.retry_after || result?.retryAfter || 60);
-    job.dueAt = Date.now() + Math.max(30, retryAfter) * 1000;
-    await kv.put(item.key, JSON.stringify(job), { expirationTtl: 604800 });
+    await finalizeRateMateJob(env, jobs[0].key, jobs[0].job);
   } finally {
     await kv.delete(lockKey);
   }
@@ -2680,8 +2705,14 @@ export default {
 
     if (request.method === 'GET' && path === '/storage-audit') return await handleStorageAudit(request, env);
 
-    if (request.method === 'POST' && path === '/ratemate/queue') return await handleRateMateQueue(request, env);
-    if (request.method === 'POST' && path === '/quotation-pdf/queue') return await handleQuotationPdfQueue(request, env);
+    if (request.method === 'POST' && path === '/ratemate/queue') return await handleRateMateQueue(request, env, ctx);
+    if (request.method === 'POST' && path === '/quotation-pdf/queue') return await handleQuotationPdfQueue(request, env, ctx);
+    if (request.method === 'POST' && path === '/quotations/enforce-cap') {
+      if (!tgOriginAllowed(request)) return json({ ok: false, error: 'Origin not allowed' }, 403);
+      const result = await runQuotationTrimSerialized(env);
+      const status = result.ok ? 200 : (String(result.error || '').includes('missing') ? 503 : 500);
+      return json(result, status);
+    }
 
     if (request.method === 'POST' && path === '/visitor/collect') return await handleVisitorCollect(request, env);
 
@@ -2770,7 +2801,7 @@ export default {
       if (path === '/trim-quotations') {
         const admin = await getFirebaseAdminEmail(request);
         if (!admin) return json({ ok: false, error: 'Admin login required' }, 401);
-        return json(await trimQuotations(env));
+        return json(await runQuotationTrimSerialized(env));
       }
 
       return json({ error: 'Not found' }, 404);
@@ -2785,17 +2816,13 @@ export default {
 
   async scheduled(event, env, ctx) {
 
-    // Keep queue delivery on the existing every-minute trigger.
-    if (event.cron === '* * * * *') {
+    // Lightweight 6-hour safety sweep (replaces the old every-minute cron).
+    // Telegram queues and Quotation 200-file retention now execute immediately on upload/POST.
+    if (event.cron === '0 */6 * * *' || event.cron === '30 18 * * *') {
       ctx.waitUntil(processQuotationPdfJobs(env));
       ctx.waitUntil(processRateMateJobs(env));
-      return;
-    }
-
-    // Run quotation retention once daily at 00:00 Asia/Kolkata (18:30 UTC).
-    if (event.cron === '30 18 * * *') {
       ctx.waitUntil((async () => {
-        const result = await trimQuotations(env);
+        const result = await runQuotationTrimSerialized(env);
         if (!result.ok) console.error('APML quotation threshold cleanup failed:', JSON.stringify(result));
         else if (result.trimmed) console.log('APML quotation threshold cleanup:', JSON.stringify(result));
       })());

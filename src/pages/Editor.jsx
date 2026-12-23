@@ -112,6 +112,8 @@ async function saveQuotationToDrive(blob, fileName) {
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data.secure_url) throw Error(data.error?.message || 'Cloudinary upload failed')
   await db.ref('catbox_gdrive_files').push({ fileId: data.secure_url, parentId: folderId, name: fileName, size: blob.size || 0, timestamp: Date.now(), createdBy: 'quotation-editor' })
+  // Event-driven 200-file cap enforcement (no Cloudflare per-minute polling required).
+  void fetch('https://apml-drive-api.kundar-work.workers.dev/quotations/enforce-cap', { method: 'POST', keepalive: true }).catch(() => {})
   return true
 }
 

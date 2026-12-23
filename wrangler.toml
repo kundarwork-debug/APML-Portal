@@ -8,5 +8,8 @@ keep_vars = true
 binding = "ANNOUNCE_KV"
 id = "67a645649ab941668956f159f890147e"
 
+# Event-driven design: Telegram queues and the 200-file Quotation cap run immediately
+# on upload/POST instead of polling every minute. This lightweight 6-hour sweep only
+# retries transient failures and catches tabs closed before the cap request fired.
 [triggers]
-crons = ["* * * * *"]
+crons = ["0 */6 * * *"]

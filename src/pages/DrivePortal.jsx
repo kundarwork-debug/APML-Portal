@@ -48,6 +48,23 @@ const preset = 'apml_drive'
 const base = 'https://apml-drive-api.kundar-work.workers.dev'
 
 const isProtectedFolderName = name => ['prasad', 'quotation'].includes(String(name || '').trim().toLowerCase())
+const isQuotationFolderName = name => ['quotation', 'quotations'].includes(String(name || '').trim().toLowerCase())
+const isInsideQuotationFolder = (folderKey, allFolders) => {
+  const byKey = new Map((allFolders || []).map(f => [f.key, f]))
+  const visited = new Set()
+  let current = folderKey
+  while (current && current !== 'root' && !visited.has(current)) {
+    visited.add(current)
+    const folder = byKey.get(current)
+    if (!folder) break
+    if (isQuotationFolderName(folder.name)) return true
+    current = folder.parentId
+  }
+  return false
+}
+const notifyQuotationCap = () => {
+  void fetch(`${base}/quotations/enforce-cap`, { method: 'POST', keepalive: true }).catch(() => {})
+}
 const isBugFolder = folder => String(folder?.name || '').trim().toLowerCase() === 'bug reports' || folder?.isHidden === true
 const isImage = x => /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(`${x.name || ''} ${x.fileId || ''}`)
 const isVideo = x => /\.(mp4|mov|webm|m4v)$/i.test(`${x.name || ''} ${x.fileId || ''}`)
@@ -540,6 +557,7 @@ export default function DrivePortal() {
       size: file.size || 0,
       timestamp: Date.now(),
     })
+    if (isInsideQuotationFolder(parent, folders)) notifyQuotationCap()
     void logApmlAction({
       action: 'File uploaded',
       module: 'Drive',
@@ -603,6 +621,7 @@ export default function DrivePortal() {
       await getPortalDriveDb()
         .ref(`${type === 'folder' ? 'catbox_gdrive_folders' : 'catbox_gdrive_files'}/${item.key}`)
         .update({ parentId: p, prevParentId: null, trashedAt: null })
+      if (type !== 'folder' && isInsideQuotationFolder(p, folders)) notifyQuotationCap()
       void logApmlAction({ action: 'Restored from trash', module: 'Drive', item: item.name || 'File' })
       await driveToast('Item restored')
     } catch (e) {
@@ -637,6 +656,7 @@ export default function DrivePortal() {
         timestamp: Date.now(),
         source: 'link',
       })
+      if (isInsideQuotationFolder(parent, folders)) notifyQuotationCap()
       await driveToast('Link added to Drive')
     } catch (e) {
       await driveAlert('Could not save link', e.message, 'error')
@@ -654,6 +674,7 @@ export default function DrivePortal() {
         trashedAt: null,
         prevParentId: null,
       })
+      if (isInsideQuotationFolder(folderKey, folders)) notifyQuotationCap()
       await driveToast('File moved')
     } catch (e) {
       await driveAlert('Could not move file', e.message, 'error')
