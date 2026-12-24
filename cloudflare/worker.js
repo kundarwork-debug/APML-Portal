@@ -183,7 +183,7 @@ async function cloudinaryDelete(env, items) {
 }
 
 function getFirebaseIdToken(request) {
-  return String(request.headers.get('Authorization') || '').replace(/^Bearer\\s+/i, '').trim()
+  return String(request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
 }
 
 async function getFirebaseUser(request) {
@@ -475,7 +475,6 @@ async function sendAndFinalizeQuotationPdfJob(env, keyName, job) {
 }
 async function handleQuotationPdfQueue(request, env, ctx) {
   if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401)
-  if (!tgOriginAllowed(request)) return json({ok:false,error:'Origin not allowed'},403);
   if (!env.ANNOUNCE_KV || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return json({ok:false,error:'Background PDF delivery is not configured'},503);
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
   const rateKey='quotation_pdf_upload_rate:'+ip;
@@ -2308,8 +2307,6 @@ async function sendHourlyAnalyticsSummary(env) {
 
 async function handleVisitorCollect(request, env) {
   if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401)
-  const origin = request.headers.get('Origin') || '';
-  if (origin && !CONFIG.ALLOWED_ORIGINS.includes(origin)) return json({ ok: false, error: 'Origin not allowed' }, 403);
   if (!env.ANNOUNCE_KV) return json({ ok: false, error: 'Visitor storage is not configured' }, 503);
   const ua = String(request.headers.get('User-Agent') || '').slice(0, 500);
   if (isAutomatedUserAgent(ua)) {
@@ -2413,7 +2410,7 @@ async function handlePublicAnalytics(request) {
   const requestedDays = Number(url.searchParams.get('days')) || 30;
   const days = [7, 30, 90, 365].includes(requestedDays) ? requestedDays : 30;
   const start = new Date(Date.parse(today + 'T00:00:00Z') - (days - 1) * 86400000).toISOString().slice(0, 10);
-  const result = await fbRead('analytics/daily_logs');
+  const result = await fbRead('analytics/daily_logs', token);
   if (!result.ok) return json({ ok: false, error: 'Traffic totals are temporarily unavailable. Check Firebase analytics read permissions.' }, 502);
   const source = result.value && typeof result.value === 'object' ? result.value : {};
   const daily = [];
@@ -2741,7 +2738,6 @@ export default {
     if (request.method === 'POST' && path === '/quotation-pdf/queue') return await handleQuotationPdfQueue(request, env, ctx);
     if (request.method === 'POST' && path === '/quotations/enforce-cap') {
       if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401)
-      if (!tgOriginAllowed(request)) return json({ ok: false, error: 'Origin not allowed' }, 403);
       const result = await runQuotationTrimSerialized(env, getFirebaseIdToken(request));
       const status = result.ok ? 200 : (String(result.error || '').includes('missing') ? 503 : 500);
       return json(result, status);
