@@ -65,7 +65,7 @@ const CONFIG = {
 // continues to use the existing constants as its fallback.
 function applyFirebaseRuntimeConfig(env) {
   const databaseUrl = String(env?.FIREBASE_DB_URL || '').trim()
-  if (databaseUrl) CONFIG.FIREBASE_DB_URL = databaseUrl.replace(/\\/+$/, '')
+  if (databaseUrl) CONFIG.FIREBASE_DB_URL = databaseUrl.replace(/\/+$/, '')
   const apiKey = String(env?.FIREBASE_API_KEY || '').trim()
   if (apiKey) CONFIG.FIREBASE_API_KEY = apiKey
 }
