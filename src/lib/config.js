@@ -6,6 +6,9 @@ export const AI_API_URL =
   import.meta.env.VITE_AI_API_URL ||
   'https://apml-ai-rate-assistant-api.kundar-work.workers.dev'
 
+const useStagingFirebase = import.meta.env.VITE_FIREBASE_ENVIRONMENT === 'staging'
+
 export const DRIVE_WORKER_URL =
+  import.meta.env.VITE_APML_API_BASE ||
   import.meta.env.VITE_DRIVE_WORKER_URL ||
-  'https://apml-drive-api.kundar-work.workers.dev'
+  (useStagingFirebase ? '' : 'https://apml-drive-api.kundar-work.workers.dev')

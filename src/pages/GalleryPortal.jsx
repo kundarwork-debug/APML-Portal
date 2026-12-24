@@ -33,27 +33,18 @@ import {
 } from 'lucide-react'
 import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveInput, driveToast, getSwal } from '../lib/sweetalert'
-import { incrementApmlMediaDownload } from '../lib/firebase'
+import { getApmlAuth, getApmlDatabase, incrementApmlMediaDownload } from '../lib/firebase'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { DRIVE_WORKER_URL } from '../lib/config'
 import { logApmlAction } from '../lib/apmlActivity'
 import { EmptyState } from '../components/ui/StateViews'
 import WheelPagination from '../components/ui/WheelPagination'
 import UploadCenter from '../components/UploadCenter'
 import './Gallery.css'
 
-const firebaseConfig = {
-  apiKey: 'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
-  authDomain: 'portalapml.firebaseapp.com',
-  databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'portalapml',
-  storageBucket: 'portalapml.firebasestorage.app',
-  messagingSenderId: '461187970356',
-  appId: '1:461187970356:web:e9dfc58a502fd3e04d2161',
-  measurementId: 'G-GXLWXXBT7P',
-}
-
 const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
 const CLOUDINARY_UPLOAD = 'https://api.cloudinary.com/v1_1/wbrmw2pm/auto/upload'
-const DRIVE_API_URL = 'https://apml-drive-api.kundar-work.workers.dev'
+const DRIVE_API_URL = DRIVE_WORKER_URL
 const FOLDER_STORAGE_KEY = 'apml_branch_gallery_folders_v1'
 const MEDIA_CACHE_KEY = 'apml_branch_gallery_cache_v1'
 
@@ -104,90 +95,19 @@ function GoogleMark() {
 }
 
 function getGalleryDb() {
-  return window.firebase.database(window.firebase.app('portalapml-gallery'))
-}
-
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const existing = [...document.scripts].find(script => script.src === src)
-    if (existing) {
-      const ready = src.includes('firebase-auth')
-        ? !!window.firebase?.auth
-        : src.includes('firebase-database')
-          ? !!window.firebase?.database
-          : src.includes('firebase-app')
-            ? !!window.firebase
-            : existing.dataset.loaded === '1'
-      if (ready || existing.dataset.loaded === '1') return resolve()
-      existing.addEventListener('load', resolve, { once: true })
-      existing.addEventListener('error', reject, { once: true })
-      return
-    }
-    const script = document.createElement('script')
-    script.src = src
-    script.onload = () => {
-      script.dataset.loaded = '1'
-      resolve()
-    }
-    script.onerror = reject
-    document.head.appendChild(script)
-  })
-}
-
-async function loadGalleryAuthSdk() {
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-  if (!window.firebase.apps.some(app => app.name === 'portalapml-gallery')) {
-    window.firebase.initializeApp(firebaseConfig, 'portalapml-gallery')
-  }
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js')
-  return window.firebase
+  return window.firebase.database(window.firebase.app('portalapml-analytics'))
 }
 
 function usePortalAdminAuth() {
-  const [user, setUser] = useState(null)
-
-  useEffect(() => {
-    let active = true
-    let unsubscribe = null
-    loadGalleryAuthSdk()
-      .then(() => {
-        if (!active) return
-        const auth = window.firebase.auth(window.firebase.app('portalapml-gallery'))
-        auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).then(() => {
-          if (!active) return
-          unsubscribe = auth.onAuthStateChanged(async next => {
-            if (!active) return
-            const email = String(next?.email || '').toLowerCase().trim()
-            if (next && !ADMIN_EMAILS.has(email)) {
-              await auth.signOut()
-              if (active) setUser(null)
-              return
-            }
-            setUser(next || null)
-          })
-        })
-      })
-      .catch(error => console.error('Gallery admin authentication unavailable:', error))
-    return () => {
-      active = false
-      if (unsubscribe) unsubscribe()
-    }
-  }, [])
-
-  const email = String(user?.email || '').toLowerCase().trim()
-  const signIn = async () => {
-    await loadGalleryAuthSdk()
-    const auth = window.firebase.auth(window.firebase.app('portalapml-gallery'))
-    const provider = new window.firebase.auth.GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
-    await auth.signInWithPopup(provider)
+  const portalAuth = usePortalAuth()
+  const email = String(portalAuth.email || '').toLowerCase().trim()
+  return {
+    admin: ADMIN_EMAILS.has(email),
+    authenticated: Boolean(portalAuth.user),
+    userEmail: email,
+    signIn: portalAuth.signIn,
+    signOut: portalAuth.signOut,
   }
-  const signOut = async () => {
-    await loadGalleryAuthSdk()
-    const auth = window.firebase.auth(window.firebase.app('portalapml-gallery'))
-    await auth.signOut()
-  }
-  return { admin: Boolean(user && ADMIN_EMAILS.has(email)), userEmail: email, signIn, signOut }
 }
 
 function optimizedUrl(url, width = 520) {
@@ -248,7 +168,7 @@ export default function GalleryPortal() {
   const [uploadFolder, setUploadFolder] = useState('')
   const [mediaTypeFilter, setMediaTypeFilter] = useState('all')
   const [sortBy, setSortBy] = useState('popular')
-  const { admin, userEmail, signIn, signOut } = usePortalAdminAuth()
+  const { admin, authenticated, userEmail, signIn, signOut } = usePortalAdminAuth()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('Connecting…')
   const [hasError, setHasError] = useState(false)
@@ -301,11 +221,8 @@ export default function GalleryPortal() {
     let handler
     ;(async () => {
       try {
-        await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-        await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-        if (!window.firebase.apps.some(app => app.name === 'portalapml-gallery')) {
-          window.firebase.initializeApp(firebaseConfig, 'portalapml-gallery')
-        }
+        await getApmlDatabase()
+        await getApmlAuth()
         ref = getGalleryDb().ref('apml_ranked_gallery')
         dbRef.current = ref
         if (!live) return
@@ -441,15 +358,15 @@ export default function GalleryPortal() {
   async function toggleAdmin() {
     setBusy(true)
     try {
-      if (admin) {
+      if (authenticated) {
         await signOut()
         if (activeFolder === 'deleted') setActiveFolder('')
-        await driveToast('Admin mode closed')
+        await driveToast('Signed out of APML Portal')
       } else {
         await signIn()
       }
     } catch (error) {
-      await driveAlert('Admin sign-in failed', error.message || 'Please try again.', 'error')
+      await driveAlert('Sign-in failed', error.message || 'Please try again.', 'error')
     } finally {
       setBusy(false)
     }
@@ -656,7 +573,13 @@ export default function GalleryPortal() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
       } catch (error) {
         if (!item.url.includes('catbox.moe')) throw error
-        response = await fetch(`${DRIVE_API_URL}/dl?url=${encodeURIComponent(item.url)}`)
+        const auth = await getApmlAuth()
+        const user = auth.currentUser
+        if (!user) throw new Error('Your portal sign-in has expired.')
+        const token = await user.getIdToken()
+        response = await fetch(`${DRIVE_API_URL}/dl?url=${encodeURIComponent(item.url)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
         if (!response.ok) throw new Error(`Download proxy returned HTTP ${response.status}`)
       }
 
@@ -722,7 +645,7 @@ export default function GalleryPortal() {
     if (!confirmed) return
     try {
       if (item.url) {
-        const user = window.firebase?.auth?.(window.firebase.app('portalapml-gallery'))?.currentUser
+        const user = window.firebase?.auth?.(window.firebase.app('portalapml-analytics'))?.currentUser
         if (!user) throw new Error('Admin session expired. Please sign in again.')
         const token = await user.getIdToken()
         const response = await fetch(`${DRIVE_API_URL}/delete`, {
@@ -818,17 +741,17 @@ export default function GalleryPortal() {
           </button>
           <button
             type="button"
-            className={`gal-btn gal-btn-admin ${admin ? 'is-signed-in' : ''}`}
+            className={`gal-btn gal-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
             onClick={toggleAdmin}
             disabled={busy}
-            title={admin ? `Signed in as ${userEmail} · Exit admin` : 'Sign in as admin with Google'}
-            aria-label={admin ? 'Exit admin' : 'Sign in with Google'}
+            title={authenticated ? `Signed in as ${userEmail} · Sign out` : 'Sign in with Google'}
+            aria-label={authenticated ? 'Sign out' : 'Sign in with Google'}
           >
             {busy ? (
               <LoaderCircle size={16} className="gal-spin" aria-hidden="true" />
-            ) : admin ? (
+             ) : authenticated ? (
               <>
-                <LogOut size={15} aria-hidden="true" /> Exit admin
+                <LogOut size={15} aria-hidden="true" /> Sign out
               </>
             ) : (
               <GoogleMark />

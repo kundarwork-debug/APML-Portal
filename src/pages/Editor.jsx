@@ -3,7 +3,8 @@ import ViewportPortal from '../components/ViewportPortal'
 import { Plus, Trash2, Download, RotateCcw, FileText, Calculator, Eye, PencilLine, Building2 } from 'lucide-react'
 import './Editor.css'
 import './EditorDesign.css'
-import { getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/firebase'
+import { getApmlAuth, getApmlDatabase, getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/firebase'
+import { DRIVE_WORKER_URL } from '../lib/config'
 import { apmlDialog } from '../lib/sweetalert'
 import { logApmlAction } from '../lib/apmlActivity'
 import legacyDriveExport from '../data/legacyDriveExport.json'
@@ -34,30 +35,8 @@ async function reserveQuotationNumber(company) {
   const suffix = sequence <= 1000 ? String(1000 - sequence).padStart(3, '0') : `/${String(sequence - 1000).padStart(3, '0')}`
   return `MAX${year}2712${suffix}`
 }
-const portalDriveConfig = {
-  apiKey: 'AIzaSyDgJ6uVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
-  authDomain: 'portalapml.firebaseapp.com',
-  databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'portalapml',
-  storageBucket: 'portalapml.firebasestorage.app',
-  messagingSenderId: '461187970356',
-  appId: '1:461187970356:web:e9dfc58a502fd3e04d2161',
-  measurementId: 'G-GXLWXXBT7P'
-}
-async function loadEditorFirebaseScript(src, ready) {
-  if (ready()) return
-  await new Promise((resolve, reject) => {
-    const existing = [...document.scripts].find(script => script.src === src)
-    if (existing) { existing.addEventListener('load', resolve, { once: true }); existing.addEventListener('error', reject, { once: true }); return }
-    const script = document.createElement('script'); script.src = src; script.onload = resolve; script.onerror = () => reject(Error('Could not load Firebase database services.')); document.head.append(script)
-  })
-  if (!ready()) throw Error('Firebase database services did not initialise.')
-}
 async function getBranchDriveDatabase() {
-  await loadEditorFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js', () => !!window.firebase?.apps)
-  await loadEditorFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js', () => !!window.firebase?.database)
-  if (!window.firebase.apps.some(app => app.name === 'portalapml-drive')) window.firebase.initializeApp(portalDriveConfig, 'portalapml-drive')
-  const db = window.firebase.database(window.firebase.app('portalapml-drive'))
+  const db = await getApmlDatabase()
   const mergeNode = async (path, records) => {
     const entries = Object.entries(records || {})
     await Promise.all(entries.map(([key, value]) => db.ref(path + '/' + key).transaction(current => {
@@ -113,16 +92,38 @@ async function saveQuotationToDrive(blob, fileName) {
   if (!response.ok || !data.secure_url) throw Error(data.error?.message || 'Cloudinary upload failed')
   await db.ref('catbox_gdrive_files').push({ fileId: data.secure_url, parentId: folderId, name: fileName, size: blob.size || 0, timestamp: Date.now(), createdBy: 'quotation-editor' })
   // Event-driven 200-file cap enforcement (no Cloudflare per-minute polling required).
-  void fetch('https://apml-drive-api.kundar-work.workers.dev/quotations/enforce-cap', { method: 'POST', keepalive: true }).catch(() => {})
+  if (DRIVE_WORKER_URL) {
+    try {
+      const auth = await getApmlAuth()
+      const user = auth.currentUser
+      if (user) {
+        const token = await user.getIdToken()
+        void fetch(`${DRIVE_WORKER_URL}/quotations/enforce-cap`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          keepalive: true,
+        }).catch(() => {})
+      }
+    } catch {}
+  }
   return true
 }
 
 async function queueQuotationPdfForTelegram(blob, fileName, metadata) {
   try {
+    if (!DRIVE_WORKER_URL) throw Error('Staging Drive Worker is not configured yet.')
+    const auth = await getApmlAuth()
+    const user = auth.currentUser
+    if (!user) throw Error('Your portal sign-in has expired.')
+    const token = await user.getIdToken()
     const form = new FormData()
     form.append('file', blob, fileName)
     form.append('metadata', JSON.stringify(metadata))
-    const response = await fetch('https://apml-drive-api.kundar-work.workers.dev/quotation-pdf/queue', { method: 'POST', body: form })
+    const response = await fetch(`${DRIVE_WORKER_URL}/quotation-pdf/queue`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    })
     if (!response.ok) throw Error('Background PDF queue HTTP ' + response.status)
     return true
   } catch (error) { console.warn('Telegram quotation PDF queued delivery failed:', error); return false }

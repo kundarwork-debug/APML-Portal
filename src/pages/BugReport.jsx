@@ -1,27 +1,14 @@
 import { useEffect, useState } from 'react'
+import { getApmlDatabase } from '../lib/firebase'
 import { Bug, CheckCircle2, AlertTriangle, ImagePlus, Send, ShieldAlert, X, ClipboardPaste } from 'lucide-react'
 import './UtilitySystem.css'
 import './BugReport.css'
 
-const DRIVE_CONFIG = { apiKey: 'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM', authDomain: 'portalapml.firebaseapp.com', databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'portalapml', storageBucket: 'portalapml.firebasestorage.app', messagingSenderId: '461187970356', appId: '1:461187970356:web:e9dfc58a502fd3e04d2161' }
 const CLOUDINARY_UPLOAD = 'https://api.cloudinary.com/v1_1/wbrmw2pm/auto/upload'
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const existing = [...document.scripts].find(item => item.src === src)
-    const ready = () => src.includes('firebase-database') ? !!window.firebase?.database : !!window.firebase?.apps
-    if (ready()) { resolve(); return }
-    if (existing) { existing.addEventListener('load', resolve, { once: true }); existing.addEventListener('error', reject, { once: true }); return }
-    const script = document.createElement('script'); script.src = src; script.async = true; script.onload = resolve; script.onerror = reject; document.head.appendChild(script)
-  })
-}
-
 async function getBugDriveDb() {
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-  await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-  if (!window.firebase.apps.some(app => app.name === 'portalapml-bug-reports')) window.firebase.initializeApp(DRIVE_CONFIG, 'portalapml-bug-reports')
-  return window.firebase.database(window.firebase.app('portalapml-bug-reports'))
+  return getApmlDatabase()
 }
 
 function imageFromClipboard(event) {

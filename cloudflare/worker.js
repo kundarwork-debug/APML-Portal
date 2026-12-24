@@ -1217,6 +1217,7 @@ async function sendPriorityErrorAlert(env, command, error) {
 
 async function handleNotify(request, env) {
 
+  if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401);
   if (!tgOriginAllowed(request)) return json({ ok: false, error: 'Origin not allowed' }, 403);
 
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
@@ -2888,10 +2889,14 @@ export default {
 
     if (request.method === 'GET' && path === '/nova/analytics') return await handleNovaAnalytics(request, env);
 
-    if (request.method === 'GET' && path === '/announcement') return await handleAnnouncementRead(env);
+    if (request.method === 'GET' && path === '/announcement') {
+      if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401);
+      return await handleAnnouncementRead(env);
+    }
 
     if (request.method === 'GET' && path === '/maintenance') {
 
+      if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401);
       const state = await getMaintenanceStatus(env);
 
       return new Response(JSON.stringify({

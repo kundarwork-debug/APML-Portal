@@ -22,7 +22,9 @@ import {
   X,
 } from 'lucide-react'
 import { driveAlert, driveConfirm, driveInput, driveToast } from '../lib/sweetalert'
-import { incrementApmlMediaDownload } from '../lib/firebase'
+import { getApmlAuth, getApmlDatabase, incrementApmlMediaDownload } from '../lib/firebase'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { DRIVE_WORKER_URL } from '../lib/config'
 import { logApmlAction } from '../lib/apmlActivity'
 import { EmptyState } from '../components/ui/StateViews'
 import WheelPagination from '../components/ui/WheelPagination'
@@ -31,21 +33,10 @@ import UploadCenter from '../components/UploadCenter'
 import '../components/UploadCenter.css'
 import './Drive.css'
 
-const cfg = {
-  apiKey: 'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
-  authDomain: 'portalapml.firebaseapp.com',
-  databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'portalapml',
-  storageBucket: 'portalapml.firebasestorage.app',
-  messagingSenderId: '461187970356',
-  appId: '1:461187970356:web:e9dfc58a502fd3e04d2161',
-  measurementId: 'G-GXLWXXBT7P',
-}
-
 const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
 const cloud = 'wbrmw2pm'
 const preset = 'apml_drive'
-const base = 'https://apml-drive-api.kundar-work.workers.dev'
+const base = DRIVE_WORKER_URL
 
 const isProtectedFolderName = name => ['prasad', 'quotation'].includes(String(name || '').trim().toLowerCase())
 const isQuotationFolderName = name => ['quotation', 'quotations'].includes(String(name || '').trim().toLowerCase())
@@ -62,102 +53,38 @@ const isInsideQuotationFolder = (folderKey, allFolders) => {
   }
   return false
 }
-const notifyQuotationCap = () => {
-  void fetch(`${base}/quotations/enforce-cap`, { method: 'POST', keepalive: true }).catch(() => {})
+const notifyQuotationCap = async () => {
+  if (!base) return
+  try {
+    const auth = await getApmlAuth()
+    const user = auth.currentUser
+    if (!user) return
+    const token = await user.getIdToken()
+    void fetch(`${base}/quotations/enforce-cap`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      keepalive: true,
+    }).catch(() => {})
+  } catch {}
 }
 const isBugFolder = folder => String(folder?.name || '').trim().toLowerCase() === 'bug reports' || folder?.isHidden === true
 const isImage = x => /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(`${x.name || ''} ${x.fileId || ''}`)
 const isVideo = x => /\.(mp4|mov|webm|m4v)$/i.test(`${x.name || ''} ${x.fileId || ''}`)
 
 function getPortalDriveDb() {
-  return window.firebase.database(window.firebase.app('portalapml-drive'))
-}
-
-function script(src) {
-  return new Promise((ok, no) => {
-    let s = [...document.scripts].find(x => x.src === src)
-    const ready = () =>
-      src.includes('firebase-auth')
-        ? !!window.firebase?.auth
-        : src.includes('firebase-database')
-          ? !!window.firebase?.database
-          : src.includes('firebase-app')
-            ? !!window.firebase?.apps
-            : !!s?.dataset.loaded
-    if (ready()) {
-      ok()
-      return
-    }
-    if (s) {
-      s.addEventListener('load', ok, { once: true })
-      s.addEventListener('error', no, { once: true })
-      return
-    }
-    s = document.createElement('script')
-    s.src = src
-    s.onload = () => {
-      s.dataset.loaded = '1'
-      ok()
-    }
-    s.onerror = no
-    document.head.append(s)
-  })
-}
-
-async function loadPortalDriveFirebase() {
-  await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-  await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-  if (!window.firebase.apps.some(app => app.name === 'portalapml-drive')) {
-    window.firebase.initializeApp(cfg, 'portalapml-drive')
-  }
-  await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js')
-  return window.firebase
+  return window.firebase.database(window.firebase.app('portalapml-analytics'))
 }
 
 function usePortalDriveAdminAuth() {
-  const [user, setUser] = useState(null)
-
-  useEffect(() => {
-    let active = true
-    let unsubscribe = null
-    loadPortalDriveFirebase()
-      .then(firebase => {
-        if (!active) return
-        const auth = firebase.auth(firebase.app('portalapml-drive'))
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(() => {
-          if (!active) return
-          unsubscribe = auth.onAuthStateChanged(async next => {
-            if (!active) return
-            const email = String(next?.email || '').toLowerCase().trim()
-            if (next && !ADMIN_EMAILS.has(email)) {
-              await auth.signOut()
-              if (active) setUser(null)
-              return
-            }
-            setUser(next || null)
-          })
-        })
-      })
-      .catch(error => console.error('Drive admin authentication unavailable:', error))
-    return () => {
-      active = false
-      if (unsubscribe) unsubscribe()
-    }
-  }, [])
-
-  const email = String(user?.email || '').toLowerCase().trim()
-  const signIn = async () => {
-    const firebase = await loadPortalDriveFirebase()
-    const auth = firebase.auth(firebase.app('portalapml-drive'))
-    const provider = new firebase.auth.GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
-    await auth.signInWithPopup(provider)
+  const portalAuth = usePortalAuth()
+  const email = String(portalAuth.email || '').toLowerCase().trim()
+  return {
+    admin: ADMIN_EMAILS.has(email),
+    authenticated: Boolean(portalAuth.user),
+    userEmail: email,
+    signIn: portalAuth.signIn,
+    signOut: portalAuth.signOut,
   }
-  const signOut = async () => {
-    const firebase = await loadPortalDriveFirebase()
-    await firebase.auth(firebase.app('portalapml-drive')).signOut()
-  }
-  return { admin: Boolean(user && ADMIN_EMAILS.has(email)), userEmail: email, signIn, signOut }
 }
 
 function GoogleMark() {
@@ -194,7 +121,7 @@ export default function DrivePortal() {
   const [previewFile, setPreviewFile] = useState(null)
   const [dragOverFolder, setDragOverFolder] = useState(null)
   const [pageSize, setPageSize] = useState(calcPageSize)
-  const { admin, userEmail, signIn, signOut } = usePortalDriveAdminAuth()
+  const { admin, authenticated, userEmail, signIn, signOut } = usePortalDriveAdminAuth()
 
   useEffect(() => {
     const previousTitle = document.title
@@ -251,11 +178,8 @@ export default function DrivePortal() {
     let live = true
     ;(async () => {
       try {
-        await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-        await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-        if (!window.firebase.apps.some(app => app.name === 'portalapml-drive')) {
-          window.firebase.initializeApp(cfg, 'portalapml-drive')
-        }
+        await getApmlDatabase()
+        await getApmlAuth()
         const db = getPortalDriveDb()
         fref = db.ref('catbox_gdrive_folders')
         iref = db.ref('catbox_gdrive_files')
@@ -416,7 +340,7 @@ export default function DrivePortal() {
   async function adminToggle() {
     setBusy(true)
     try {
-      if (admin) {
+      if (authenticated) {
         await signOut()
         if (parent === 'deleted') setParent('root')
       } else {
@@ -424,7 +348,7 @@ export default function DrivePortal() {
       }
     } catch (e) {
       try {
-        await driveAlert('Admin sign-in failed', e.message, 'error')
+        await driveAlert('Sign-in failed', e.message, 'error')
       } catch {
         setStatus(e.message)
       }
@@ -697,7 +621,7 @@ export default function DrivePortal() {
     )
     if (!confirmed) return
     try {
-      const user = window.firebase?.auth?.(window.firebase.app('portalapml-drive'))?.currentUser
+      const user = window.firebase?.auth?.(window.firebase.app('portalapml-analytics'))?.currentUser
       if (!user) throw new Error('Admin session expired. Please sign in again.')
       const token = await user.getIdToken()
       const folderKeys = new Set()
@@ -830,17 +754,17 @@ export default function DrivePortal() {
           </button>
           <button
             type="button"
-            className={`drv-btn drv-btn-admin ${admin ? 'is-signed-in' : ''}`}
+            className={`drv-btn drv-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
             onClick={adminToggle}
             disabled={busy}
-            title={admin ? `Signed in as ${userEmail} · Exit admin` : 'Sign in as admin with Google'}
-            aria-label={admin ? 'Exit admin' : 'Sign in with Google'}
+            title={authenticated ? `Signed in as ${userEmail} · Sign out` : 'Sign in with Google'}
+            aria-label={authenticated ? 'Sign out' : 'Sign in with Google'}
           >
             {busy ? (
               <LoaderCircle size={16} className="drv-spin" aria-hidden="true" />
-            ) : admin ? (
+             ) : authenticated ? (
               <>
-                <LogOut size={15} aria-hidden="true" /> Exit admin
+                <LogOut size={15} aria-hidden="true" /> Sign out
               </>
             ) : (
               <GoogleMark />

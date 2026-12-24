@@ -17,108 +17,30 @@ import {
 import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveToast } from '../lib/sweetalert'
 import { syncFirebaseDirectory } from '../lib/firebaseDirectorySync'
+import { getApmlAuth, getApmlDatabase } from '../lib/firebase'
+import { usePortalAuth } from '../components/PortalAuthGate'
 import './FieldOfficer.css'
-
-const firebaseConfig = {
-  apiKey: 'AIzaSyDrJ6uVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
-  authDomain: 'portalapml.firebaseapp.com',
-  databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'portalapml',
-  storageBucket: 'portalapml.firebasestorage.app',
-  messagingSenderId: '461187970356',
-  appId: '1:461187970356:web:e9dfc58a502fd3e04d2161',
-  measurementId: 'G-GXLWXXBT7P',
-}
 
 const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 
-let firebasePromise
-function loadFirebase() {
-  if (!firebasePromise) {
-    firebasePromise = (async () => {
-      const add = url =>
-        new Promise((resolve, reject) => {
-          if (document.querySelector(`script[data-apml-src="${url}"]`)) return resolve()
-          const s = document.createElement('script')
-          s.src = url
-          s.async = true
-          s.dataset.apmlSrc = url
-          s.onload = resolve
-          s.onerror = () => reject(new Error('Unable to load Firebase services.'))
-          document.head.appendChild(s)
-        })
-      if (!window.firebase)
-        await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-      if (!window.firebase.database)
-        await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-      if (!window.firebase.auth)
-        await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js')
-      if (!window.firebase.apps.some(app => app.name === 'portalapml-field-officer'))
-        window.firebase.initializeApp(firebaseConfig, 'portalapml-field-officer')
-      return window.firebase
-    })()
-  }
-  return firebasePromise
+async function loadFirebase() {
+  await getApmlDatabase()
+  await getApmlAuth()
+  return window.firebase
 }
 
 function usePortalAdminAuth() {
-  const [user, setUser] = useState(null)
-
-  useEffect(() => {
-    let active = true
-    let unsubscribe = null
-    loadFirebase()
-      .then(fb => {
-        if (!active) return
-        const auth = fb.auth(fb.app('portalapml-field-officer'))
-        auth.setPersistence(fb.auth.Auth.Persistence.LOCAL).then(() => {
-          if (!active) return
-          unsubscribe = auth.onAuthStateChanged(async next => {
-            if (!active) return
-            const email = String(next?.email || '').toLowerCase().trim()
-            if (next && !ADMIN_EMAILS.has(email)) {
-              await auth.signOut()
-              if (active) setUser(null)
-              return
-            }
-            setUser(next || null)
-          })
-        })
-      })
-      .catch(e => console.error('Field Officer Firebase auth unavailable:', e))
-    return () => {
-      active = false
-      if (unsubscribe) unsubscribe()
-    }
-  }, [])
-
-  const email = String(user?.email || '').toLowerCase().trim()
-  const signIn = async () => {
-    const fb = await loadFirebase()
-    const auth = fb.auth(fb.app('portalapml-field-officer'))
-    const provider = new fb.auth.GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
-    await auth.signInWithPopup(provider)
+  const portalAuth = usePortalAuth()
+  const email = String(portalAuth.email || '').toLowerCase().trim()
+  return {
+    admin: ADMIN_EMAILS.has(email),
+    authenticated: Boolean(portalAuth.user),
+    userEmail: email,
+    signIn: portalAuth.signIn,
+    signOut: portalAuth.signOut,
   }
-  const signOut = async () => {
-    const fb = await loadFirebase()
-    await fb.auth(fb.app('portalapml-field-officer')).signOut()
-  }
-  return { admin: Boolean(user && ADMIN_EMAILS.has(email)), userEmail: email, signIn, signOut }
 }
 
-const empty = {
-  name: '',
-  branch: '',
-  apmCode: 'N/A',
-  mobile: '',
-  designation: 'Marketing Executive',
-  role: 'BFO',
-  status: 'Active',
-  isDeleted: false,
-}
-
-let xlsxLoad
 function loadXlsx() {
   if (!xlsxLoad) {
     xlsxLoad = new Promise((resolve, reject) => {
@@ -173,7 +95,7 @@ export default function FieldOfficer() {
   const [edit, setEdit] = useState(null)
   const [toast, setToast] = useState('')
   const [copiedKey, setCopiedKey] = useState('')
-  const { admin, userEmail, signIn, signOut } = usePortalAdminAuth()
+  const { admin, authenticated, userEmail, signIn, signOut } = usePortalAdminAuth()
   const [ref, setRef] = useState(null)
   const [importing, setImporting] = useState(false)
   const [statusFilter, setStatusFilter] = useState('All')
@@ -194,7 +116,7 @@ export default function FieldOfficer() {
       try {
         const fb = await loadFirebase()
         if (!active) return
-        const db = fb.database(fb.app('portalapml-field-officer'))
+        const db = fb.database(fb.app('portalapml-analytics'))
         dbRef = db.ref('field_officers')
         setRef(dbRef)
         handler = snap => {
@@ -227,7 +149,7 @@ export default function FieldOfficer() {
   }, [])
 
   useEffect(() => {
-    if (admin) void syncFirebaseDirectory('portalapml-field-officer', 'field_officers')
+    if (admin) void syncFirebaseDirectory('portalapml-analytics', 'field_officers')
   }, [admin])
 
   useEffect(() => {
@@ -333,17 +255,17 @@ export default function FieldOfficer() {
   async function toggleAdmin() {
     setBusy(true)
     try {
-      if (admin) {
+      if (authenticated) {
         await signOut()
-        notify('Admin view closed')
+        notify('Signed out of APML Portal')
         return
       }
       await signIn()
     } catch (e) {
       try {
-        await driveAlert('Admin sign-in failed', e.message || 'Please try again.', 'error')
+        await driveAlert('Sign-in failed', e.message || 'Please try again.', 'error')
       } catch {
-        notify(e.message || 'Admin sign-in failed')
+        notify(e.message || 'Sign-in failed')
       }
     } finally {
       setBusy(false)
@@ -367,7 +289,7 @@ export default function FieldOfficer() {
     try {
       if (edit.id) await ref.child(edit.id).update(value)
       else await ref.push({ ...value, isDeleted: false })
-      await syncFirebaseDirectory('portalapml-field-officer', 'field_officers')
+      await syncFirebaseDirectory('portalapml-analytics', 'field_officers')
       setEdit(null)
       notify(edit.id ? 'Officer details updated' : 'New field officer created')
     } catch (e) {
@@ -390,7 +312,7 @@ export default function FieldOfficer() {
     setBusy(true)
     try {
       await ref.child(id).update(patch)
-      await syncFirebaseDirectory('portalapml-field-officer', 'field_officers')
+      await syncFirebaseDirectory('portalapml-analytics', 'field_officers')
       notify(patch.isDeleted ? 'Contact hidden from public directory' : 'Officer restored')
     } catch (e) {
       notify(`Update failed: ${e.message}`)
@@ -471,7 +393,7 @@ export default function FieldOfficer() {
         })
         await ref.update(updates)
       }
-      await syncFirebaseDirectory('portalapml-field-officer', 'field_officers')
+      await syncFirebaseDirectory('portalapml-analytics', 'field_officers')
       notify(
         `Imported ${imported.length} officers${skipped.length ? ` · skipped ${skipped.length} invalid/duplicate rows` : ''}`
       )
@@ -493,7 +415,7 @@ export default function FieldOfficer() {
     setBusy(true)
     try {
       await ref.child(id).remove()
-      await syncFirebaseDirectory('portalapml-field-officer', 'field_officers')
+      await syncFirebaseDirectory('portalapml-analytics', 'field_officers')
       notify('Officer permanently deleted')
     } catch (e) {
       notify(`Delete failed: ${e.message}`)
@@ -548,17 +470,17 @@ export default function FieldOfficer() {
           </button>
           <button
             type="button"
-            className={`dir-btn dir-btn-admin ${admin ? 'is-signed-in' : ''}`}
+            className={`dir-btn dir-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
             onClick={toggleAdmin}
             disabled={busy}
-            title={admin ? `Signed in as ${userEmail} · Exit admin view` : 'Sign in as admin with Google'}
-            aria-label={admin ? 'Exit admin view' : 'Sign in with Google'}
+            title={authenticated ? `Signed in as ${userEmail} · Sign out` : 'Sign in with Google'}
+            aria-label={authenticated ? 'Sign out' : 'Sign in with Google'}
           >
             {busy ? (
               <LoaderCircle size={16} className="dir-spin" aria-hidden="true" />
-            ) : admin ? (
+             ) : authenticated ? (
               <>
-                <LogOut size={15} aria-hidden="true" /> Exit admin
+                <LogOut size={15} aria-hidden="true" /> Sign out
               </>
             ) : (
               <GoogleMark />
