@@ -105,7 +105,7 @@ function FloatingMascot({pagePath,onOpenAssistant}){
   const update=()=>{
    const scrollY=window.scrollY||document.documentElement.scrollTop
    const scrollPosition=scrollY+window.innerHeight
-   const footer=document.querySelector('.portal-site-footer')
+   const footer=document.querySelector('.pf-root, .portal-site-footer')
    const bodyHeight=document.body.offsetHeight
    const footerHeight=footer?footer.offsetHeight:0
    const nearBottom=scrollPosition>(bodyHeight-footerHeight+20)
@@ -360,10 +360,10 @@ export default function Shell(){
    </Suspense>
   ) : (
    <Footer
-    className="portal-site-footer"
     brand={{
      name: 'APML Portal',
-     description: 'An independent, unofficial employee utility workspace built to make selected APML work tasks simpler and more accessible.'
+     description: 'An independent, unofficial employee utility workspace built to make selected APML work tasks simpler and more accessible.',
+     logoSrc: import.meta.env.BASE_URL + 'logo.svg'
     }}
     socialLinks={[
      { name: 'WhatsApp', href: 'https://wa.me/919910579530' },
@@ -375,6 +375,7 @@ export default function Shell(){
       title: 'Workspace',
       links: [
        { name: 'Quotation Editor', Icon: FileText, href: '/editor' },
+       { name: 'Calculator Hub', Icon: Calculator, href: '/calculator-hub' },
        { name: 'APML Drive', Icon: Cloud, href: '/drive' },
        { name: 'Gallery', Icon: Images, href: '/gallery' },
       ]
@@ -384,8 +385,8 @@ export default function Shell(){
       links: [
        { name: 'Branch Directory', Icon: MapPinned, href: '/directory' },
        { name: 'Field Officers', Icon: Users, href: '/field-officer' },
-       { name: 'Calculators', Icon: Calculator, href: '/local-rate' },
-       { name: 'Report a Bug', Icon: LifeBuoy, href: '/bug-report' }
+       { name: 'Analytics', Icon: Activity, href: '/analytics' },
+       { name: 'System Health', Icon: Activity, href: '/system-health' }
       ]
      },
      {
@@ -401,6 +402,7 @@ export default function Shell(){
       title: 'Helpful Links',
       links: [
        { name: 'Support Our Work', href: 'https://kundarwork-debug.github.io/sponsor/support.html', className: 'apml-support-link' },
+       { name: 'Report a Bug', Icon: LifeBuoy, href: '/bug-report' },
        { name: 'Admin', Icon: LockKeyhole, href: '/admin' },
       ]
      }
