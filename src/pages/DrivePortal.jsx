@@ -337,7 +337,7 @@ export default function DrivePortal() {
   async function adminToggle() {
     setBusy(true)
     try {
-      if (admin) {
+      if (authenticated) {
         await signOut()
         if (parent === 'deleted') setParent('root')
       } else {
@@ -345,7 +345,7 @@ export default function DrivePortal() {
       }
     } catch (e) {
       try {
-        await driveAlert('Admin sign-in failed', e.message, 'error')
+        await driveAlert('Sign-in failed', e.message, 'error')
       } catch {
         setStatus(e.message)
       }
@@ -761,7 +761,7 @@ export default function DrivePortal() {
               <LoaderCircle size={16} className="drv-spin" aria-hidden="true" />
              ) : authenticated ? (
               <>
-                <LogOut size={15} aria-hidden="true" /> Exit admin
+                <LogOut size={15} aria-hidden="true" /> Sign out
               </>
             ) : (
               <GoogleMark />
