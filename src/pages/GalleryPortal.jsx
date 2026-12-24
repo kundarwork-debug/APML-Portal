@@ -97,39 +97,6 @@ function getGalleryDb() {
   return window.firebase.database(window.firebase.app('portalapml-analytics'))
 }
 
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const existing = [...document.scripts].find(script => script.src === src)
-    if (existing) {
-      const ready = src.includes('firebase-auth')
-        ? !!window.firebase?.auth
-        : src.includes('firebase-database')
-          ? !!window.firebase?.database
-          : src.includes('firebase-app')
-            ? !!window.firebase
-            : existing.dataset.loaded === '1'
-      if (ready || existing.dataset.loaded === '1') return resolve()
-      existing.addEventListener('load', resolve, { once: true })
-      existing.addEventListener('error', reject, { once: true })
-      return
-    }
-    const script = document.createElement('script')
-    script.src = src
-    script.onload = () => {
-      script.dataset.loaded = '1'
-      resolve()
-    }
-    script.onerror = reject
-    document.head.appendChild(script)
-  })
-}
-
-async function loadGalleryAuthSdk() {
-  await getApmlDatabase()
-  await getApmlAuth()
-  return window.firebase
-}
-
 function usePortalAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
