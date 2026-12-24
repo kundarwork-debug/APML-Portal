@@ -63,12 +63,6 @@ function getPortalDriveDb() {
   return window.firebase.database(window.firebase.app('portalapml-analytics'))
 }
 
-async function loadPortalDriveFirebase() {
-  await getApmlDatabase()
-  await getApmlAuth()
-  return window.firebase
-}
-
 function usePortalDriveAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
