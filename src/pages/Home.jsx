@@ -119,6 +119,10 @@ function HeroMascot() {
 
   return (
     <div className="home-mascot" aria-label="Wobnimo assistant mascot">
+      <span className="home-mascot-status">
+        <span className="home-mascot-dot" aria-hidden="true" />
+        ChatMate companion
+      </span>
       <div className="home-mascot-bubble" role="status" aria-live="polite">
         {message}
       </div>
@@ -150,7 +154,7 @@ function HeroMascot() {
         </button>
       </div>
       <span className="home-mascot-shadow" aria-hidden="true" />
-      <span className="home-mascot-hint">Tap Wobnimo</span>
+      <span className="home-mascot-hint">Tap Wobnimo · or press Ctrl+K</span>
     </div>
   )
 }
@@ -190,7 +194,8 @@ function HomeHero() {
 
   return (
     <section className="home-hero" aria-labelledby="homeHeroTitle">
-      <div className="home-hero-copy">
+      <div className="home-hero-inner">
+        <div className="home-hero-copy">
         <div className="home-greeting">
           {editingName ? (
             <form className="home-greeting-form" onSubmit={saveWelcomeName}>
@@ -304,6 +309,7 @@ function HomeHero() {
       </div>
 
       <HeroMascot />
+      </div>
     </section>
   )
 }
