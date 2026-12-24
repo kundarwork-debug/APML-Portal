@@ -182,36 +182,45 @@ async function cloudinaryDelete(env, items) {
 
 }
 
-async function getFirebaseAdminEmail(request) {
-  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) return null;
+function getFirebaseIdToken(request) {
+  return String(request.headers.get('Authorization') || '').replace(/^Bearer\\s+/i, '').trim()
+}
 
-  // Accept approved administrator ID tokens from the original APML project
-  // and the isolated portalapml project used by the branch Gallery.
-  const apiKeys = [CONFIG.FIREBASE_API_KEY].filter(Boolean);
+async function getFirebaseUser(request) {
+  const token = getFirebaseIdToken(request)
+  if (!token) return null
+  const apiKeys = [CONFIG.FIREBASE_API_KEY].filter(Boolean)
   for (const apiKey of apiKeys) {
     try {
       const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + apiKey, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken: token })
-      });
-      if (!response.ok) continue;
-
-      const data = await response.json();
-      const user = Array.isArray(data.users) ? data.users[0] : null;
-      if (!user || user.emailVerified !== true) continue;
-
-      const email = String(user.email || '').trim().toLowerCase();
-      return CONFIG.ADMIN_EMAILS.map((item) => item.toLowerCase()).includes(email) ? email : null;
-    } catch {
-      // Try the next configured Firebase project.
-    }
+      })
+      if (!response.ok) continue
+      const data = await response.json()
+      const user = Array.isArray(data.users) ? data.users[0] : null
+      if (user?.emailVerified === true && user.email) {
+        return { email: String(user.email).trim().toLowerCase(), token }
+      }
+    } catch {}
   }
-  return null;
+  return null
 }
 
-async function trimQuotations(env) {
+async function getFirebasePortalEmail(request) {
+  const user = await getFirebaseUser(request)
+  if (!user) return null
+  const isAdmin = CONFIG.ADMIN_EMAILS.map(item => item.toLowerCase()).includes(user.email)
+  return isAdmin || user.email.endsWith('@agarwalpackers.com') ? user.email : null
+}
+
+async function getFirebaseAdminEmail(request) {
+  const email = await getFirebasePortalEmail(request)
+  return email && CONFIG.ADMIN_EMAILS.map(item => item.toLowerCase()).includes(email) ? email : null
+}
+
+async function trimQuotations(env, token) {
   if (!env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     return { ok: false, error: 'Cloudinary Admin API credentials are missing; no quotation records were changed.' };
   }
@@ -224,7 +233,8 @@ async function trimQuotations(env) {
     'apml_split_gallery'
   ];
   const paths = ['catbox_gdrive_folders', 'catbox_gdrive_files', ...galleryPaths];
-  const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json')));
+  const firebaseHeaders = token ? { Authorization: 'Bearer ' + token } : {}
+  const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { headers: firebaseHeaders })));
   const failed = responses.find(response => !response.ok);
   if (failed) return { ok: false, error: 'Firebase reference scan failed with HTTP ' + failed.status + '; no quotation records were changed.' };
 
@@ -333,9 +343,9 @@ async function trimQuotations(env) {
 }
 
 let quotationTrimInFlight = null;
-function runQuotationTrimSerialized(env) {
+function runQuotationTrimSerialized(env, token) {
   if (!quotationTrimInFlight) {
-    quotationTrimInFlight = trimQuotations(env).finally(() => {
+    quotationTrimInFlight = trimQuotations(env, token).finally(() => {
       quotationTrimInFlight = null;
     });
   }
@@ -464,6 +474,7 @@ async function sendAndFinalizeQuotationPdfJob(env, keyName, job) {
   await kv.put(keyName, JSON.stringify(job), { expirationTtl: 86400 });
 }
 async function handleQuotationPdfQueue(request, env, ctx) {
+  if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401)
   if (!tgOriginAllowed(request)) return json({ok:false,error:'Origin not allowed'},403);
   if (!env.ANNOUNCE_KV || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return json({ok:false,error:'Background PDF delivery is not configured'},503);
   const ip=request.headers.get('CF-Connecting-IP')||'unknown';
@@ -759,7 +770,7 @@ function tgPlace(request) {
 
 }
 
-async function fbRead(path) {
+async function fbRead(path, token) {
 
   const ctl = new AbortController();
 
@@ -767,7 +778,7 @@ async function fbRead(path) {
 
   try {
 
-    const res = await fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { signal: ctl.signal });
+    const res = await fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { signal: ctl.signal, headers: token ? { Authorization: 'Bearer ' + token } : {} });
 
     if (!res.ok) return { ok: false };
 
@@ -1322,7 +1333,7 @@ function dailyFields(value) {
 
 async function readAllDailyLogs() {
 
-  const result = await fbRead('analytics/daily_logs');
+  const result = await fbRead('analytics/daily_logs', token);
 
   if (!result.ok) throw new Error('Could not read Firebase analytics/daily_logs. Check Firebase REST read permissions.');
 
@@ -2296,6 +2307,7 @@ async function sendHourlyAnalyticsSummary(env) {
 
 
 async function handleVisitorCollect(request, env) {
+  if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401)
   const origin = request.headers.get('Origin') || '';
   if (origin && !CONFIG.ALLOWED_ORIGINS.includes(origin)) return json({ ok: false, error: 'Origin not allowed' }, 403);
   if (!env.ANNOUNCE_KV) return json({ ok: false, error: 'Visitor storage is not configured' }, 503);
@@ -2393,6 +2405,9 @@ async function handleVisitorCollect(request, env) {
 }
 
 async function handlePublicAnalytics(request) {
+  const admin = await getFirebaseAdminEmail(request)
+  if (!admin) return json({ ok: false, error: 'Admin login required' }, 401)
+  const token = getFirebaseIdToken(request)
   const url = new URL(request.url);
   const today = getTodayIST();
   const requestedDays = Number(url.searchParams.get('days')) || 30;
@@ -2429,6 +2444,9 @@ async function handlePublicAnalytics(request) {
 }
 
 async function handleNovaAnalytics(request, env) {
+  const admin = await getFirebaseAdminEmail(request)
+  if (!admin) return json({ ok: false, error: 'Admin login required' }, 401)
+  const token = getFirebaseIdToken(request)
   const url = new URL(request.url);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const validKey = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value || '');
@@ -2447,9 +2465,9 @@ async function handleNovaAnalytics(request, env) {
   // This endpoint now serves only the two metrics displayed by Downloads Analytics.
   // Do not enumerate visitor KV sessions or calculate visitor/performance intelligence here.
   const [dailyResult, pdfResult, mediaResult] = await Promise.all([
-    fbRead('analytics/daily_logs'),
-    fbRead(CONFIG.PDF_TOTAL_PATH),
-    fbRead(CONFIG.MEDIA_TOTAL_PATH)
+    fbRead('analytics/daily_logs', token),
+    fbRead(CONFIG.PDF_TOTAL_PATH, token),
+    fbRead(CONFIG.MEDIA_TOTAL_PATH, token)
   ]);
   if (!dailyResult.ok) return json({ ok: false, error: 'APML download analytics could not be read. Check Firebase read permissions.' }, 502);
 
@@ -2487,6 +2505,7 @@ async function handleNovaAnalytics(request, env) {
 
 async function handleStorageAudit(request, env) {
   const admin = await getFirebaseAdminEmail(request);
+  const token = getFirebaseIdToken(request);
   if (!admin) return json({ ok: false, error: 'Admin login required' }, 401);
   if (!env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     return json({ ok: false, error: 'Cloudinary Admin API credentials are not configured on the Worker.' }, 503);
@@ -2498,7 +2517,7 @@ async function handleStorageAudit(request, env) {
   let galleryItems = {};
   try {
     const paths = ['catbox_gdrive_files', 'catbox_gdrive_folders', 'apml_ranked_gallery'];
-    const responses = await Promise.all(paths.map(path => fetch('https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app/' + path + '.json')));
+    const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { headers: { Authorization: 'Bearer ' + token } })));
     const failed = responses.find(response => !response.ok);
     if (failed) return json({ ok: false, error: 'Firebase file-reference scan failed with HTTP ' + failed.status + '. No deleted-file classifications were generated.' }, 502);
     const [filesData, foldersData, galleryData] = await Promise.all(responses.map(response => response.json()));
@@ -2651,6 +2670,7 @@ export default {
 
     if (request.method === 'GET' && path === '/dl') {
 
+      if (!await getFirebasePortalEmail(request)) return json({ error: 'Verified portal sign-in required' }, 401)
       let target;
 
       try { target = new URL(new URL(request.url).searchParams.get('url') || ''); }
@@ -2720,8 +2740,9 @@ export default {
     if (request.method === 'POST' && path === '/ratemate/queue') return await handleRateMateQueue(request, env, ctx);
     if (request.method === 'POST' && path === '/quotation-pdf/queue') return await handleQuotationPdfQueue(request, env, ctx);
     if (request.method === 'POST' && path === '/quotations/enforce-cap') {
+      if (!await getFirebasePortalEmail(request)) return json({ ok: false, error: 'Verified portal sign-in required' }, 401)
       if (!tgOriginAllowed(request)) return json({ ok: false, error: 'Origin not allowed' }, 403);
-      const result = await runQuotationTrimSerialized(env);
+      const result = await runQuotationTrimSerialized(env, getFirebaseIdToken(request));
       const status = result.ok ? 200 : (String(result.error || '').includes('missing') ? 503 : 500);
       return json(result, status);
     }
@@ -2765,8 +2786,8 @@ export default {
       if (path === '/admin-notifications') return await handleAdminNotifications(request, env);
 
       if (path === '/delete') {
-        const admin = await getFirebaseAdminEmail(request);
-        if (!admin) return json({ error: 'Admin login required' }, 401);
+        const portalEmail = await getFirebasePortalEmail(request);
+        if (!portalEmail) return json({ error: 'Verified portal sign-in required' }, 401);
 
         let body;
         try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
@@ -2813,7 +2834,7 @@ export default {
       if (path === '/trim-quotations') {
         const admin = await getFirebaseAdminEmail(request);
         if (!admin) return json({ ok: false, error: 'Admin login required' }, 401);
-        return json(await runQuotationTrimSerialized(env));
+        return json(await runQuotationTrimSerialized(env, getFirebaseIdToken(request)));
       }
 
       return json({ error: 'Not found' }, 404);
