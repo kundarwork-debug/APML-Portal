@@ -393,15 +393,15 @@ export default function GalleryPortal() {
   async function toggleAdmin() {
     setBusy(true)
     try {
-      if (admin) {
+      if (authenticated) {
         await signOut()
         if (activeFolder === 'deleted') setActiveFolder('')
-        await driveToast('Admin mode closed')
+        await driveToast('Signed out of APML Portal')
       } else {
         await signIn()
       }
     } catch (error) {
-      await driveAlert('Admin sign-in failed', error.message || 'Please try again.', 'error')
+      await driveAlert('Sign-in failed', error.message || 'Please try again.', 'error')
     } finally {
       setBusy(false)
     }
