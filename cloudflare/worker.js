@@ -63,11 +63,78 @@ const CONFIG = {
 // Cloudflare keeps environment bindings constant for a deployed Worker script.
 // Use the staging script's configured database/API key when present; production
 // continues to use the existing constants as its fallback.
+let firebaseServiceAccountEmail = ''
+let firebaseServiceAccountPrivateKey = ''
+let firebaseServiceAccessToken = ''
+let firebaseServiceAccessTokenExpiry = 0
+let firebaseServiceTokenPromise = null
+
 function applyFirebaseRuntimeConfig(env) {
   const databaseUrl = String(env?.FIREBASE_DB_URL || '').trim()
   if (databaseUrl) CONFIG.FIREBASE_DB_URL = databaseUrl.replace(/\/+$/, '')
   const apiKey = String(env?.FIREBASE_API_KEY || '').trim()
   if (apiKey) CONFIG.FIREBASE_API_KEY = apiKey
+  firebaseServiceAccountEmail = String(env?.FIREBASE_SERVICE_ACCOUNT_EMAIL || '').trim()
+  firebaseServiceAccountPrivateKey = String(env?.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim()
+}
+
+function base64UrlEncode(value) {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : new Uint8Array(value)
+  let binary = ''
+  for (let index = 0; index < bytes.length; index++) binary += String.fromCharCode(bytes[index])
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+}
+
+async function getFirebaseServiceAccessToken() {
+  if (!firebaseServiceAccountEmail || !firebaseServiceAccountPrivateKey) return null
+  if (firebaseServiceAccessToken && firebaseServiceAccessTokenExpiry > Date.now() + 60000) return firebaseServiceAccessToken
+  if (firebaseServiceTokenPromise) return firebaseServiceTokenPromise
+
+  firebaseServiceTokenPromise = (async () => {
+    const pem = firebaseServiceAccountPrivateKey
+      .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+      .replace(/-----END PRIVATE KEY-----/g, '')
+      .replace(/\s/g, '')
+    const der = Uint8Array.from(atob(pem), character => character.charCodeAt(0))
+    const key = await crypto.subtle.importKey(
+      'pkcs8',
+      der,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign']
+    )
+    const issuedAt = Math.floor(Date.now() / 1000)
+    const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+    const claims = base64UrlEncode(JSON.stringify({
+      iss: firebaseServiceAccountEmail,
+      scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: issuedAt,
+      exp: issuedAt + 3600,
+    }))
+    const unsigned = header + '.' + claims
+    const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned))
+    const assertion = unsigned + '.' + base64UrlEncode(signature)
+    const response = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.access_token) throw new Error(data.error_description || 'Firebase service-account token request failed.')
+    firebaseServiceAccessToken = data.access_token
+    firebaseServiceAccessTokenExpiry = Date.now() + Math.max(60, Number(data.expires_in) || 3600) * 1000
+    return firebaseServiceAccessToken
+  })()
+
+  try {
+    return await firebaseServiceTokenPromise
+  } finally {
+    firebaseServiceTokenPromise = null
+  }
 }
 
 const CORS = {
@@ -233,7 +300,8 @@ async function trimQuotations(env, token) {
     'apml_split_gallery'
   ];
   const paths = ['catbox_gdrive_folders', 'catbox_gdrive_files', ...galleryPaths];
-  const firebaseHeaders = token ? { Authorization: 'Bearer ' + token } : {}
+  const firebaseBearer = token || await getFirebaseServiceAccessToken()
+  const firebaseHeaders = firebaseBearer ? { Authorization: 'Bearer ' + firebaseBearer } : {}
   const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { headers: firebaseHeaders })));
   const failed = responses.find(response => !response.ok);
   if (failed) return { ok: false, error: 'Firebase reference scan failed with HTTP ' + failed.status + '; no quotation records were changed.' };
@@ -323,7 +391,7 @@ async function trimQuotations(env, token) {
     }
 
     try {
-      const response = await fetch(CONFIG.FIREBASE_DB_URL + '/catbox_gdrive_files/' + encodeURIComponent(item.key) + '.json', { method: 'DELETE' });
+      const response = await fetch(CONFIG.FIREBASE_DB_URL + '/catbox_gdrive_files/' + encodeURIComponent(item.key) + '.json', { method: 'DELETE', headers: firebaseHeaders });
       if (!response.ok) {
         errors.push({ key: item.key, error: 'Cloudinary step completed but Firebase returned HTTP ' + response.status + '; record may need retry.' });
         continue;
@@ -777,7 +845,8 @@ async function fbRead(path, token) {
 
   try {
 
-    const res = await fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { signal: ctl.signal, headers: token ? { Authorization: 'Bearer ' + token } : {} });
+    const bearer = token || await getFirebaseServiceAccessToken()
+    const res = await fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { signal: ctl.signal, headers: bearer ? { Authorization: 'Bearer ' + bearer } : {} });
 
     if (!res.ok) return { ok: false };
 
@@ -801,7 +870,8 @@ async function fbReadLimited(path, limit = 500) {
   const timer = setTimeout(() => ctl.abort(), CONFIG.STATS_TIMEOUT_MS);
   try {
     const query = '?orderBy=%22%24key%22&limitToLast=' + Math.max(1, Math.min(500, limit));
-    const res = await fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json' + query, { signal: ctl.signal });
+    const bearer = await getFirebaseServiceAccessToken()
+    const res = await fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json' + query, { signal: ctl.signal, headers: bearer ? { Authorization: 'Bearer ' + bearer } : {} });
     if (!res.ok) return { ok: false };
     return { ok: true, value: await res.json() };
   } catch (e) {
