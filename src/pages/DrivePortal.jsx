@@ -172,11 +172,8 @@ export default function DrivePortal() {
     let live = true
     ;(async () => {
       try {
-        await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-        await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-        if (!window.firebase.apps.some(app => app.name === 'portalapml-analytics')) {
-          window.firebase.initializeApp(cfg, 'portalapml-analytics')
-        }
+        await getApmlDatabase()
+        await getApmlAuth()
         const db = getPortalDriveDb()
         fref = db.ref('catbox_gdrive_folders')
         iref = db.ref('catbox_gdrive_files')
