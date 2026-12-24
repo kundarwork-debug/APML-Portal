@@ -1472,7 +1472,7 @@ function dailyFields(value) {
 
 async function readAllDailyLogs() {
 
-  const result = await fbRead('analytics/daily_logs', token);
+  const result = await fbRead('analytics/daily_logs');
 
   if (!result.ok) throw new Error('Could not read Firebase analytics/daily_logs. Check Firebase REST read permissions.');
 
