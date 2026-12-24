@@ -1,0 +1,16 @@
+.portal-auth-screen{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px 18px;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--primary,#a51f2a) 9%,transparent),transparent 52%),var(--background,#fbf7f3);color:var(--foreground,#211d1a)}
+.portal-auth-card{width:min(100%,440px);padding:clamp(28px,5vw,42px);text-align:center;background:var(--card,#fff);border:1px solid var(--border,#e9e5e0);border-radius:24px;box-shadow:0 22px 70px #24170f12}
+.portal-auth-logo{width:62px;height:62px;object-fit:contain;margin:0 auto 18px}
+.portal-auth-icon{width:52px;height:52px;display:grid;place-items:center;margin:0 auto 18px;border-radius:16px;background:#fcebed;color:#a51f2a}
+.portal-auth-kicker{margin:0 0 12px;color:#a51f2a;font-size:10px;font-weight:850;letter-spacing:.14em}
+.portal-auth-card h1{margin:0 0 10px;font-size:clamp(27px,5vw,35px);line-height:1.12;letter-spacing:-.04em;color:var(--foreground,#211d1a)}
+.portal-auth-description{margin:0 auto;color:var(--muted-foreground,#77716b);font-size:14px;line-height:1.65;max-width:330px}
+.portal-auth-google{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;margin:25px 0 12px;padding:14px 16px;border:1px solid var(--border,#ded8d1);border-radius:13px;background:var(--card,#fff);color:var(--foreground,#211d1a);font:inherit;font-size:14px;font-weight:750;cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
+.portal-auth-google:hover{border-color:#b78a8c;box-shadow:0 8px 22px #24170f0d;transform:translateY(-1px)}
+.portal-auth-google:disabled{opacity:.65;cursor:wait;transform:none}
+.portal-auth-google-mark{width:22px;height:22px;display:grid;place-items:center;border:1px solid #e5e0da;border-radius:50%;font-size:15px;font-weight:850;color:#4285f4}
+.portal-auth-error{margin:12px 0 0;padding:11px 13px;border:1px solid #f1d0d0;border-radius:11px;background:#fff7f7;color:#a12626;font-size:12px;line-height:1.5}
+.portal-auth-access{display:flex;align-items:flex-start;gap:9px;margin-top:22px;padding:13px 14px;text-align:left;border-radius:12px;background:var(--muted,#f5f2ef);color:var(--muted-foreground,#777);font-size:11px;line-height:1.5}
+.portal-auth-access svg{flex:0 0 auto;color:#43805a;margin-top:1px}
+.portal-auth-footnote{display:flex;align-items:center;justify-content:center;gap:6px;margin:20px 0 0;color:var(--muted-foreground,#8a837c);font-size:10px}
+.portal-auth-spin{animation:portal-auth-spin 1s linear infinite}@keyframes portal-auth-spin{to{transform:rotate(360deg)}}
