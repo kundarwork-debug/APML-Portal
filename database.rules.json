@@ -155,6 +155,22 @@
           }
         }
       }
+    },
+    "apml_hybrid_gallery": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+    },
+    "apml_direct_browser_gallery": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+    },
+    "apml_permanent_gallery": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+    },
+    "apml_split_gallery": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     }
   }
 }
