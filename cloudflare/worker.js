@@ -253,26 +253,95 @@ function getFirebaseIdToken(request) {
   return String(request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
 }
 
+let firebaseJwksCache = null
+let firebaseJwksCacheExpiry = 0
+let firebaseJwksPromise = null
+
+function base64UrlDecode(value) {
+  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/')
+  const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4)
+  return Uint8Array.from(atob(padded), character => character.charCodeAt(0))
+}
+
+function base64UrlJson(value) {
+  return JSON.parse(new TextDecoder().decode(base64UrlDecode(value)))
+}
+
+function getFirebaseProjectId() {
+  try {
+    const host = new URL(CONFIG.FIREBASE_DB_URL).hostname
+    return host.replace(/-default-rtdb.*$/, '').replace(/\.firebaseio\.com$/, '')
+  } catch {
+    return ''
+  }
+}
+
+async function getFirebaseSecureTokenKeys(forceRefresh = false) {
+  if (!forceRefresh && firebaseJwksCache && firebaseJwksCacheExpiry > Date.now()) return firebaseJwksCache
+  if (firebaseJwksPromise) return firebaseJwksPromise
+  firebaseJwksPromise = (async () => {
+    const response = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
+    if (!response.ok) throw new Error('Firebase signing keys are unavailable.')
+    const data = await response.json()
+    firebaseJwksCache = Array.isArray(data.keys) ? data.keys : []
+    firebaseJwksCacheExpiry = Date.now() + 60 * 60 * 1000
+    return firebaseJwksCache
+  })()
+  try {
+    return await firebaseJwksPromise
+  } finally {
+    firebaseJwksPromise = null
+  }
+}
+
 async function getFirebaseUser(request) {
   const token = getFirebaseIdToken(request)
   if (!token) return null
-  const apiKeys = [CONFIG.FIREBASE_API_KEY].filter(Boolean)
-  for (const apiKey of apiKeys) {
-    try {
-      const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + apiKey, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken: token })
-      })
-      if (!response.ok) continue
-      const data = await response.json()
-      const user = Array.isArray(data.users) ? data.users[0] : null
-      if (user?.emailVerified === true && user.email) {
-        return { email: String(user.email).trim().toLowerCase(), token }
-      }
-    } catch {}
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const header = base64UrlJson(parts[0])
+    const claims = base64UrlJson(parts[1])
+    if (header.alg !== 'RS256' || !header.kid) return null
+
+    const projectId = getFirebaseProjectId()
+    if (!projectId) return null
+    const now = Math.floor(Date.now() / 1000)
+    if (
+      claims.aud !== projectId ||
+      claims.iss !== 'https://securetoken.google.com/' + projectId ||
+      !claims.sub ||
+      Number(claims.exp) <= now ||
+      Number(claims.iat) > now + 300 ||
+      claims.email_verified !== true
+    ) return null
+
+    let keys = await getFirebaseSecureTokenKeys()
+    let jwk = keys.find(key => key.kid === header.kid)
+    if (!jwk) {
+      keys = await getFirebaseSecureTokenKeys(true)
+      jwk = keys.find(key => key.kid === header.kid)
+    }
+    if (!jwk) return null
+
+    const publicKey = await crypto.subtle.importKey(
+      'jwk',
+      jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify']
+    )
+    const valid = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5',
+      publicKey,
+      base64UrlDecode(parts[2]),
+      new TextEncoder().encode(parts[0] + '.' + parts[1])
+    )
+    if (!valid || !claims.email) return null
+    return { email: String(claims.email).trim().toLowerCase(), token, uid: claims.sub }
+  } catch {
+    return null
   }
-  return null
 }
 
 async function getFirebasePortalEmail(request) {
