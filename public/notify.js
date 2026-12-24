@@ -269,7 +269,9 @@
   function annPoll() {
     annLastPoll = Date.now();
     if (!ANNOUNCE.url) return Promise.resolve();
-    return fetch(ANNOUNCE.url, { cache: 'no-store' })
+    return portalIdToken().then(function (token) {
+      return fetch(ANNOUNCE.url, { cache: 'no-store', headers: { 'Authorization': 'Bearer ' + token } });
+    })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j) return;                        // Worker unreachable: keep showing what we had
