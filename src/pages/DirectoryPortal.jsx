@@ -256,14 +256,14 @@ export default function Directory() {
   async function toggleAdmin() {
     try {
       setBusy(true)
-      if (admin) {
+      if (authenticated) {
         await signOut()
-        notify('Admin view closed')
+        notify('Signed out of APML Portal')
         return
       }
       await signIn()
     } catch (e) {
-      await driveAlert('Admin sign-in failed', e.message, 'error').catch(() => notify(e.message))
+      await driveAlert('Sign-in failed', e.message, 'error').catch(() => notify(e.message))
     } finally {
       setBusy(false)
     }
