@@ -114,7 +114,7 @@ export default function PortalHeader({ darkTheme, onToggleTheme, onOpenSearch, o
   const isMoreActive = matchesPrefix(pathname, MORE_PATHS)
 
   const displayName = user?.displayName || userEmail || 'Portal user'
-  const initials = displayName.split(/[\\s@._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'U'
+  const initials = displayName.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'U'
   const handleSignOut = async () => {
     if (signingOut || !onSignOut) return
     setSigningOut(true)
