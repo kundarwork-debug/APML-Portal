@@ -12,6 +12,8 @@ import {
   Images,
   Info,
   LockKeyhole,
+  LogOut,
+  ShieldCheck,
   MapPinned,
   Menu,
   Moon,
@@ -63,15 +65,18 @@ const mobileMore = [
 const matchesPrefix = (pathname, prefixes) =>
   prefixes.some((p) => pathname === p || pathname.startsWith(p + '/'))
 
-export default function PortalHeader({ darkTheme, onToggleTheme, onOpenSearch, onOpenAssistant }) {
+export default function PortalHeader({ darkTheme, onToggleTheme, onOpenSearch, onOpenAssistant, user, userEmail, userRole, onSignOut }) {
   const { pathname } = useLocation()
   const [openMenu, setOpenMenu] = useState(null) // 'directories' | 'more' | null
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef(null)
 
   useEffect(() => {
     setOpenMenu(null)
+    setProfileOpen(false)
     setMobileOpen(false)
   }, [pathname])
 
@@ -86,12 +91,14 @@ export default function PortalHeader({ darkTheme, onToggleTheme, onOpenSearch, o
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         setOpenMenu(null)
+        setProfileOpen(false)
         setMobileOpen(false)
       }
     }
     const onClickOutside = (event) => {
       if (headerRef.current && !headerRef.current.contains(event.target)) {
         setOpenMenu(null)
+        setProfileOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -105,6 +112,16 @@ export default function PortalHeader({ darkTheme, onToggleTheme, onOpenSearch, o
   const isCalcActive = matchesPrefix(pathname, CALC_PATHS)
   const isDirActive = matchesPrefix(pathname, DIR_PATHS)
   const isMoreActive = matchesPrefix(pathname, MORE_PATHS)
+
+  const displayName = user?.displayName || userEmail || 'Portal user'
+  const initials = displayName.split(/[\\s@._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'U'
+  const handleSignOut = async () => {
+    if (signingOut || !onSignOut) return
+    setSigningOut(true)
+    try { await onSignOut(); setProfileOpen(false) }
+    catch (error) { console.error('APML Portal sign-out failed:', error); window.alert('Could not sign out. Please try again.') }
+    finally { setSigningOut(false) }
+  }
 
   return (
     <div ref={headerRef} className="ph-wrap">
@@ -234,6 +251,22 @@ export default function PortalHeader({ darkTheme, onToggleTheme, onOpenSearch, o
             >
               {darkTheme ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>
+
+            <div className="ph-profile-wrap">
+              <button type="button" className={`ph-profile-trigger${profileOpen ? ' is-open' : ''}`} aria-expanded={profileOpen} aria-haspopup="dialog" aria-label={`Account profile: ${userEmail || displayName}`} title={userEmail || displayName} onClick={() => setProfileOpen(open => !open)}>
+                {user?.photoURL ? <img className="ph-profile-avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <span className="ph-profile-avatar ph-profile-initials">{initials}</span>}
+                <span className="ph-profile-name">{user?.displayName || userEmail?.split('@')[0] || 'Profile'}</span>
+                <ChevronDown size={14} className={`ph-chevron${profileOpen ? ' is-open' : ''}`} aria-hidden="true" />
+              </button>
+              {profileOpen && <section className="ph-profile-menu" role="dialog" aria-label="Signed-in profile">
+                <div className="ph-profile-identity">
+                  {user?.photoURL ? <img className="ph-profile-large-avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <span className="ph-profile-large-avatar ph-profile-initials">{initials}</span>}
+                  <div className="ph-profile-copy"><strong>{displayName}</strong><span>{userEmail}</span></div>
+                </div>
+                <div className="ph-profile-role"><ShieldCheck size={15} aria-hidden="true" /><span>{userRole || 'Normal user'}</span></div>
+                <button type="button" className="ph-profile-signout" onClick={handleSignOut} disabled={signingOut}><LogOut size={16} aria-hidden="true" /> {signingOut ? 'Signing out…' : 'Sign out'}</button>
+              </section>}
+            </div>
 
             <button
               type="button"
