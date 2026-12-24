@@ -47,12 +47,12 @@
       "lifetime_totals": {
         "pdfGenerated": {
           ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && newData.isNumber() && ((!data.exists() && newData.val() == (root.child('analytics/'+( 'totalPdfDownloads') ).val() || 0)) || newData.val() == (data.exists() ? data.val() : 0) + 1)",
+          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && newData.isNumber() && ((!data.exists() && newData.val() == (root.child('analytics/totalPdfDownloads').val() || 0)) || newData.val() == (data.exists() ? data.val() : 0) + 1)",
           ".validate": "newData.isNumber()"
         },
         "mediaDownloads": {
           ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && newData.isNumber() && ((!data.exists() && newData.val() == (root.child('analytics/'+( 'totalMediaDownloads') ).val() || 0)) || newData.val() == (data.exists() ? data.val() : 0) + 1)",
+          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && newData.isNumber() && ((!data.exists() && newData.val() == (root.child('analytics/totalMediaDownloads').val() || 0)) || newData.val() == (data.exists() ? data.val() : 0) + 1)",
           ".validate": "newData.isNumber()"
         }
       },
