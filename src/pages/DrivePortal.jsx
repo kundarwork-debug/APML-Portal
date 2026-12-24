@@ -24,6 +24,7 @@ import {
 import { driveAlert, driveConfirm, driveInput, driveToast } from '../lib/sweetalert'
 import { getApmlAuth, getApmlDatabase, incrementApmlMediaDownload } from '../lib/firebase'
 import { usePortalAuth } from '../components/PortalAuthGate'
+import { DRIVE_WORKER_URL } from '../lib/config'
 import { logApmlAction } from '../lib/apmlActivity'
 import { EmptyState } from '../components/ui/StateViews'
 import WheelPagination from '../components/ui/WheelPagination'
@@ -35,7 +36,7 @@ import './Drive.css'
 const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
 const cloud = 'wbrmw2pm'
 const preset = 'apml_drive'
-const base = import.meta.env.VITE_APML_API_BASE || 'https://apml-drive-api.kundar-work.workers.dev'
+const base = DRIVE_WORKER_URL
 
 const isProtectedFolderName = name => ['prasad', 'quotation'].includes(String(name || '').trim().toLowerCase())
 const isQuotationFolderName = name => ['quotation', 'quotations'].includes(String(name || '').trim().toLowerCase())
