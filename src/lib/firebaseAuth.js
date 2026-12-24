@@ -120,7 +120,9 @@ export function useApmlPortalAuth() {
     }).catch((authError) => {
       console.error('Unable to initialise APML Portal authentication:', authError)
       if (active) {
-        setError('Sign-in service is temporarily unavailable. Please try again.')
+        setError(String(authError?.message || '').includes('Firebase staging configuration is incomplete')
+          ? authError.message
+          : 'Sign-in service is temporarily unavailable. Please try again.')
         setLoading(false)
       }
     })
