@@ -53,8 +53,19 @@ const isInsideQuotationFolder = (folderKey, allFolders) => {
   }
   return false
 }
-const notifyQuotationCap = () => {
-  void fetch(`${base}/quotations/enforce-cap`, { method: 'POST', keepalive: true }).catch(() => {})
+const notifyQuotationCap = async () => {
+  if (!base) return
+  try {
+    const auth = await getApmlAuth()
+    const user = auth.currentUser
+    if (!user) return
+    const token = await user.getIdToken()
+    void fetch(`${base}/quotations/enforce-cap`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      keepalive: true,
+    }).catch(() => {})
+  } catch {}
 }
 const isBugFolder = folder => String(folder?.name || '').trim().toLowerCase() === 'bug reports' || folder?.isHidden === true
 const isImage = x => /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(`${x.name || ''} ${x.fileId || ''}`)
