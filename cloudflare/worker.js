@@ -60,6 +60,16 @@ const CONFIG = {
 
 };
 
+// Cloudflare keeps environment bindings constant for a deployed Worker script.
+// Use the staging script's configured database/API key when present; production
+// continues to use the existing constants as its fallback.
+function applyFirebaseRuntimeConfig(env) {
+  const databaseUrl = String(env?.FIREBASE_DB_URL || '').trim()
+  if (databaseUrl) CONFIG.FIREBASE_DB_URL = databaseUrl.replace(/\\/+$/, '')
+  const apiKey = String(env?.FIREBASE_API_KEY || '').trim()
+  if (apiKey) CONFIG.FIREBASE_API_KEY = apiKey
+}
+
 const CORS = {
 
   'Access-Control-Allow-Origin': '*',
@@ -2632,6 +2642,8 @@ export default {
 
   async fetch(request, env, ctx) {
 
+    applyFirebaseRuntimeConfig(env)
+
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
 
     // Normalize trailing slashes so /announcement and /announcement/ behave identically.
@@ -2815,6 +2827,8 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
+
+    applyFirebaseRuntimeConfig(env)
 
     // Lightweight 6-hour safety sweep (replaces the old every-minute cron).
     // Telegram queues and Quotation 200-file retention now execute immediately on upload/POST.
