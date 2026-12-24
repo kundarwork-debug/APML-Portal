@@ -253,11 +253,8 @@ export default function GalleryPortal() {
     let handler
     ;(async () => {
       try {
-        await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-        await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-        if (!window.firebase.apps.some(app => app.name === 'portalapml-analytics')) {
-          window.firebase.initializeApp(firebaseConfig, 'portalapml-analytics')
-        }
+        await getApmlDatabase()
+        await getApmlAuth()
         ref = getGalleryDb().ref('apml_ranked_gallery')
         dbRef.current = ref
         if (!live) return
