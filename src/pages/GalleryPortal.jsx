@@ -573,7 +573,13 @@ export default function GalleryPortal() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
       } catch (error) {
         if (!item.url.includes('catbox.moe')) throw error
-        response = await fetch(`${DRIVE_API_URL}/dl?url=${encodeURIComponent(item.url)}`)
+        const auth = await getApmlAuth()
+        const user = auth.currentUser
+        if (!user) throw new Error('Your portal sign-in has expired.')
+        const token = await user.getIdToken()
+        response = await fetch(`${DRIVE_API_URL}/dl?url=${encodeURIComponent(item.url)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
         if (!response.ok) throw new Error(`Download proxy returned HTTP ${response.status}`)
       }
 
