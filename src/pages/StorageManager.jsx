@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Cloud, Download, ExternalLink, FileSearch, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react'
 import { getApmlAuth } from '../lib/firebase'
+import { DRIVE_WORKER_URL } from '../lib/config'
 import './UtilitySystem.css'
 import './StorageManager.css'
 
-const API = 'https://apml-drive-api.kundar-work.workers.dev/storage-audit'
-const DELETE_API = 'https://apml-drive-api.kundar-work.workers.dev/delete'
+const API = `${DRIVE_WORKER_URL}/storage-audit`
+const DELETE_API = `${DRIVE_WORKER_URL}/delete`
 const formatBytes = value => {
   const bytes = Math.max(0, Number(value) || 0)
   if (!bytes) return '0 B'
