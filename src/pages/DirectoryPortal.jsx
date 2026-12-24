@@ -20,18 +20,9 @@ import {
 import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveToast, getSwal } from '../lib/sweetalert'
 import { syncFirebaseDirectory } from '../lib/firebaseDirectorySync'
+import { getApmlAuth, getApmlDatabase } from '../lib/firebase'
+import { usePortalAuth } from '../components/PortalAuthGate'
 import './Directory.css'
-
-const firebaseConfig = {
-  apiKey: 'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
-  authDomain: 'portalapml.firebaseapp.com',
-  databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'portalapml',
-  storageBucket: 'portalapml.firebasestorage.app',
-  messagingSenderId: '461187970356',
-  appId: '1:461187970356:web:e9dfc58a502fd3e04d2161',
-  measurementId: 'G-GXLWXXBT7P',
-}
 
 const CITIES = [
   'Mumbai', 'Pune', 'Gurgaon', 'Ahmedabad', 'Delhi', 'Bangalore',
@@ -53,84 +44,22 @@ const EMPTY = {
 
 const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 
-let firebasePromise
-function loadScript() {
-  if (!firebasePromise) {
-    firebasePromise = (async () => {
-      const add = url =>
-        new Promise((resolve, reject) => {
-          if (document.querySelector(`script[data-apml-src="${url}"]`)) return resolve()
-          const script = document.createElement('script')
-          script.src = url
-          script.async = true
-          script.dataset.apmlSrc = url
-          script.onload = resolve
-          script.onerror = () =>
-            reject(new Error('Unable to load Firebase services. Check your connection.'))
-          document.head.appendChild(script)
-        })
-      if (!window.firebase)
-        await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
-      if (!window.firebase.database)
-        await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
-      if (!window.firebase.auth)
-        await add('https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js')
-      if (!window.firebase.apps.some(app => app.name === 'portalapml-directory'))
-        window.firebase.initializeApp(firebaseConfig, 'portalapml-directory')
-      return window.firebase
-    })()
-  }
-  return firebasePromise
+async function loadScript() {
+  await getApmlDatabase()
+  await getApmlAuth()
+  return window.firebase
 }
 
 function usePortalAdminAuth() {
-  const [user, setUser] = useState(null)
-  const [auth, setAuth] = useState(null)
-
-  useEffect(() => {
-    let active = true
-    let unsubscribe = null
-    loadScript()
-      .then(fb => {
-        if (!active) return
-        const instance = fb.auth(fb.app('portalapml-directory'))
-        setAuth(instance)
-        return instance.setPersistence(fb.auth.Auth.Persistence.LOCAL).then(() => {
-          if (!active) return
-          unsubscribe = instance.onAuthStateChanged(async nextUser => {
-            if (!active) return
-            const email = String(nextUser?.email || '').toLowerCase().trim()
-            if (nextUser && !ADMIN_EMAILS.has(email)) {
-              await instance.signOut()
-              if (active) setUser(null)
-              return
-            }
-            setUser(nextUser || null)
-          })
-        })
-      })
-      .catch(error => console.error('Directory Firebase authentication unavailable:', error))
-    return () => {
-      active = false
-      if (unsubscribe) unsubscribe()
-    }
-  }, [])
-
-  const signIn = async () => {
-    const fb = await loadScript()
-    const instance = auth || fb.auth(fb.app('portalapml-directory'))
-    const provider = new fb.auth.GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
-    await instance.signInWithPopup(provider)
+  const portalAuth = usePortalAuth()
+  const email = String(portalAuth.email || '').toLowerCase().trim()
+  return {
+    admin: ADMIN_EMAILS.has(email),
+    authenticated: Boolean(portalAuth.user),
+    userEmail: email,
+    signIn: portalAuth.signIn,
+    signOut: portalAuth.signOut,
   }
-
-  const signOut = async () => {
-    const fb = await loadScript()
-    await (auth || fb.auth(fb.app('portalapml-directory'))).signOut()
-  }
-
-  const email = String(user?.email || '').toLowerCase().trim()
-  return { admin: Boolean(user && ADMIN_EMAILS.has(email)), userEmail: email, signIn, signOut }
 }
 
 function escapeText(value = '') {
@@ -172,7 +101,7 @@ export default function Directory() {
   const [edit, setEdit] = useState(null)
   const [toast, setToast] = useState('')
   const [copiedKey, setCopiedKey] = useState('')
-  const { admin, userEmail, signIn, signOut } = usePortalAdminAuth()
+  const { admin, authenticated, userEmail, signIn, signOut } = usePortalAdminAuth()
   const [db, setDb] = useState(null)
 
   useEffect(() => {
@@ -189,7 +118,7 @@ export default function Directory() {
     loadScript()
       .then(async fb => {
         if (!active) return
-        const database = fb.database(fb.app('portalapml-directory'))
+        const database = fb.database(fb.app('portalapml-analytics'))
         const directoryRef = database.ref('directory')
         setDb(directoryRef)
         ref = directoryRef
@@ -223,7 +152,7 @@ export default function Directory() {
   }, [])
 
   useEffect(() => {
-    if (admin) void syncFirebaseDirectory('portalapml-directory', 'directory')
+    if (admin) void syncFirebaseDirectory('portalapml-analytics', 'directory')
   }, [admin])
 
   useEffect(() => {
@@ -366,7 +295,7 @@ export default function Directory() {
       setBusy(true)
       if (nextRecord.id) await db.child(nextRecord.id).set({ ...nextRecord, isDeleted: deleted(nextRecord) })
       else await db.push({ ...nextRecord, isDeleted: false })
-      await syncFirebaseDirectory('portalapml-directory', 'directory')
+      await syncFirebaseDirectory('portalapml-analytics', 'directory')
       setEdit(null)
       notify(nextRecord.id ? 'Contact updated' : 'Contact created')
     } catch (e) {
@@ -399,7 +328,7 @@ export default function Directory() {
     try {
       setBusy(true)
       await db.child(id).update(patch)
-      await syncFirebaseDirectory('portalapml-directory', 'directory')
+      await syncFirebaseDirectory('portalapml-analytics', 'directory')
       notify(
         patch.isDeleted
           ? 'Contact moved to deleted records'
@@ -427,7 +356,7 @@ export default function Directory() {
     try {
       setBusy(true)
       await db.child(id).remove()
-      await syncFirebaseDirectory('portalapml-directory', 'directory')
+      await syncFirebaseDirectory('portalapml-analytics', 'directory')
       notify('Contact permanently deleted')
     } catch (e) {
       notify(`Delete failed: ${e.message}`)
@@ -524,7 +453,7 @@ export default function Directory() {
         })
         await db.update(batch)
       }
-      await syncFirebaseDirectory('portalapml-directory', 'directory')
+      await syncFirebaseDirectory('portalapml-analytics', 'directory')
       await Swal.fire({
         icon: 'success',
         title: 'Import complete',
@@ -583,17 +512,17 @@ export default function Directory() {
           </button>
           <button
             type="button"
-            className={`dir-btn dir-btn-admin ${admin ? 'is-signed-in' : ''}`}
+            className={`dir-btn dir-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
             onClick={toggleAdmin}
             disabled={busy}
-            title={admin ? `Signed in as ${userEmail} · Exit admin view` : 'Sign in as admin with Google'}
-            aria-label={admin ? 'Exit admin view' : 'Sign in with Google'}
+            title={authenticated ? `Signed in as ${userEmail} · Sign out` : 'Sign in with Google'}
+            aria-label={authenticated ? 'Sign out' : 'Sign in with Google'}
           >
             {busy ? (
               <LoaderCircle size={16} className="dir-spin" aria-hidden="true" />
-            ) : admin ? (
+             ) : authenticated ? (
               <>
-                <LogOut size={15} aria-hidden="true" /> Exit admin
+                <LogOut size={15} aria-hidden="true" /> Sign out
               </>
             ) : (
               <GoogleMark />
