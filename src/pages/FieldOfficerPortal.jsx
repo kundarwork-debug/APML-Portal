@@ -255,17 +255,17 @@ export default function FieldOfficer() {
   async function toggleAdmin() {
     setBusy(true)
     try {
-      if (admin) {
+      if (authenticated) {
         await signOut()
-        notify('Admin view closed')
+        notify('Signed out of APML Portal')
         return
       }
       await signIn()
     } catch (e) {
       try {
-        await driveAlert('Admin sign-in failed', e.message || 'Please try again.', 'error')
+        await driveAlert('Sign-in failed', e.message || 'Please try again.', 'error')
       } catch {
-        notify(e.message || 'Admin sign-in failed')
+        notify(e.message || 'Sign-in failed')
       }
     } finally {
       setBusy(false)
