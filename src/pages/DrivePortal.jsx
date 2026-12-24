@@ -175,7 +175,7 @@ export default function DrivePortal() {
         await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js')
         await script('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js')
         if (!window.firebase.apps.some(app => app.name === 'portalapml-analytics')) {
-          window.firebase.initializeApp(cfg, 'portalapml-drive')
+          window.firebase.initializeApp(cfg, 'portalapml-analytics')
         }
         const db = getPortalDriveDb()
         fref = db.ref('catbox_gdrive_folders')
@@ -618,7 +618,7 @@ export default function DrivePortal() {
     )
     if (!confirmed) return
     try {
-      const user = window.firebase?.auth?.(window.firebase.app('portalapml-drive'))?.currentUser
+      const user = window.firebase?.auth?.(window.firebase.app('portalapml-analytics'))?.currentUser
       if (!user) throw new Error('Admin session expired. Please sign in again.')
       const token = await user.getIdToken()
       const folderKeys = new Set()
