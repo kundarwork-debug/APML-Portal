@@ -12,3 +12,7 @@ export const DRIVE_WORKER_URL =
   import.meta.env.VITE_APML_API_BASE ||
   import.meta.env.VITE_DRIVE_WORKER_URL ||
   (useStagingFirebase ? '' : 'https://apml-drive-api.kundar-work.workers.dev')
+
+if (typeof window !== 'undefined' && DRIVE_WORKER_URL && !window.APML_API_BASE) {
+  window.APML_API_BASE = DRIVE_WORKER_URL
+}

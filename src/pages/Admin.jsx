@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { HardDrive, LockKeyhole, LogIn, LogOut, ShieldCheck, ArrowLeft, ArrowUpRight, RefreshCw, Gauge } from 'lucide-react'
-import { useApmlAdminAuth } from '../lib/firebaseAuth'
+import { HardDrive, LockKeyhole, LogOut, ShieldCheck, ArrowLeft, ArrowUpRight, RefreshCw, Gauge } from 'lucide-react'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import './UtilitySystem.css'
 import './Admin.css'
 
 export default function Admin() {
-  const { admin, userEmail, loading, signIn, signOut } = useApmlAdminAuth()
+  const portalAuth = usePortalAuth()
+  const userEmail = String(portalAuth.email || '').toLowerCase().trim()
+  const admin = Boolean(portalAuth.user && portalAuth.user.emailVerified === true && isApmlAdminEmail(userEmail))
+  const { loading, signOut } = portalAuth
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const location = useLocation()
@@ -16,10 +20,10 @@ export default function Admin() {
     document.title = 'Admin Console | APML Portal'
   }, [])
 
-  const login = async () => {
+  const switchAccount = async () => {
     setBusy(true)
     setError('')
-    try { await signIn() } catch (e) { setError(e.message || 'Could not start administrator sign-in.'); setBusy(false) }
+    try { await signOut() } catch (e) { setError(e.message || 'Could not sign out.'); setBusy(false) }
   }
 
   if (loading) {
@@ -40,14 +44,21 @@ export default function Admin() {
         <div className="ut-card adm-gate-card">
           <span className="adm-gate-icon"><LockKeyhole size={24} aria-hidden="true" /></span>
           <span className="ut-eyebrow">APML Portal · Restricted Area</span>
-          <h1 className="adm-gate-title">Administrator access</h1>
-          <p className="adm-gate-copy">This area contains private quality reports, AI usage metrics, and storage audits. Sign in with an approved administrator Google account to continue.</p>
-          <button type="button" className="ut-btn ut-btn-primary adm-login-btn" onClick={login} disabled={busy}>
-            <LogIn size={16} aria-hidden="true" />
-            {busy ? 'Connecting…' : 'Continue with Google'}
-          </button>
+          <h1 className="adm-gate-title">Administrator access required</h1>
+          <p className="adm-gate-copy">
+            This area contains private quality reports, AI usage metrics, and storage audits.
+            You are signed in as <strong>{userEmail || 'a normal user'}</strong> (Normal user). Only approved APML administrators can open this console.
+          </p>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Link to="/" className="ut-btn ut-btn-primary adm-login-btn">
+              <ArrowLeft size={16} aria-hidden="true" /> Back to portal
+            </Link>
+            <button type="button" className="ut-btn" onClick={switchAccount} disabled={busy}>
+              <LogOut size={15} aria-hidden="true" />
+              {busy ? 'Signing out…' : 'Switch account'}
+            </button>
+          </div>
           {error && <p className="adm-error" role="alert">{error}</p>}
-          <Link to="/" className="adm-back-home"><ArrowLeft size={14} aria-hidden="true" /> Back to portal</Link>
         </div>
       </article>
     )

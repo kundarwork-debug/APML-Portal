@@ -26,6 +26,7 @@ import { getApmlAuth, getApmlDatabase, incrementApmlMediaDownload } from '../lib
 import { usePortalAuth } from '../components/PortalAuthGate'
 import { DRIVE_WORKER_URL } from '../lib/config'
 import { logApmlAction } from '../lib/apmlActivity'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { EmptyState } from '../components/ui/StateViews'
 import WheelPagination from '../components/ui/WheelPagination'
 import DriveFilePreview from '../components/DriveFilePreview'
@@ -33,7 +34,6 @@ import UploadCenter from '../components/UploadCenter'
 import '../components/UploadCenter.css'
 import './Drive.css'
 
-const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
 const cloud = 'wbrmw2pm'
 const preset = 'apml_drive'
 const base = DRIVE_WORKER_URL
@@ -79,7 +79,7 @@ function usePortalDriveAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
   return {
-    admin: ADMIN_EMAILS.has(email),
+    admin: Boolean(portalAuth.user?.emailVerified && isApmlAdminEmail(email)),
     authenticated: Boolean(portalAuth.user),
     userEmail: email,
     signIn: portalAuth.signIn,
@@ -428,6 +428,9 @@ export default function DrivePortal() {
   }
 
   async function createFolder() {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can create Drive folders.', 'warning')
+    }
     try {
       const name = await driveInput('Create new folder', {
         placeholder: 'Folder name',
@@ -447,6 +450,7 @@ export default function DrivePortal() {
   }
 
   async function uploadFile(file, onProgress) {
+    if (!admin) throw Error('Only an administrator can upload Drive files.')
     if (!file) return
     const video = (file.type || '').startsWith('video/')
     if (file.size > (video ? 100 : 10) * 1024 * 1024) {
@@ -494,6 +498,9 @@ export default function DrivePortal() {
   }
 
   async function move(item, type) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can move Drive items.', 'warning')
+    }
     const confirmed = await driveConfirm(
       'Move to Trash?',
       `“${item.name || 'This item'}” will be moved to Trash Archive.`,
@@ -517,6 +524,9 @@ export default function DrivePortal() {
   }
 
   async function rename(item, type) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can rename Drive items.', 'warning')
+    }
     try {
       const name = await driveInput(`Rename ${type === 'folder' ? 'folder' : 'file'}`, {
         value: item.name || '',
@@ -540,6 +550,9 @@ export default function DrivePortal() {
   }
 
   async function restore(item, type) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can restore Drive items.', 'warning')
+    }
     const p = item.prevParentId || 'root'
     try {
       await getPortalDriveDb()
@@ -554,6 +567,9 @@ export default function DrivePortal() {
   }
 
   async function addLink() {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can add Drive links.', 'warning')
+    }
     try {
       const raw = await driveInput('Add Catbox / direct link', {
         placeholder: 'https://…',
@@ -590,6 +606,7 @@ export default function DrivePortal() {
   async function dropFile(e, folderKey) {
     e.preventDefault()
     setDragOverFolder(null)
+    if (!admin) return
     const key = e.dataTransfer.getData('text/plain')
     if (!key) return
     try {
@@ -725,33 +742,37 @@ export default function DrivePortal() {
         </div>
 
         <div className="drv-header-actions">
-          <button
-            type="button"
-            className="drv-btn drv-btn-primary"
-            onClick={() => setUploadOpen(true)}
-            disabled={busy || trash}
-            id="drive-upload-btn"
-          >
-            <Upload size={15} aria-hidden="true" /> Upload file
-          </button>
-          <button
-            type="button"
-            className="drv-btn"
-            onClick={createFolder}
-            disabled={trash}
-            id="drive-new-folder-btn"
-          >
-            <FolderPlus size={15} aria-hidden="true" /> New folder
-          </button>
-          <button
-            type="button"
-            className="drv-btn"
-            onClick={addLink}
-            disabled={trash}
-            id="drive-add-link-btn"
-          >
-            <Link2 size={15} aria-hidden="true" /> Add link
-          </button>
+          {admin && (
+            <>
+              <button
+                type="button"
+                className="drv-btn drv-btn-primary"
+                onClick={() => setUploadOpen(true)}
+                disabled={busy || trash}
+                id="drive-upload-btn"
+              >
+                <Upload size={15} aria-hidden="true" /> Upload file
+              </button>
+              <button
+                type="button"
+                className="drv-btn"
+                onClick={createFolder}
+                disabled={trash}
+                id="drive-new-folder-btn"
+              >
+                <FolderPlus size={15} aria-hidden="true" /> New folder
+              </button>
+              <button
+                type="button"
+                className="drv-btn"
+                onClick={addLink}
+                disabled={trash}
+                id="drive-add-link-btn"
+              >
+                <Link2 size={15} aria-hidden="true" /> Add link
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={`drv-btn drv-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
@@ -891,7 +912,7 @@ export default function DrivePortal() {
                   </span>
                 </button>
 
-                {!x.isVirtualTrash && (
+                {admin && !x.isVirtualTrash && (
                   <div className="drv-folder-actions">
                     {trash ? (
                       <>
@@ -1056,7 +1077,7 @@ export default function DrivePortal() {
                         >
                           <ExternalLink size={14} aria-hidden="true" />
                         </a>
-                        {trash ? (
+                        {admin && (trash ? (
                           <>
                             <button
                               type="button"
@@ -1088,19 +1109,17 @@ export default function DrivePortal() {
                             >
                               <Pencil size={14} aria-hidden="true" />
                             </button>
-                            {(admin || !isQuotationFile(x)) && (
-                              <button
-                                type="button"
-                                className="drv-icon-btn is-danger"
-                                title="Move to trash"
-                                aria-label={`Move ${x.name || 'file'} to trash`}
-                                onClick={() => move(x, 'file')}
-                              >
-                                <Trash2 size={14} aria-hidden="true" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              className="drv-icon-btn is-danger"
+                              title="Move to trash"
+                              aria-label={`Move ${x.name || 'file'} to trash`}
+                              onClick={() => move(x, 'file')}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
                           </>
-                        )}
+                        ))}
                       </div>
                     </div>
                   </article>

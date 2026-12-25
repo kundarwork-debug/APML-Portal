@@ -18,10 +18,9 @@ import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveToast } from '../lib/sweetalert'
 import { syncFirebaseDirectory } from '../lib/firebaseDirectorySync'
 import { getApmlAuth, getApmlDatabase } from '../lib/firebase'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { usePortalAuth } from '../components/PortalAuthGate'
 import './FieldOfficer.css'
-
-const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 
 async function loadFirebase() {
   await getApmlDatabase()
@@ -33,7 +32,7 @@ function usePortalAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
   return {
-    admin: ADMIN_EMAILS.has(email),
+    admin: Boolean(portalAuth.user?.emailVerified && isApmlAdminEmail(email)),
     authenticated: Boolean(portalAuth.user),
     userEmail: email,
     signIn: portalAuth.signIn,
@@ -273,6 +272,9 @@ export default function FieldOfficer() {
   }
 
   async function save() {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can add or edit field officers.', 'warning')
+    }
     if (!ref) return notify('Directory is not connected')
     const value = {
       ...edit,
@@ -300,6 +302,9 @@ export default function FieldOfficer() {
   }
 
   async function update(id, patch) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can modify field officers.', 'warning')
+    }
     if (!ref) return
     if (patch.isDeleted === true) {
       const ok = await driveConfirm(
@@ -322,6 +327,9 @@ export default function FieldOfficer() {
   }
 
   async function importExcel(file) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can import field officers.', 'warning')
+    }
     if (!ref) return notify('Directory is not connected')
     if (!file) return
     setImporting(true)
@@ -405,6 +413,9 @@ export default function FieldOfficer() {
   }
 
   async function permanentlyDelete(id) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can delete field officers.', 'warning')
+    }
     if (!ref) return
     const ok = await driveConfirm(
       'Delete officer permanently?',
@@ -460,14 +471,16 @@ export default function FieldOfficer() {
               />
             </label>
           )}
-          <button
-            type="button"
-            className="dir-btn dir-btn-primary"
-            onClick={() => setEdit({ ...empty })}
-            id="fo-create-officer"
-          >
-            <Plus size={16} aria-hidden="true" /> Add officer
-          </button>
+          {admin && (
+            <button
+              type="button"
+              className="dir-btn dir-btn-primary"
+              onClick={() => setEdit({ ...empty })}
+              id="fo-create-officer"
+            >
+              <Plus size={16} aria-hidden="true" /> Add officer
+            </button>
+          )}
           <button
             type="button"
             className={`dir-btn dir-btn-admin ${authenticated ? 'is-signed-in' : ''}`}

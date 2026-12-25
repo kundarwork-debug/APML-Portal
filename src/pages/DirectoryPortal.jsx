@@ -21,6 +21,7 @@ import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveToast, getSwal } from '../lib/sweetalert'
 import { syncFirebaseDirectory } from '../lib/firebaseDirectorySync'
 import { getApmlAuth, getApmlDatabase } from '../lib/firebase'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { usePortalAuth } from '../components/PortalAuthGate'
 import './Directory.css'
 
@@ -42,8 +43,6 @@ const EMPTY = {
   isDeleted: false,
 }
 
-const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
-
 async function loadScript() {
   await getApmlDatabase()
   await getApmlAuth()
@@ -54,7 +53,7 @@ function usePortalAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
   return {
-    admin: ADMIN_EMAILS.has(email),
+    admin: Boolean(portalAuth.user?.emailVerified && isApmlAdminEmail(email)),
     authenticated: Boolean(portalAuth.user),
     userEmail: email,
     signIn: portalAuth.signIn,
@@ -270,6 +269,9 @@ export default function Directory() {
   }
 
   async function saveRecord(record) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can add or edit contacts.', 'warning')
+    }
     if (!db) {
       notify('Directory is not connected.')
       return
@@ -306,6 +308,9 @@ export default function Directory() {
   }
 
   async function updateFlag(id, patch) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can modify contacts.', 'warning')
+    }
     if (
       patch.isDeleted === true &&
       !(await driveConfirm(
@@ -344,6 +349,9 @@ export default function Directory() {
   }
 
   async function permanentlyDelete(id) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can delete contacts.', 'warning')
+    }
     if (
       !(await driveConfirm(
         'Delete permanently?',
@@ -366,6 +374,9 @@ export default function Directory() {
   }
 
   async function importExcel(event) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can import contacts.', 'warning')
+    }
     const file = event.target.files?.[0]
     if (!file) return
     try {
@@ -502,14 +513,16 @@ export default function Directory() {
               />
             </>
           )}
-          <button
-            type="button"
-            className="dir-btn dir-btn-primary"
-            onClick={() => setEdit({ ...EMPTY })}
-            id="directory-create-contact"
-          >
-            <Plus size={16} aria-hidden="true" /> Add contact
-          </button>
+          {admin && (
+            <button
+              type="button"
+              className="dir-btn dir-btn-primary"
+              onClick={() => setEdit({ ...EMPTY })}
+              id="directory-create-contact"
+            >
+              <Plus size={16} aria-hidden="true" /> Add contact
+            </button>
+          )}
           <button
             type="button"
             className={`dir-btn dir-btn-admin ${authenticated ? 'is-signed-in' : ''}`}

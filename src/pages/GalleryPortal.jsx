@@ -34,6 +34,7 @@ import {
 import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveInput, driveToast, getSwal } from '../lib/sweetalert'
 import { getApmlAuth, getApmlDatabase, incrementApmlMediaDownload } from '../lib/firebase'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { usePortalAuth } from '../components/PortalAuthGate'
 import { DRIVE_WORKER_URL } from '../lib/config'
 import { logApmlAction } from '../lib/apmlActivity'
@@ -42,7 +43,6 @@ import WheelPagination from '../components/ui/WheelPagination'
 import UploadCenter from '../components/UploadCenter'
 import './Gallery.css'
 
-const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
 const CLOUDINARY_UPLOAD = 'https://api.cloudinary.com/v1_1/wbrmw2pm/auto/upload'
 const DRIVE_API_URL = DRIVE_WORKER_URL
 const FOLDER_STORAGE_KEY = 'apml_branch_gallery_folders_v1'
@@ -102,7 +102,7 @@ function usePortalAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
   return {
-    admin: ADMIN_EMAILS.has(email),
+    admin: Boolean(portalAuth.user?.emailVerified && isApmlAdminEmail(email)),
     authenticated: Boolean(portalAuth.user),
     userEmail: email,
     signIn: portalAuth.signIn,
@@ -373,6 +373,9 @@ export default function GalleryPortal() {
   }
 
   async function addFolder() {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can create Gallery folders.', 'warning')
+    }
     const label = await driveInput('Create gallery folder', { placeholder: 'e.g. Fragile Items' })
     if (!label) return
     const id = label.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -388,6 +391,9 @@ export default function GalleryPortal() {
   }
 
   async function editFolder(folder) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can rename Gallery folders.', 'warning')
+    }
     const label = await driveInput('Rename folder', { value: folder.label, placeholder: 'Folder name' })
     if (!label || label === folder.label) return
     saveFolders(folders.map(item => (item.id === folder.id ? { ...item, label } : item)))
@@ -395,6 +401,9 @@ export default function GalleryPortal() {
   }
 
   async function deleteFolder(folder) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can delete Gallery folders.', 'warning')
+    }
     const confirmed = await driveConfirm(
       'Delete this folder?',
       'Media inside will remain in the gallery and will not be deleted.',
@@ -417,6 +426,7 @@ export default function GalleryPortal() {
   }
 
   async function uploadFile(file, onProgress) {
+    if (!admin) throw new Error('Only an administrator can upload Gallery media.')
     const folder = requireDestination()
     if (!folder) throw new Error('Select a destination folder first.')
     const isVideo = file.type.startsWith('video/')
@@ -465,6 +475,9 @@ export default function GalleryPortal() {
   }
 
   async function addCatboxLink() {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can add Gallery media.', 'warning')
+    }
     const folder = requireDestination()
     if (!folder) return
     const Swal = await getSwal()
@@ -618,6 +631,9 @@ export default function GalleryPortal() {
   }
 
   async function move(item, folder) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can move or delete Gallery media.', 'warning')
+    }
     try {
       await getGalleryDb().ref(`apml_ranked_gallery/${item.key}`).update({
         folder,
@@ -636,6 +652,9 @@ export default function GalleryPortal() {
   }
 
   async function permanentDelete(item) {
+    if (!admin) {
+      return driveAlert('Admin access required', 'Only an administrator can permanently delete Gallery media.', 'warning')
+    }
     const confirmed = await driveConfirm(
       'Delete permanently?',
       `“${item.name || 'This media'}” will be permanently deleted from Gallery and Cloudinary. This cannot be undone.`,
@@ -682,6 +701,7 @@ export default function GalleryPortal() {
   function handleDrop(event, folderId) {
     event.preventDefault()
     setDragOverFolder(null)
+    if (!admin) return
     const key = event.dataTransfer.getData('text/plain')
     const item = items.find(entry => entry.key === key)
     if (item && item.folder !== folderId) move(item, folderId)
@@ -710,35 +730,39 @@ export default function GalleryPortal() {
         </div>
 
         <div className="gal-header-actions">
-          <button
-            type="button"
-            className="gal-btn gal-btn-primary"
-            onClick={() => {
-              if (requireDestination()) setUploadOpen(true)
-            }}
-            disabled={busy}
-            id="gallery-upload-btn"
-          >
-            <Upload size={15} aria-hidden="true" /> Upload media
-          </button>
-          <button
-            type="button"
-            className="gal-btn"
-            onClick={addCatboxLink}
-            disabled={busy}
-            id="gallery-catbox-btn"
-          >
-            <LinkIcon size={15} aria-hidden="true" /> Catbox link
-          </button>
-          <button
-            type="button"
-            className="gal-btn"
-            onClick={addFolder}
-            disabled={busy}
-            id="gallery-new-folder-btn"
-          >
-            <FolderPlus size={15} aria-hidden="true" /> New folder
-          </button>
+          {admin && (
+            <>
+              <button
+                type="button"
+                className="gal-btn gal-btn-primary"
+                onClick={() => {
+                  if (requireDestination()) setUploadOpen(true)
+                }}
+                disabled={busy}
+                id="gallery-upload-btn"
+              >
+                <Upload size={15} aria-hidden="true" /> Upload media
+              </button>
+              <button
+                type="button"
+                className="gal-btn"
+                onClick={addCatboxLink}
+                disabled={busy}
+                id="gallery-catbox-btn"
+              >
+                <LinkIcon size={15} aria-hidden="true" /> Catbox link
+              </button>
+              <button
+                type="button"
+                className="gal-btn"
+                onClick={addFolder}
+                disabled={busy}
+                id="gallery-new-folder-btn"
+              >
+                <FolderPlus size={15} aria-hidden="true" /> New folder
+              </button>
+            </>
+          )}
           <button
             type="button"
             className={`gal-btn gal-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
@@ -827,7 +851,7 @@ export default function GalleryPortal() {
                   <span>{folder.label}</span>
                   <small>{count}</small>
                 </button>
-                {isCustom && (
+                {admin && isCustom && (
                   <div className="gal-folder-edit-btns">
                     <button
                       type="button"
@@ -1001,7 +1025,7 @@ export default function GalleryPortal() {
                     >
                       <ExternalLink size={14} aria-hidden="true" />
                     </a>
-                    {activeFolder === 'deleted' ? (
+                    {admin && (activeFolder === 'deleted' ? (
                       <>
                         <button
                           type="button"
@@ -1032,7 +1056,7 @@ export default function GalleryPortal() {
                       >
                         <Trash2 size={14} aria-hidden="true" />
                       </button>
-                    )}
+                    ))}
                   </div>
                 </div>
               </article>
