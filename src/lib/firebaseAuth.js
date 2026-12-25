@@ -79,3 +79,74 @@ export function useApmlAdminAuth() {
   const email = String(user?.email || '').toLowerCase().trim()
   return { admin: allowedUser(user), userEmail: email, loading, signIn, signOut }
 }
+
+const PORTAL_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
+const PORTAL_DOMAIN = '@agarwalpackers.com'
+
+function allowedPortalUser(user) {
+  const email = String(user?.email || '').toLowerCase().trim()
+  return Boolean(user && user.emailVerified === true && (PORTAL_ADMIN_EMAILS.has(email) || email.endsWith(PORTAL_DOMAIN)))
+}
+
+export function useApmlPortalAuth() {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    let unsubscribe = null
+    getApmlAuth().then(async (instance) => {
+      if (!active) return
+      await instance.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL)
+      unsubscribe = instance.onAuthStateChanged(async (nextUser) => {
+        if (!active) return
+        if (nextUser?.isAnonymous) {
+          setUser(null)
+          setLoading(false)
+          return
+        }
+        if (nextUser && !allowedPortalUser(nextUser)) {
+          setUser(null)
+          setError('This Google account is not on the APML Portal access list. Use an approved APML account.')
+          try { await instance.signOut() } catch (signOutError) { console.error('Unable to clear unauthorised APML session:', signOutError) }
+          setLoading(false)
+          return
+        }
+        setUser(nextUser || null)
+        if (nextUser) setError('')
+        setLoading(false)
+      })
+    }).catch((authError) => {
+      console.error('Unable to initialise APML Portal authentication:', authError)
+      if (active) {
+        setError(String(authError?.message || '').includes('Firebase staging configuration is incomplete')
+          ? authError.message
+          : 'Sign-in service is temporarily unavailable. Please try again.')
+        setLoading(false)
+      }
+    })
+    return () => {
+      active = false
+      if (unsubscribe) unsubscribe()
+    }
+  }, [])
+
+  const signIn = useCallback(async () => {
+    setError('')
+    const instance = await getApmlAuth()
+    await instance.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL)
+    const provider = new window.firebase.auth.GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    await instance.signInWithPopup(provider)
+  }, [])
+
+  const signOut = useCallback(async () => {
+    const instance = await getApmlAuth()
+    await instance.signOut()
+    setUser(null)
+  }, [])
+
+  const email = String(user?.email || '').toLowerCase().trim()
+  return { user, email, loading, error, signIn, signOut }
+}
