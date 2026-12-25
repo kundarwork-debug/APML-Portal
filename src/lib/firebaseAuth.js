@@ -2,11 +2,24 @@ import { useCallback, useEffect, useState } from 'react'
 import { getApmlAuth } from './firebase'
 import { driveAlert } from './sweetalert'
 
-const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
+export const PORTAL_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
+export const PORTAL_DOMAIN = '@agarwalpackers.com'
+
+export function isApmlAdminEmail(email) {
+  return PORTAL_ADMIN_EMAILS.has(String(email || '').toLowerCase().trim())
+}
+
+export function isApmlAllowedPortalUser(user) {
+  const email = String(user?.email || '').toLowerCase().trim()
+  return Boolean(user && user.emailVerified === true && (PORTAL_ADMIN_EMAILS.has(email) || email.endsWith(PORTAL_DOMAIN)))
+}
+
+export function getApmlUserRole(email) {
+  return isApmlAdminEmail(email) ? 'Admin' : 'Normal user'
+}
 
 function allowedUser(user) {
-  const email = String(user?.email || '').toLowerCase().trim()
-  return Boolean(user && ADMIN_EMAILS.has(email))
+  return Boolean(user && user.emailVerified === true && isApmlAdminEmail(user.email))
 }
 
 let unauthorizedNoticeInProgress = false
@@ -80,14 +93,6 @@ export function useApmlAdminAuth() {
   return { admin: allowedUser(user), userEmail: email, loading, signIn, signOut }
 }
 
-const PORTAL_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
-const PORTAL_DOMAIN = '@agarwalpackers.com'
-
-function allowedPortalUser(user) {
-  const email = String(user?.email || '').toLowerCase().trim()
-  return Boolean(user && user.emailVerified === true && (PORTAL_ADMIN_EMAILS.has(email) || email.endsWith(PORTAL_DOMAIN)))
-}
-
 export function useApmlPortalAuth() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -106,7 +111,7 @@ export function useApmlPortalAuth() {
           setLoading(false)
           return
         }
-        if (nextUser && !allowedPortalUser(nextUser)) {
+        if (nextUser && !isApmlAllowedPortalUser(nextUser)) {
           setUser(null)
           setError('This Google account is not on the APML Portal access list. Use an approved APML account.')
           try { await instance.signOut() } catch (signOutError) { console.error('Unable to clear unauthorised APML session:', signOutError) }

@@ -1,24 +1,40 @@
 {
   "rules": {
     "catbox_gdrive_folders": {
+      ".indexOn": ["name", "parentId"],
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      "$folderId": {
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) && !data.exists() && newData.exists() && ((($folderId == 'quotation_folder' || newData.child('name').val() == 'Quotation') && newData.child('name').val() == 'Quotation' && newData.child('parentId').val() == 'root' && newData.child('timestamp').isNumber()) || (newData.child('createdBy').val() == 'bug-report' && newData.child('isHidden').val() == true && newData.child('name').val() == 'Bug Reports' && newData.child('parentId').val() == 'root' && newData.child('timestamp').isNumber()))"
+      }
     },
     "catbox_gdrive_files": {
+      ".indexOn": ["parentId"],
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      "$fileId": {
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) && !data.exists() && newData.exists() && newData.hasChildren(['fileId', 'parentId', 'name', 'timestamp', 'createdBy']) && newData.child('fileId').isString() && newData.child('fileId').val().matches(/^https:\\/\\/res\\.cloudinary\\.com\\//) && newData.child('parentId').isString() && newData.child('name').isString() && newData.child('name').val().length <= 240 && newData.child('timestamp').isNumber() && ((newData.child('createdBy').val() == 'quotation-editor' && newData.child('size').isNumber() && root.child('catbox_gdrive_folders').child(newData.child('parentId').val()).child('name').val() == 'Quotation') || (newData.child('createdBy').val() == 'bug-report' && newData.child('isHidden').val() == true && root.child('catbox_gdrive_folders').child(newData.child('parentId').val()).child('name').val() == 'Bug Reports'))"
+      }
     },
     "apml_ranked_gallery": {
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      "$itemId": {
+        "viewsCount": {
+          ".write": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) && data.parent().exists() && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1"
+        },
+        "downloadsCount": {
+          ".write": "auth != null && auth.token.email_verified == true && auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) && data.parent().exists() && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1"
+        }
+      }
     },
     "directory": {
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     },
     "field_officers": {
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     },
     "Analytics page": {
       "_meta": {
@@ -34,12 +50,12 @@
           ".validate": "newData.numChildren() <= 2 && (!newData.child('pdf').exists() || newData.child('pdf').isNumber()) && (!newData.child('media').exists() || newData.child('media').isNumber())",
           "pdf": {
             ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-            ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && auth.token.email_verified == true && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
+            ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
             ".validate": "newData.isNumber()"
           },
           "media": {
             ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-            ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && auth.token.email_verified == true && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
+            ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
             ".validate": "newData.isNumber()"
           }
         }
@@ -158,19 +174,19 @@
     },
     "apml_hybrid_gallery": {
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     },
     "apml_direct_browser_gallery": {
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     },
     "apml_permanent_gallery": {
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     },
     "apml_split_gallery": {
       ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')"
     }
   }
 }
