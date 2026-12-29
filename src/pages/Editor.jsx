@@ -293,44 +293,55 @@ export default function EditorPage() {
       exportStage.appendChild(exportNode)
       document.body.appendChild(exportStage)
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const exportHeight = Math.max(1123, exportNode.scrollHeight, Math.ceil(exportNode.getBoundingClientRect().height))
-      const canvas = await window.html2canvas(exportNode, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: exportHeight, windowWidth: 1200, windowHeight: Math.max(1200, exportHeight), scrollX: 0, scrollY: 0, logging: false })
-      if (!canvas.width || !canvas.height) throw Error('Could not render the quotation page.')
+      // Use the quotation body's actual bottom edge, not the export wrapper's minimum height or scroll area. This prevents trailing layout whitespace from creating a blank extra PDF page.
+      const exportRootTop = exportNode.getBoundingClientRect().top
+      const contentBottom = Math.ceil((exportNode.querySelector('.doc-body')?.getBoundingClientRect().bottom || exportRootTop + 1123) - exportRootTop)
+      const exportHeight = Math.max(1123, contentBottom)
+      // Wait for any embedded quotation images before exporting. A failed image should
+      // produce a useful message instead of silently creating a broken PDF.
+      const exportImages = [...exportNode.querySelectorAll('img')]
+      await Promise.all(exportImages.map(async image => {
+        if (!image.complete) await new Promise((resolve, reject) => {
+          image.addEventListener('load', resolve, { once: true })
+          image.addEventListener('error', () => reject(Error('An image in the quotation could not be loaded. Please replace the image and try again.')), { once: true })
+        })
+        if (image.decode) await image.decode().catch(() => {})
+        if (!image.naturalWidth) throw Error('An image in the quotation could not be loaded. Please replace the image and try again.')
+      }))
       const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true })
       const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight()
-      const pxPerMm = canvas.width / pageW
-      const pagePixelHeight = pageH * pxPerMm
-      const scaleToExport = canvas.width / 794
+      const cssPageHeight = pageH * 794 / pageW
       const safeBreaks = [...exportNode.querySelectorAll('tr, li, p, .doc-footer')]
         .map(element => {
           const rect = element.getBoundingClientRect(), root = exportNode.getBoundingClientRect()
-          return Math.round((rect.bottom - root.top) * scaleToExport)
+          return Math.round(rect.bottom - root.top)
         })
-        .filter(y => y > 0 && y < canvas.height)
+        .filter(y => y > 0 && y < exportHeight)
         .sort((a, b) => a - b)
       let pageStart = 0, pageIndex = 0
-      while (pageStart < canvas.height) {
-        const remainingHeight = canvas.height - pageStart
-        const isFinalPage = remainingHeight <= pagePixelHeight + 8
-        const idealEnd = isFinalPage ? canvas.height : Math.min(canvas.height, pageStart + pagePixelHeight)
+      // Render one A4-sized slice at a time. This avoids allocating one enormous
+      // full-document canvas when the quotation grows or contains large images.
+      while (pageStart < exportHeight) {
+        const remainingHeight = exportHeight - pageStart
+        const isFinalPage = remainingHeight <= cssPageHeight + 8
+        const idealEnd = isFinalPage ? exportHeight : Math.min(exportHeight, pageStart + cssPageHeight)
         let pageEnd = idealEnd
-        if (!isFinalPage && idealEnd < canvas.height) {
-          const safe = safeBreaks.filter(y => y > pageStart + pagePixelHeight * 0.55 && y <= idealEnd)
+        if (!isFinalPage) {
+          const safe = safeBreaks.filter(y => y > pageStart + cssPageHeight * 0.55 && y <= idealEnd)
           if (safe.length) pageEnd = safe[safe.length - 1]
         }
         if (pageEnd <= pageStart) pageEnd = idealEnd
         const sliceHeight = Math.ceil(pageEnd - pageStart)
-        const pageCanvas = document.createElement('canvas')
-        pageCanvas.width = canvas.width
-        pageCanvas.height = sliceHeight
-        const context = pageCanvas.getContext('2d')
-        if (!context) throw Error('Could not prepare an A4 PDF page.')
-        context.fillStyle = '#ffffff'
-        context.fillRect(0, 0, pageCanvas.width, pageCanvas.height)
-        context.drawImage(canvas, 0, pageStart, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight)
+        const pageCanvas = await window.html2canvas(exportNode, {
+          scale: 2, useCORS: true, backgroundColor: '#ffffff',
+          x: 0, y: pageStart, width: 794, height: sliceHeight,
+          windowWidth: 1200, windowHeight: Math.max(1200, exportHeight),
+          scrollX: 0, scrollY: 0, logging: false
+        })
+        if (!pageCanvas.width || !pageCanvas.height) throw Error('Could not render quotation page ' + (pageIndex + 1) + '.')
         if (pageIndex > 0) pdf.addPage()
         const pageImage = pageCanvas.toDataURL('image/jpeg', 0.96)
-        pdf.addImage(pageImage, 'JPEG', 0, 0, pageW, Math.min(pageH, sliceHeight / pxPerMm), undefined, 'FAST')
+        pdf.addImage(pageImage, 'JPEG', 0, 0, pageW, Math.min(pageH, sliceHeight * pageW / 794), undefined, 'FAST')
         pageCanvas.width = 0
         pageCanvas.height = 0
         pageStart = pageEnd
