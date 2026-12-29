@@ -293,7 +293,10 @@ export default function EditorPage() {
       exportStage.appendChild(exportNode)
       document.body.appendChild(exportStage)
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const exportHeight = Math.max(1123, exportNode.scrollHeight, Math.ceil(exportNode.getBoundingClientRect().height))
+      // Use the quotation body's actual bottom edge, not the export wrapper's minimum height or scroll area. This prevents trailing layout whitespace from creating a blank extra PDF page.
+      const exportRootTop = exportNode.getBoundingClientRect().top
+      const contentBottom = Math.ceil((exportNode.querySelector('.doc-body')?.getBoundingClientRect().bottom || exportRootTop + 1123) - exportRootTop)
+      const exportHeight = Math.max(1123, contentBottom)
       // Wait for any embedded quotation images before exporting. A failed image should
       // produce a useful message instead of silently creating a broken PDF.
       const exportImages = [...exportNode.querySelectorAll('img')]
