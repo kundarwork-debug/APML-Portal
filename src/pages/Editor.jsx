@@ -283,10 +283,8 @@ export default function EditorPage() {
         script.onerror = () => reject(Error('Could not load PDF library.'))
         document.head.append(script)
       })
-      await Promise.all([
-        load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js', () => !!window.pdfMake),
-        load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js', () => !!window.pdfMake?.vfs)
-      ])
+      await load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js', () => !!window.pdfMake)
+      await load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js', () => !!window.pdfMake?.vfs)
       const issuedDocNo = await reserveQuotationNumber(company)
       patch('docNo', issuedDocNo)
       setStatus('Reserved quotation number ' + issuedDocNo + ' — preparing searchable PDF…')
