@@ -290,11 +290,14 @@ export default function EditorPage() {
       setStatus('Reserved quotation number ' + issuedDocNo + ' — preparing searchable PDF…')
       const clean = x => String(x || '').replace(/[^a-zA-Z0-9 ]/g, '').trim() || 'Customer'
       const pageWidth = 515
-      const accent = company === 'exact' ? '#183b63' : '#7b2638'
+      const accent = company === 'exact' ? '#1e4265' : '#84263c'
+      const accentSoft = company === 'exact' ? '#eaf0f6' : '#f6e9ed'
+      const tableBorder = company === 'exact' ? '#9aaec1' : '#c7a5af'
       const muted = '#5d6672'
       const cellPad = { left: 7, right: 7, top: 6, bottom: 6 }
+      const headerCell = text => ({ text, bold: true, color: '#ffffff', fillColor: accent, fontSize: 8.5, margin: [0, 1, 0, 1] })
       const rows = [
-        ...(company === 'maxcare' ? [[{ text: 'S.No', style: 'tableHead', width: 34 }, { text: 'Particulars', style: 'tableHead' }, { text: 'Amount (INR)', style: 'tableHead', alignment: 'right' }]] : [[{ text: 'Cost Item', style: 'tableHead' }, { text: 'Amount (INR)', style: 'tableHead', alignment: 'right' }]]),
+        ...(company === 'maxcare' ? [[{ ...headerCell('S.No'), width: 34 }, headerCell('Particulars'), { ...headerCell('Amount (INR)'), alignment: 'right' }]] : [[headerCell('Cost Item'), { ...headerCell('Amount (INR)'), alignment: 'right' }]]),
         ...d.costItems.map((item, index) => company === 'maxcare'
           ? [{ text: String(index + 1), alignment: 'center' }, { text: String(item.label || '') }, { text: money(item.amount), alignment: 'right' }]
           : [{ text: String(item.label || '') }, { text: money(item.amount), alignment: 'right' }]),
@@ -325,12 +328,12 @@ export default function EditorPage() {
         ? [{ text: 'Dear Sir / Mam,', margin: [0, 0, 0, 8] }, { text: [{ text: 'Below are our best prices for moving your ' }, { text: shared.fromCity + ' to ' + shared.toCity, bold: true }, { text: '. We hope you will find our price competitive enough & will give us an opportunity to service you.' }], margin: [0, 0, 0, 12] }]
         : [{ text: [{ text: 'We thank you for your inquiry to move your household goods from ' }, { text: shared.fromCity + ' to ' + shared.toCity, bold: true }, { text: '. We have pleasure in quoting our charges as follows:' }], margin: [0, 0, 0, 12] }]
       const content = [
-        { text: d.companyName, style: 'companyName', color: accent, alignment: 'center' },
-        { text: d.cin || '', style: 'companySub', alignment: 'center' },
+        { text: d.companyName, style: 'companyName', color: accent, alignment: 'center', margin: [0, 0, 0, 4] },
+        { text: d.cin || '', style: 'companySub', alignment: 'center', color: '#454b52' },
         ...(company === 'maxcare' ? [
-          { text: 'Regd. Office: ' + d.addr, style: 'companySub', alignment: 'center' },
-          { text: 'Phone: ' + d.phone + (d.showEmail ? ' · Email: ' + d.email : ''), style: 'companySub', alignment: 'center', margin: [0, 0, 0, 12] }
-        ] : [{ text: 'Registered address: ' + d.addr + ' · Phone: ' + d.phone, style: 'companySub', alignment: 'center', margin: [0, 0, 0, 12] }]),
+          { text: 'Regd. Office: ' + d.addr, style: 'companySub', alignment: 'center', color: '#454b52' },
+          { text: 'Phone: ' + d.phone + (d.showEmail ? ' · Email: ' + d.email : ''), style: 'companySub', alignment: 'center', color: '#454b52', margin: [0, 0, 0, 12] }
+        ] : [{ text: 'Registered address: ' + d.addr + ' · Phone: ' + d.phone, style: 'companySub', alignment: 'center', color: '#454b52', margin: [0, 0, 0, 12] }]),
         { columns: [
           { text: company === 'exact' ? 'Date: ' + shared.date : d.gstLabel + ': ' + d.gstNo, alignment: 'left' },
           { text: company === 'exact' ? d.docNoLabel + ': ' + issuedDocNo : 'Date: ' + shared.date, alignment: 'right' }
@@ -339,28 +342,28 @@ export default function EditorPage() {
         { text: 'QUOTATION', style: 'quotationTitle', alignment: 'center', color: accent, margin: [0, 4, 0, 10] },
         ...intro,
         { table: { headerRows: 1, widths: company === 'maxcare' ? [34, '*', 105] : ['*', 105], body: rows }, layout: {
-          hLineColor: () => '#cbd3dc', vLineColor: () => '#cbd3dc',
+          hLineColor: () => tableBorder, vLineColor: () => tableBorder,
           hLineWidth: () => 0.6, vLineWidth: () => 0.6,
           paddingLeft: () => cellPad.left, paddingRight: () => cellPad.right,
           paddingTop: () => cellPad.top, paddingBottom: () => cellPad.bottom
         }, margin: [0, 0, 0, 14] },
-        { text: 'TERMS & CONDITION:', style: 'termsTitle', color: accent, margin: [0, 2, 0, 6] },
+        { text: 'TERMS & CONDITION:', style: 'termsTitle', color: accent, decoration: 'underline', margin: [0, 2, 0, 6] },
         { ol: d.terms.map(term => ({ text: String(term || ''), margin: [0, 0, 0, 3] })), fontSize: 8.5, color: '#242a31', margin: [0, 0, 0, 12] },
         ...(company === 'exact'
           ? [{ text: [{ text: d.addrLabel + ': ', bold: true }, d.addr, '\\n', { text: 'Phone: ', bold: true }, d.phone], style: 'footer' }]
           : [{ text: 'Thanking you and looking forward to rendering our service to you.\\nWith Regards,\\n\\nM/s ' + d.companyName, style: 'footer' }])
       ]
       const docDefinition = {
-        pageSize: 'A4', pageMargins: [42, 38, 42, 42],
+        pageSize: 'A4', pageMargins: [42, 30, 42, 42],
         defaultStyle: { font: 'Roboto', fontSize: 9.2, color: '#20252b', lineHeight: 1.18 },
         content,
         styles: {
           companyName: { fontSize: 16, bold: true, margin: [0, 0, 0, 3] },
           companySub: { fontSize: 7.6, color: muted, margin: [0, 0, 0, 2] },
           meta: { fontSize: 8, color: muted, margin: [0, 8, 0, 4] },
-          quotationTitle: { fontSize: 14, bold: true, characterSpacing: 1.2 },
+          quotationTitle: { fontSize: 14, bold: true, characterSpacing: 1.2, decoration: company === 'exact' ? 'underline' : undefined },
           tableHead: { bold: true, color: '#ffffff', fillColor: accent, fontSize: 8.5 },
-          termsTitle: { bold: true, fontSize: 9.5 },
+          termsTitle: { bold: true, fontSize: 9.5, characterSpacing: 0.2 },
           footer: { fontSize: 8.2, color: '#303740', margin: [0, 8, 0, 0] }
         },
         footer: (currentPage, pageCount) => ({
