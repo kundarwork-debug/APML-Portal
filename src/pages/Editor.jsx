@@ -269,104 +269,133 @@ export default function EditorPage() {
     if (t.grand <= 0) { await editorAlert({ icon: 'warning', title: 'Fill in the amount', text: 'Please enter a valid quotation amount before generating the PDF.' }); return }
     setBusy(true); setStatus('Preparing A4 PDF…')
     const showGenerationResult = async options => { setBusy(false); await new Promise(resolve => requestAnimationFrame(() => resolve())); await editorAlert(options) }
-    let exportStage = null
     try {
-      const load = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = () => ok() ? res() : rej(Error('PDF library failed')); e.onerror = () => rej(Error('Could not load PDF library')); document.head.append(e) })
-      await Promise.all([load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => !!window.html2canvas), load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!window.jspdf?.jsPDF)])
+      const load = (src, ready) => ready() ? Promise.resolve() : new Promise((resolve, reject) => {
+        const existing = [...document.scripts].find(script => script.src === src)
+        if (existing) {
+          existing.addEventListener('load', () => ready() ? resolve() : reject(Error('PDF library failed to initialise.')), { once: true })
+          existing.addEventListener('error', () => reject(Error('Could not load PDF library.')), { once: true })
+          return
+        }
+        const script = document.createElement('script')
+        script.src = src
+        script.onload = () => ready() ? resolve() : reject(Error('PDF library failed to initialise.'))
+        script.onerror = () => reject(Error('Could not load PDF library.'))
+        document.head.append(script)
+      })
+      await Promise.all([
+        load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js', () => !!window.pdfMake),
+        load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js', () => !!window.pdfMake?.vfs)
+      ])
       const issuedDocNo = await reserveQuotationNumber(company)
       patch('docNo', issuedDocNo)
-      setStatus('Reserved quotation number ' + issuedDocNo + ' — preparing PDF…')
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const source = preview.current?.querySelector('.quote-document')
-      if (!source) throw Error('Quotation preview is not ready.')
-      if (document.fonts?.ready) await document.fonts.ready
-      exportStage = document.createElement('div')
-      exportStage.setAttribute('aria-hidden', 'true')
-      exportStage.style.cssText = 'position:fixed;left:-12000px;top:0;width:794px;min-height:1123px;margin:0;padding:0;overflow:visible;background:#fff;z-index:-1;transform:none;zoom:1;pointer-events:none;'
-      const exportNode = source.cloneNode(true)
-      const numberWalker = document.createTreeWalker(exportNode, NodeFilter.SHOW_TEXT)
-      let numberTextNode
-      while ((numberTextNode = numberWalker.nextNode())) {
-        if (numberTextNode.nodeValue?.includes(d.docNo)) numberTextNode.nodeValue = numberTextNode.nodeValue.replaceAll(d.docNo, issuedDocNo)
-      }
-      exportNode.style.cssText += ';display:block!important;position:relative!important;left:auto!important;top:auto!important;width:794px!important;min-width:794px!important;max-width:794px!important;min-height:1123px!important;height:auto!important;margin:0!important;padding-bottom:40px!important;transform:none!important;zoom:1!important;box-sizing:border-box!important;overflow:visible!important;'
-      exportStage.appendChild(exportNode)
-      document.body.appendChild(exportStage)
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      // Use the quotation body's actual bottom edge, not the export wrapper's minimum height or scroll area. This prevents trailing layout whitespace from creating a blank extra PDF page.
-      const exportRootTop = exportNode.getBoundingClientRect().top
-      const contentBottom = Math.ceil((exportNode.querySelector('.doc-body')?.getBoundingClientRect().bottom || exportRootTop + 1123) - exportRootTop)
-      const exportHeight = Math.max(1123, contentBottom)
-      // Wait for any embedded quotation images before exporting. A failed image should
-      // produce a useful message instead of silently creating a broken PDF.
-      const exportImages = [...exportNode.querySelectorAll('img')]
-      await Promise.all(exportImages.map(async image => {
-        if (!image.complete) await new Promise((resolve, reject) => {
-          image.addEventListener('load', resolve, { once: true })
-          image.addEventListener('error', () => reject(Error('An image in the quotation could not be loaded. Please replace the image and try again.')), { once: true })
-        })
-        if (image.decode) await image.decode().catch(() => {})
-        if (!image.naturalWidth) throw Error('An image in the quotation could not be loaded. Please replace the image and try again.')
-      }))
-      const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true })
-      const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight()
-      const cssPageHeight = pageH * 794 / pageW
-      const safeBreaks = [...exportNode.querySelectorAll('tr, li, p, .doc-footer')]
-        .map(element => {
-          const rect = element.getBoundingClientRect(), root = exportNode.getBoundingClientRect()
-          return Math.round(rect.bottom - root.top)
-        })
-        .filter(y => y > 0 && y < exportHeight)
-        .sort((a, b) => a - b)
-      let pageStart = 0, pageIndex = 0
-      // Render one A4-sized slice at a time. This avoids allocating one enormous
-      // full-document canvas when the quotation grows or contains large images.
-      while (pageStart < exportHeight) {
-        const remainingHeight = exportHeight - pageStart
-        const isFinalPage = remainingHeight <= cssPageHeight + 8
-        const idealEnd = isFinalPage ? exportHeight : Math.min(exportHeight, pageStart + cssPageHeight)
-        let pageEnd = idealEnd
-        if (!isFinalPage) {
-          const safe = safeBreaks.filter(y => y > pageStart + cssPageHeight * 0.55 && y <= idealEnd)
-          if (safe.length) pageEnd = safe[safe.length - 1]
-        }
-        if (pageEnd <= pageStart) pageEnd = idealEnd
-        const sliceHeight = Math.ceil(pageEnd - pageStart)
-        const pageCanvas = await window.html2canvas(exportNode, {
-          scale: 2, useCORS: true, backgroundColor: '#ffffff',
-          x: 0, y: pageStart, width: 794, height: sliceHeight,
-          windowWidth: 1200, windowHeight: Math.max(1200, exportHeight),
-          scrollX: 0, scrollY: 0, logging: false
-        })
-        if (!pageCanvas.width || !pageCanvas.height) throw Error('Could not render quotation page ' + (pageIndex + 1) + '.')
-        if (pageIndex > 0) pdf.addPage()
-        const pageImage = pageCanvas.toDataURL('image/jpeg', 0.96)
-        pdf.addImage(pageImage, 'JPEG', 0, 0, pageW, Math.min(pageH, sliceHeight * pageW / 794), undefined, 'FAST')
-        pageCanvas.width = 0
-        pageCanvas.height = 0
-        pageStart = pageEnd
-        pageIndex++
-      }
+      setStatus('Reserved quotation number ' + issuedDocNo + ' — preparing searchable PDF…')
       const clean = x => String(x || '').replace(/[^a-zA-Z0-9 ]/g, '').trim() || 'Customer'
-      const name = clean(shared.custName) + '_' + clean(d.companyName) + '.pdf', file = pdf.output('blob'), url = URL.createObjectURL(file), a = document.createElement('a')
-      a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000)
-      setStatus('PDF downloaded. Updating the generated-PDF count in the background…')
+      const pageWidth = 515
+      const accent = company === 'exact' ? '#183b63' : '#7b2638'
+      const muted = '#5d6672'
+      const cellPad = { left: 7, right: 7, top: 6, bottom: 6 }
+      const rows = [
+        ...(company === 'maxcare' ? [[{ text: 'S.No', style: 'tableHead', width: 34 }, { text: 'Particulars', style: 'tableHead' }, { text: 'Amount (INR)', style: 'tableHead', alignment: 'right' }]] : [[{ text: 'Cost Item', style: 'tableHead' }, { text: 'Amount (INR)', style: 'tableHead', alignment: 'right' }]]),
+        ...d.costItems.map((item, index) => company === 'maxcare'
+          ? [{ text: String(index + 1), alignment: 'center' }, { text: String(item.label || '') }, { text: money(item.amount), alignment: 'right' }]
+          : [{ text: String(item.label || '') }, { text: money(item.amount), alignment: 'right' }]),
+        ...(company === 'maxcare' ? [
+          [{ text: String(d.costItems.length + 1), alignment: 'center' }, { text: 'Total', bold: true }, { text: money(t.subtotal), alignment: 'right', bold: true }],
+          [{ text: String(d.costItems.length + 2), alignment: 'center' }, { text: 'GST Charges @ ' + (Number(d.gstPercent) || 0) + '%'}, { text: money(t.gst), alignment: 'right' }],
+          [{ text: '' }, { text: 'Total with GST', bold: true, color: '#ffffff', fillColor: accent }, { text: money(t.grand), alignment: 'right', bold: true, color: '#ffffff', fillColor: accent }]
+        ] : [
+          [{ text: 'Total', bold: true }, { text: money(t.subtotal), alignment: 'right', bold: true }],
+          [{ text: 'GST Charges @ ' + (Number(d.gstPercent) || 0) + '%'}, { text: money(t.gst), alignment: 'right' }],
+          [{ text: 'Total with GST', bold: true, color: '#ffffff', fillColor: accent }, { text: money(t.grand), alignment: 'right', bold: true, color: '#ffffff', fillColor: accent }]
+        ])
+      ]
+      const customerBlock = company === 'exact'
+        ? [
+            { text: 'GST No: ' + d.gstNo, margin: [0, 0, 0, 3] },
+            { text: [{ text: 'MR. / MS.: ' }, { text: shared.custName, bold: true }], margin: [0, 0, 0, 3] },
+            { text: 'Company Name: ' + shared.custCompany, margin: [0, 0, 0, 3] },
+            { text: 'GST No: ' + shared.custGst }
+          ]
+        : [
+            { text: [{ text: 'TO: ' }, { text: shared.custName, bold: true }], margin: [0, 0, 0, 3] },
+            { text: 'Company Name: ' + shared.custCompany, margin: [0, 0, 0, 3] },
+            { text: 'GST No: ' + shared.custGst, margin: [0, 0, 0, 3] },
+            { text: d.docNoLabel + ': ' + issuedDocNo }
+          ]
+      const intro = company === 'exact'
+        ? [{ text: 'Dear Sir / Mam,', margin: [0, 0, 0, 8] }, { text: [{ text: 'Below are our best prices for moving your ' }, { text: shared.fromCity + ' to ' + shared.toCity, bold: true }, { text: '. We hope you will find our price competitive enough & will give us an opportunity to service you.' }], margin: [0, 0, 0, 12] }]
+        : [{ text: [{ text: 'We thank you for your inquiry to move your household goods from ' }, { text: shared.fromCity + ' to ' + shared.toCity, bold: true }, { text: '. We have pleasure in quoting our charges as follows:' }], margin: [0, 0, 0, 12] }]
+      const content = [
+        { text: d.companyName, style: 'companyName', color: accent, alignment: 'center' },
+        { text: d.cin || '', style: 'companySub', alignment: 'center' },
+        ...(company === 'maxcare' ? [
+          { text: 'Regd. Office: ' + d.addr, style: 'companySub', alignment: 'center' },
+          { text: 'Phone: ' + d.phone + (d.showEmail ? ' · Email: ' + d.email : ''), style: 'companySub', alignment: 'center', margin: [0, 0, 0, 12] }
+        ] : [{ text: 'Registered address: ' + d.addr + ' · Phone: ' + d.phone, style: 'companySub', alignment: 'center', margin: [0, 0, 0, 12] }]),
+        { columns: [
+          { text: company === 'exact' ? 'Date: ' + shared.date : d.gstLabel + ': ' + d.gstNo, alignment: 'left' },
+          { text: company === 'exact' ? d.docNoLabel + ': ' + issuedDocNo : 'Date: ' + shared.date, alignment: 'right' }
+        ], style: 'meta' },
+        { stack: customerBlock, margin: [0, 10, 0, 12] },
+        { text: 'QUOTATION', style: 'quotationTitle', alignment: 'center', color: accent, margin: [0, 4, 0, 10] },
+        ...intro,
+        { table: { headerRows: 1, widths: company === 'maxcare' ? [34, '*', 105] : ['*', 105], body: rows }, layout: {
+          hLineColor: () => '#cbd3dc', vLineColor: () => '#cbd3dc',
+          hLineWidth: () => 0.6, vLineWidth: () => 0.6,
+          paddingLeft: () => cellPad.left, paddingRight: () => cellPad.right,
+          paddingTop: () => cellPad.top, paddingBottom: () => cellPad.bottom
+        }, margin: [0, 0, 0, 14] },
+        { text: 'TERMS & CONDITION:', style: 'termsTitle', color: accent, margin: [0, 2, 0, 6] },
+        { ol: d.terms.map(term => ({ text: String(term || ''), margin: [0, 0, 0, 3] })), fontSize: 8.5, color: '#242a31', margin: [0, 0, 0, 12] },
+        ...(company === 'exact'
+          ? [{ text: [{ text: d.addrLabel + ': ', bold: true }, d.addr, '\\n', { text: 'Phone: ', bold: true }, d.phone], style: 'footer' }]
+          : [{ text: 'Thanking you and looking forward to rendering our service to you.\\nWith Regards,\\n\\nM/s ' + d.companyName, style: 'footer' }])
+      ]
+      const docDefinition = {
+        pageSize: 'A4', pageMargins: [42, 38, 42, 42],
+        defaultStyle: { font: 'Roboto', fontSize: 9.2, color: '#20252b', lineHeight: 1.18 },
+        content,
+        styles: {
+          companyName: { fontSize: 16, bold: true, margin: [0, 0, 0, 3] },
+          companySub: { fontSize: 7.6, color: muted, margin: [0, 0, 0, 2] },
+          meta: { fontSize: 8, color: muted, margin: [0, 8, 0, 4] },
+          quotationTitle: { fontSize: 14, bold: true, characterSpacing: 1.2 },
+          tableHead: { bold: true, color: '#ffffff', fillColor: accent, fontSize: 8.5 },
+          termsTitle: { bold: true, fontSize: 9.5 },
+          footer: { fontSize: 8.2, color: '#303740', margin: [0, 8, 0, 0] }
+        },
+        footer: (currentPage, pageCount) => ({
+          text: pageCount > 1 ? 'Page ' + currentPage + ' of ' + pageCount : '',
+          alignment: 'center', fontSize: 7, color: '#8a929b', margin: [0, 12, 0, 0]
+        }),
+        info: { title: 'Quotation - ' + shared.custName, subject: 'APML quotation ' + issuedDocNo, author: d.companyName }
+      }
+      const pdf = await new Promise((resolve, reject) => {
+        try { window.pdfMake.createPdf(docDefinition).getBlob(resolve) } catch (error) { reject(error) }
+      })
+      if (!pdf || !pdf.size) throw Error('The searchable PDF could not be created.')
+      const name = clean(shared.custName) + '_' + clean(d.companyName) + '.pdf'
+      const url = URL.createObjectURL(pdf), a = document.createElement('a')
+      a.href = url; a.download = name; document.body.append(a); a.click(); a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000)
+      setStatus('Searchable PDF downloaded. Updating the generated-PDF count in the background…')
       setBusy(false)
       if (window.APMNotify?.send) { try { window.APMNotify.send({ type: 'pdf', title: 'PDF generated', file: name, details: { Customer: shared.custName, Company: d.companyName, Route: shared.fromCity + ' to ' + shared.toCity } }) } catch { /* ignore */ } }
-      void queueQuotationPdfForTelegram(file, name, { quotationNo: issuedDocNo, customer: shared.custName, company: d.companyName, route: shared.fromCity + ' to ' + shared.toCity, total: 'INR ' + money(t.grand) })
+      void queueQuotationPdfForTelegram(pdf, name, { quotationNo: issuedDocNo, customer: shared.custName, company: d.companyName, route: shared.fromCity + ' to ' + shared.toCity, total: 'INR ' + money(t.grand) })
       void (async () => {
         let countError = null, driveError = null
         try { await incrementApmlPdfGenerated() } catch (error) { countError = error; console.warn('APML quotation analytics failed:', error) }
-        void logApmlAction({ action: 'PDF generated', module: 'Editor', item: name, details: d.companyName, fileName: name, folder: 'Quotation', fileSize: file.size, fileType: 'application/pdf' })
+        void logApmlAction({ action: 'PDF generated', module: 'Editor', item: name, details: d.companyName, fileName: name, folder: 'Quotation', fileSize: pdf.size, fileType: 'application/pdf' })
         setStatus('PDF downloaded. Saving a copy to Drive/Quotation in the background…')
-        try { await saveQuotationToDrive(file, name) } catch (error) { driveError = error; console.warn('Quotation Drive save failed:', error) }
+        try { await saveQuotationToDrive(pdf, name) } catch (error) { driveError = error; console.warn('Quotation Drive save failed:', error) }
         const countStatus = countError ? `PDF count update failed: ${countError.message || countError}` : 'PDF generated count updated'
         const driveStatus = driveError ? `Drive save failed: ${driveError.message || driveError}` : 'saved to Drive/Quotation'
         setStatus(`PDF downloaded. ${countStatus}; ${driveStatus}.`)
       })()
-      await showGenerationResult({ icon: 'success', title: 'PDF downloaded', text: 'Your quotation is ready! 💛 Your PDF is downloading now. We’re taking care of the remaining saves in the background.' })
+      await showGenerationResult({ icon: 'success', title: 'Searchable PDF downloaded', text: 'Your quotation is ready. Text can now be selected, copied and searched in the PDF.' })
     } catch (e) { console.error(e); await showGenerationResult({ icon: 'error', title: 'PDF generation failed', text: e?.message || 'Please try again.' }) }
-    finally { exportStage?.remove(); setBusy(false) }
+    finally { setBusy(false) }
   }
 
   return (
