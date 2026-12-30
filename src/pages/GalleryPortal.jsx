@@ -787,6 +787,15 @@ export default function GalleryPortal() {
         </div>
 
         <div className="gal-header-actions">
+          <a
+            className="gal-btn gal-btn-photos"
+            href="https://photos.app.goo.gl/JGv7sE1kUWXpDAiH7"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open APML Google Photos album in a new tab"
+          >
+            <Images size={15} aria-hidden="true" /> Google Photos album <ExternalLink size={13} aria-hidden="true" />
+          </a>
           <button
             type="button"
             className="gal-btn gal-btn-primary"
