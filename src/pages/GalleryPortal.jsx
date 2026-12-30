@@ -103,6 +103,17 @@ function GoogleMark() {
   )
 }
 
+function GooglePhotosMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true">
+      <path fill="#4285F4" d="M12 2.2c2.35 0 4.25 1.9 4.25 4.25S14.35 10.7 12 13.05V2.2z" />
+      <path fill="#34A853" d="M21.8 12c0 2.35-1.9 4.25-4.25 4.25S13.3 14.35 10.95 12H21.8z" />
+      <path fill="#FBBC04" d="M12 21.8c-2.35 0-4.25-1.9-4.25-4.25S9.65 13.3 12 10.95V21.8z" />
+      <path fill="#EA4335" d="M2.2 12c0-2.35 1.9-4.25 4.25-4.25S10.7 9.65 13.05 12H2.2z" />
+    </svg>
+  )
+}
+
 function getGalleryDb() {
   return window.firebase.database(window.firebase.app('portalapml-gallery'))
 }
@@ -787,6 +798,16 @@ export default function GalleryPortal() {
         </div>
 
         <div className="gal-header-actions">
+          <a
+            className="gal-btn gal-btn-photos gal-btn-photos-icon"
+            href="https://photos.app.goo.gl/JGv7sE1kUWXpDAiH7"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open APML Google Photos album in a new tab"
+            title="Open Google Photos album"
+          >
+            <GooglePhotosMark />
+          </a>
           <button
             type="button"
             className="gal-btn gal-btn-primary"
