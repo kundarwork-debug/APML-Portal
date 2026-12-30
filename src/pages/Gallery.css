@@ -989,3 +989,17 @@ html[data-theme="dark"] .gal-lightbox {
   border-color: color-mix(in srgb, #1a73e8 52%, var(--apml-border));
   background: color-mix(in srgb, #1a73e8 11%, var(--apml-surface));
 }
+
+
+.gal-btn-photos-icon {
+  width: 42px;
+  min-width: 42px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 11px;
+}
+
+.gal-btn-photos-icon svg {
+  display: block;
+}
