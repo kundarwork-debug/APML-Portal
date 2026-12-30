@@ -974,3 +974,18 @@ html[data-theme="dark"] .gal-lightbox {
     transition: none !important;
   }
 }
+
+
+/* ---------- Google Photos album shortcut ---------- */
+.gal-btn-photos {
+  color: #1a73e8;
+  border-color: color-mix(in srgb, #1a73e8 28%, var(--apml-border));
+  background: color-mix(in srgb, #1a73e8 6%, var(--apml-surface));
+  text-decoration: none;
+}
+
+.gal-btn-photos:hover {
+  color: #1558b0;
+  border-color: color-mix(in srgb, #1a73e8 52%, var(--apml-border));
+  background: color-mix(in srgb, #1a73e8 11%, var(--apml-surface));
+}
