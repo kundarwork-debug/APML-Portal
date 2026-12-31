@@ -319,7 +319,7 @@ async function getFirebaseUser(request) {
       !claims.sub ||
       Number(claims.exp) <= now ||
       Number(claims.iat) > now + 300 ||
-      claims.email_verified !== true
+      claims.portal_email_verified !== true
     ) return null
 
     let keys = await getFirebaseSecureTokenKeys()
@@ -343,8 +343,8 @@ async function getFirebaseUser(request) {
       base64UrlDecode(parts[2]),
       new TextEncoder().encode(parts[0] + '.' + parts[1])
     )
-    if (!valid || !claims.email) return null
-    return { email: String(claims.email).trim().toLowerCase(), token, uid: claims.sub }
+    if (!valid || claims.portal_email_verified !== true || !claims.portal_email) return null
+    return { email: String(claims.portal_email).trim().toLowerCase(), token, uid: claims.sub }
   } catch {
     return null
   }
@@ -404,8 +404,8 @@ async function createFirebaseCustomToken(user) {
     iat: issuedAt,
     exp: issuedAt + 3600,
     uid: 'supabase:' + user.id,
-    email: user.email,
-    email_verified: true,
+    portal_email: user.email,
+    portal_email_verified: true,
     portal_admin: user.admin,
   }))
   const unsigned = header + '.' + payload
