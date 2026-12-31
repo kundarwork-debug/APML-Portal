@@ -43,6 +43,7 @@ const EMPTY = {
   isDeleted: false,
 }
 
+
 async function loadScript() {
   await getApmlDatabase()
   await getApmlAuth()
@@ -269,9 +270,6 @@ export default function Directory() {
   }
 
   async function saveRecord(record) {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can add or edit contacts.', 'warning')
-    }
     if (!db) {
       notify('Directory is not connected.')
       return
@@ -308,9 +306,6 @@ export default function Directory() {
   }
 
   async function updateFlag(id, patch) {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can modify contacts.', 'warning')
-    }
     if (
       patch.isDeleted === true &&
       !(await driveConfirm(
@@ -349,9 +344,6 @@ export default function Directory() {
   }
 
   async function permanentlyDelete(id) {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can delete contacts.', 'warning')
-    }
     if (
       !(await driveConfirm(
         'Delete permanently?',
@@ -374,9 +366,6 @@ export default function Directory() {
   }
 
   async function importExcel(event) {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can import contacts.', 'warning')
-    }
     const file = event.target.files?.[0]
     if (!file) return
     try {
@@ -513,16 +502,14 @@ export default function Directory() {
               />
             </>
           )}
-          {admin && (
-            <button
-              type="button"
-              className="dir-btn dir-btn-primary"
-              onClick={() => setEdit({ ...EMPTY })}
-              id="directory-create-contact"
-            >
-              <Plus size={16} aria-hidden="true" /> Add contact
-            </button>
-          )}
+          <button
+            type="button"
+            className="dir-btn dir-btn-primary"
+            onClick={() => setEdit({ ...EMPTY })}
+            id="directory-create-contact"
+          >
+            <Plus size={16} aria-hidden="true" /> Add contact
+          </button>
           <button
             type="button"
             className={`dir-btn dir-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
