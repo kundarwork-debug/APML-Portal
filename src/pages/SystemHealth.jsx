@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Activity, CheckCircle2, AlertTriangle, CloudOff, RefreshCw, Globe, Server, Database, Wifi, Package, Smartphone, Sparkles } from 'lucide-react'
 import { AI_API_URL, DRIVE_WORKER_URL } from '../lib/config'
+import { getApmlDatabase } from '../lib/firebase'
 import './UtilitySystem.css'
 import './SystemHealth.css'
 
 const WORKER_HEALTH = `${DRIVE_WORKER_URL}/health`
 const AI_HEALTH = `${AI_API_URL}/health`
-const FIREBASE_HEALTH = 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app/analytics/pdf_generation/daily.json?shallow=true'
 const assets = [
   import.meta.env.BASE_URL + 'logo.svg',
   import.meta.env.BASE_URL + 'other/logo.svg',
@@ -65,9 +65,12 @@ export default function SystemHealth() {
       update('ai', { status: aiOk ? 'operational' : 'degraded', value: aiMs + ' ms', message: 'AI Worker responded (' + geminiState + '). Does not run a live model generation.' })
     } catch (e) { update('ai', { status: 'offline', value: 'Unavailable', message: e.message || 'AI Worker health check failed.' }) }
     try {
-      const start = performance.now(), response = await fetchWithTimeout(FIREBASE_HEALTH + '&ts=' + Date.now(), { cache: 'no-store' }); const elapsed = Math.round(performance.now() - start)
-      if (!response.ok) throw new Error('Firebase returned HTTP ' + response.status)
-      await response.json(); firebaseOk = true; update('firebase', { status: 'operational', value: elapsed + ' ms', message: 'Firebase analytics daily-log read check responded (write permissions not tested).' })
+      const start = performance.now()
+      const database = await getApmlDatabase()
+      await database.ref('quotation_counters').limitToFirst(1).once('value')
+      const elapsed = Math.round(performance.now() - start)
+      firebaseOk = true
+      update('firebase', { status: 'operational', value: elapsed + ' ms', message: 'Authenticated Firebase read check responded (write permissions not tested).' })
     } catch (e) { update('firebase', { status: 'degraded', value: 'Unavailable', message: e.message || 'Firebase check failed.' }) }
     const assetResults = await Promise.all(assets.map(async path => { try { const r = await fetchWithTimeout(path, { method: 'HEAD', cache: 'no-store' }); return { ok: r.ok } } catch { return { ok: false } } }))
     assetFailed = assetResults.filter(x => !x.ok).length

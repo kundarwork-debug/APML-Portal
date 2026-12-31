@@ -25,16 +25,17 @@
   var VISIT = { cooldownHours: 0.5 };
 
   // Announcements: pinned in the floating avatar. The page asks your Worker whether one is live.
+  var WORKER_BASE = window.APML_API_BASE || (window.location.hostname === 'apmlportal.vercel.app' ? 'https://apml-drive-api.kundar-work.workers.dev' : '');
   var ANNOUNCE = {
-    enabled: true,
-    url: 'https://apml-drive-api.kundar-work.workers.dev/announcement',
+    enabled: !!WORKER_BASE,
+    url: WORKER_BASE ? WORKER_BASE + '/announcement' : '',
     pollSeconds: 60        // how often a visible page checks for a new or cancelled announcement
   };
 
   // Limits that keep us well inside Telegram's rules (about 1 message a second per chat and
   // 20 a minute in a group). A quick burst of downloads becomes ONE summary message.
   var TELEGRAM = {
-    url: 'https://apml-drive-api.kundar-work.workers.dev/notify',
+    url: WORKER_BASE ? WORKER_BASE + '/notify' : '',
     minGapMs: 1500,        // least time between two messages from one device
     maxPerMinute: 10,      // messages per minute from one device
     maxPerDay: 150,        // messages per day from one device
@@ -131,10 +132,27 @@
     return JSON.stringify(batch.length === 1 ? batch[0] : { items: batch });
   }
 
+  function portalIdToken() {
+    return new Promise(function (resolve, reject) {
+      try {
+        var fb = window.firebase;
+        if (!fb || !fb.apps) return reject(new Error('Portal sign-in is not ready'));
+        var app = fb.apps.find(function (item) { return item.name === 'portalapml-analytics'; });
+        if (!app) return reject(new Error('Portal Firebase session is unavailable'));
+        var user = fb.auth(app).currentUser;
+        if (!user) return reject(new Error('Portal sign-in is required'));
+        user.getIdToken().then(resolve, reject);
+      } catch (error) { reject(error); }
+    });
+  }
+
   function post(batch) {
     try {
       // text/plain keeps this a "simple" request, so the browser needs no extra permission check first
-      fetch(TELEGRAM.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: payload(batch), keepalive: true })
+      if (!TELEGRAM.url) return;
+      portalIdToken().then(function (token) {
+        return fetch(TELEGRAM.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'Authorization': 'Bearer ' + token }, body: payload(batch), keepalive: true });
+      })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (j) {
             if (res.status === 429 && !j.permanent && retries < 3) { // Telegram pacing only; server-side abuse rejections are final
@@ -156,12 +174,16 @@
 
   // leaving the page with something still waiting: send it now
   window.addEventListener('pagehide', function () {
-    if (pending.length && navigator.sendBeacon) {
-      try {
-        var batch = pending.splice(0, TELEGRAM.digestMax);
-        navigator.sendBeacon(TELEGRAM.url, new Blob([payload(batch)], { type: 'text/plain;charset=UTF-8' }));
-      } catch (e) {}
-    }
+    if (!pending.length || !TELEGRAM.url) return;
+    var batch = pending.splice(0, TELEGRAM.digestMax);
+    portalIdToken().then(function (token) {
+      return fetch(TELEGRAM.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'Authorization': 'Bearer ' + token },
+        body: payload(batch),
+        keepalive: true
+      });
+    }).catch(function () {});
   });
 
   // ---------------- someone is online ----------------
@@ -246,7 +268,10 @@
   }
   function annPoll() {
     annLastPoll = Date.now();
-    return fetch(ANNOUNCE.url, { cache: 'no-store' })
+    if (!ANNOUNCE.url) return Promise.resolve();
+    return portalIdToken().then(function (token) {
+      return fetch(ANNOUNCE.url, { cache: 'no-store', headers: { 'Authorization': 'Bearer ' + token } });
+    })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j) return;                        // Worker unreachable: keep showing what we had

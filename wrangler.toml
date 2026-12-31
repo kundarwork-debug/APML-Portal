@@ -13,3 +13,11 @@ id = "67a645649ab941668956f159f890147e"
 # retries transient failures and catches tabs closed before the cap request fired.
 [triggers]
 crons = ["0 */6 * * *"]
+ 
+[[previews.kv_namespaces]]
+binding = "ANNOUNCE_KV"
+id = "67a645649ab941668956f159f890147e"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_id = "44ba1e84-54d5-4fb3-bfda-bd7518c47851"

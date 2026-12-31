@@ -1,4 +1,4 @@
-const config = {
+const productionConfig = {
   apiKey: 'AIzaSyDrAUGVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
   authDomain: 'portalapml.firebaseapp.com',
   databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
@@ -7,6 +7,21 @@ const config = {
   messagingSenderId: '461187970356',
   appId: '1:461187970356:web:e9dfc58a502fd3e04d2161',
   measurementId: 'G-GXLWXXBT7P'
+}
+
+const useStagingFirebase = import.meta.env.VITE_FIREBASE_ENVIRONMENT === 'staging'
+const stagingConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+}
+const config = useStagingFirebase ? stagingConfig : productionConfig
+
+function assertFirebaseConfig() {
+  if (useStagingFirebase && (!config.apiKey || !config.authDomain || !config.databaseURL || !config.projectId)) {
+    throw new Error('Firebase staging configuration is incomplete. Set the staging Web App API key and project settings before signing in.')
+  }
 }
 
 const scriptLoads = new Map()
@@ -33,6 +48,7 @@ let presencePromise
 const ANALYTICS_ROOT = 'analytics'
 
 async function loadCore() {
+  assertFirebaseConfig()
   await loadFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js', () => !!window.firebase?.apps)
   await loadFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js', () => !!window.firebase?.database)
   const firebase = window.firebase
