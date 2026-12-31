@@ -81,6 +81,10 @@ export function useApmlAdminAuth() {
     const instance = auth || await getApmlAuth()
     const provider = new window.firebase.auth.GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
+    if (typeof window.open !== 'function') {
+      await instance.signInWithRedirect(provider)
+      return
+    }
     await instance.signInWithPopup(provider)
   }, [auth])
 
@@ -143,6 +147,10 @@ export function useApmlPortalAuth() {
     await instance.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL)
     const provider = new window.firebase.auth.GoogleAuthProvider()
     provider.setCustomParameters({ prompt: 'select_account' })
+    if (typeof window.open !== 'function') {
+      await instance.signInWithRedirect(provider)
+      return
+    }
     await instance.signInWithPopup(provider)
   }, [])
 
