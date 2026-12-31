@@ -13,6 +13,8 @@ import {
   Users,
 } from 'lucide-react'
 import { getApmlDatabase } from '../lib/firebase'
+import { usePortalAuth } from '../components/PortalAuthGate'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import './Analytics.css'
 
 const ApexChart = lazy(() => import('react-apexcharts'))
@@ -101,6 +103,8 @@ function deviceIcon(label) {
 }
 
 export default function Analytics() {
+  const portalAuth = usePortalAuth()
+  const isAdmin = Boolean(portalAuth.user && portalAuth.user.emailVerified === true && isApmlAdminEmail(portalAuth.email))
   const isDark = useIsDarkTheme()
   const [range, setRange] = useState('30')
   const [records, setRecords] = useState({
@@ -736,6 +740,25 @@ export default function Analytics() {
     URL.revokeObjectURL(url)
   }, [daily, startDate, endDate])
 
+  if (portalAuth.loading) {
+    return (
+      <article className="an-page">
+        <div className="an-empty" role="status">Checking administrator access…</div>
+      </article>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <article className="an-page">
+        <section className="an-panel" style={{ padding: 24 }}>
+          <h2>Administrator access required</h2>
+          <p>Analytics contains visitor and usage details and is available only to APML Portal administrators.</p>
+        </section>
+      </article>
+    )
+  }
+
   return (
     <article className="an-page">
       <header className="an-header">
@@ -1185,18 +1208,7 @@ export default function Analytics() {
                 const share = visitorRows.indiaVisits
                   ? Math.round((count / visitorRows.indiaVisits) * 100)
                   : 0
-                if (!isAdmin) {
-    return (
-      <article className="apml-util">
-        <section className="ut-card" style={{ padding: 24 }}>
-          <h2>Administrator access required</h2>
-          <p>Analytics contains visitor and usage details and is available only to APML Portal administrators.</p>
-        </section>
-      </article>
-    )
-  }
-
-  return (
+                return (
                   <li className="an-rank-item" key={place}>
                     <div className="an-rank-meta">
                       <span className="an-rank-place">
