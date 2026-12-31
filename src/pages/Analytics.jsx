@@ -114,6 +114,7 @@ export default function Analytics() {
   const [visitorsLoading, setVisitorsLoading] = useState(true)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [visitorError, setVisitorError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const [hoveredDay, setHoveredDay] = useState(null)
 
@@ -193,8 +194,11 @@ export default function Analytics() {
         users.delete(snapshot.key)
         queuePresencePublish()
       }
-      const handleError = err => {
-        if (active) setError(err.message || 'Visitor session details could not be read.')
+      const handleError = () => {
+        if (active) {
+          setPresence({ active: 0, total: 0 })
+          setVisitorError('Live visitor sessions are unavailable. PDF and download analytics are still available.')
+        }
       }
       ref.on('child_added', handleUser, handleError)
       ref.on('child_changed', handleUser, handleError)
@@ -219,9 +223,9 @@ export default function Analytics() {
         setRecords(previous => ({ ...previous, visitors: snapshot.val() || {} }))
         setVisitorsLoading(false)
       }
-      ref.on('value', handler, err => {
+      ref.on('value', handler, () => {
         if (active) {
-          setError(err.message || 'Visitor analytics could not be read.')
+          setVisitorError('Visitor statistics are unavailable. PDF and download analytics are still available.')
           setVisitorsLoading(false)
         }
       })
@@ -251,6 +255,7 @@ export default function Analytics() {
     const start = async () => {
       setLoading(true)
       setError('')
+      setVisitorError('')
       try {
         database = await getApmlDatabase()
         if (!active) return
@@ -793,6 +798,11 @@ export default function Analytics() {
       {error && (
         <div className="an-error" role="alert">
           {error}
+        </div>
+      )}
+      {visitorError && (
+        <div className="an-error" role="status">
+          {visitorError}
         </div>
       )}
 
