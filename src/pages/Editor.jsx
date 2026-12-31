@@ -3,8 +3,7 @@ import ViewportPortal from '../components/ViewportPortal'
 import { Plus, Trash2, Download, RotateCcw, FileText, Calculator, Eye, PencilLine, Building2 } from 'lucide-react'
 import './Editor.css'
 import './EditorDesign.css'
-import { getApmlAuth, getApmlDatabase, getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/firebase'
-import { DRIVE_WORKER_URL } from '../lib/config'
+import { getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/firebase'
 import { apmlDialog } from '../lib/sweetalert'
 import { logApmlAction } from '../lib/apmlActivity'
 import legacyDriveExport from '../data/legacyDriveExport.json'
@@ -35,8 +34,30 @@ async function reserveQuotationNumber(company) {
   const suffix = sequence <= 1000 ? String(1000 - sequence).padStart(3, '0') : `/${String(sequence - 1000).padStart(3, '0')}`
   return `MAX${year}2712${suffix}`
 }
+const portalDriveConfig = {
+  apiKey: 'AIzaSyDgJ6uVJcdSw5A6xyO3Tykjcp1hFFG_dWM',
+  authDomain: 'portalapml.firebaseapp.com',
+  databaseURL: 'https://portalapml-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'portalapml',
+  storageBucket: 'portalapml.firebasestorage.app',
+  messagingSenderId: '461187970356',
+  appId: '1:461187970356:web:e9dfc58a502fd3e04d2161',
+  measurementId: 'G-GXLWXXBT7P'
+}
+async function loadEditorFirebaseScript(src, ready) {
+  if (ready()) return
+  await new Promise((resolve, reject) => {
+    const existing = [...document.scripts].find(script => script.src === src)
+    if (existing) { existing.addEventListener('load', resolve, { once: true }); existing.addEventListener('error', reject, { once: true }); return }
+    const script = document.createElement('script'); script.src = src; script.onload = resolve; script.onerror = () => reject(Error('Could not load Firebase database services.')); document.head.append(script)
+  })
+  if (!ready()) throw Error('Firebase database services did not initialise.')
+}
 async function getBranchDriveDatabase() {
-  const db = await getApmlDatabase()
+  await loadEditorFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js', () => !!window.firebase?.apps)
+  await loadEditorFirebaseScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js', () => !!window.firebase?.database)
+  if (!window.firebase.apps.some(app => app.name === 'portalapml-drive')) window.firebase.initializeApp(portalDriveConfig, 'portalapml-drive')
+  const db = window.firebase.database(window.firebase.app('portalapml-drive'))
   const mergeNode = async (path, records) => {
     const entries = Object.entries(records || {})
     await Promise.all(entries.map(([key, value]) => db.ref(path + '/' + key).transaction(current => {
@@ -92,38 +113,16 @@ async function saveQuotationToDrive(blob, fileName) {
   if (!response.ok || !data.secure_url) throw Error(data.error?.message || 'Cloudinary upload failed')
   await db.ref('catbox_gdrive_files').push({ fileId: data.secure_url, parentId: folderId, name: fileName, size: blob.size || 0, timestamp: Date.now(), createdBy: 'quotation-editor' })
   // Event-driven 200-file cap enforcement (no Cloudflare per-minute polling required).
-  if (DRIVE_WORKER_URL) {
-    try {
-      const auth = await getApmlAuth()
-      const user = auth.currentUser
-      if (user) {
-        const token = await user.getIdToken()
-        void fetch(`${DRIVE_WORKER_URL}/quotations/enforce-cap`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          keepalive: true,
-        }).catch(() => {})
-      }
-    } catch {}
-  }
+  void fetch('https://apml-drive-api.kundar-work.workers.dev/quotations/enforce-cap', { method: 'POST', keepalive: true }).catch(() => {})
   return true
 }
 
 async function queueQuotationPdfForTelegram(blob, fileName, metadata) {
   try {
-    if (!DRIVE_WORKER_URL) throw Error('Staging Drive Worker is not configured yet.')
-    const auth = await getApmlAuth()
-    const user = auth.currentUser
-    if (!user) throw Error('Your portal sign-in has expired.')
-    const token = await user.getIdToken()
     const form = new FormData()
     form.append('file', blob, fileName)
     form.append('metadata', JSON.stringify(metadata))
-    const response = await fetch(`${DRIVE_WORKER_URL}/quotation-pdf/queue`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
-    })
+    const response = await fetch('https://apml-drive-api.kundar-work.workers.dev/quotation-pdf/queue', { method: 'POST', body: form })
     if (!response.ok) throw Error('Background PDF queue HTTP ' + response.status)
     return true
   } catch (error) { console.warn('Telegram quotation PDF queued delivery failed:', error); return false }
@@ -294,44 +293,55 @@ export default function EditorPage() {
       exportStage.appendChild(exportNode)
       document.body.appendChild(exportStage)
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const exportHeight = Math.max(1123, exportNode.scrollHeight, Math.ceil(exportNode.getBoundingClientRect().height))
-      const canvas = await window.html2canvas(exportNode, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: exportHeight, windowWidth: 1200, windowHeight: Math.max(1200, exportHeight), scrollX: 0, scrollY: 0, logging: false })
-      if (!canvas.width || !canvas.height) throw Error('Could not render the quotation page.')
+      // Use the quotation body's actual bottom edge, not the export wrapper's minimum height or scroll area. This prevents trailing layout whitespace from creating a blank extra PDF page.
+      const exportRootTop = exportNode.getBoundingClientRect().top
+      const contentBottom = Math.ceil((exportNode.querySelector('.doc-body')?.getBoundingClientRect().bottom || exportRootTop + 1123) - exportRootTop)
+      const exportHeight = Math.max(1123, contentBottom)
+      // Wait for any embedded quotation images before exporting. A failed image should
+      // produce a useful message instead of silently creating a broken PDF.
+      const exportImages = [...exportNode.querySelectorAll('img')]
+      await Promise.all(exportImages.map(async image => {
+        if (!image.complete) await new Promise((resolve, reject) => {
+          image.addEventListener('load', resolve, { once: true })
+          image.addEventListener('error', () => reject(Error('An image in the quotation could not be loaded. Please replace the image and try again.')), { once: true })
+        })
+        if (image.decode) await image.decode().catch(() => {})
+        if (!image.naturalWidth) throw Error('An image in the quotation could not be loaded. Please replace the image and try again.')
+      }))
       const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true })
       const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight()
-      const pxPerMm = canvas.width / pageW
-      const pagePixelHeight = pageH * pxPerMm
-      const scaleToExport = canvas.width / 794
+      const cssPageHeight = pageH * 794 / pageW
       const safeBreaks = [...exportNode.querySelectorAll('tr, li, p, .doc-footer')]
         .map(element => {
           const rect = element.getBoundingClientRect(), root = exportNode.getBoundingClientRect()
-          return Math.round((rect.bottom - root.top) * scaleToExport)
+          return Math.round(rect.bottom - root.top)
         })
-        .filter(y => y > 0 && y < canvas.height)
+        .filter(y => y > 0 && y < exportHeight)
         .sort((a, b) => a - b)
       let pageStart = 0, pageIndex = 0
-      while (pageStart < canvas.height) {
-        const remainingHeight = canvas.height - pageStart
-        const isFinalPage = remainingHeight <= pagePixelHeight + 8
-        const idealEnd = isFinalPage ? canvas.height : Math.min(canvas.height, pageStart + pagePixelHeight)
+      // Render one A4-sized slice at a time. This avoids allocating one enormous
+      // full-document canvas when the quotation grows or contains large images.
+      while (pageStart < exportHeight) {
+        const remainingHeight = exportHeight - pageStart
+        const isFinalPage = remainingHeight <= cssPageHeight + 8
+        const idealEnd = isFinalPage ? exportHeight : Math.min(exportHeight, pageStart + cssPageHeight)
         let pageEnd = idealEnd
-        if (!isFinalPage && idealEnd < canvas.height) {
-          const safe = safeBreaks.filter(y => y > pageStart + pagePixelHeight * 0.55 && y <= idealEnd)
+        if (!isFinalPage) {
+          const safe = safeBreaks.filter(y => y > pageStart + cssPageHeight * 0.55 && y <= idealEnd)
           if (safe.length) pageEnd = safe[safe.length - 1]
         }
         if (pageEnd <= pageStart) pageEnd = idealEnd
         const sliceHeight = Math.ceil(pageEnd - pageStart)
-        const pageCanvas = document.createElement('canvas')
-        pageCanvas.width = canvas.width
-        pageCanvas.height = sliceHeight
-        const context = pageCanvas.getContext('2d')
-        if (!context) throw Error('Could not prepare an A4 PDF page.')
-        context.fillStyle = '#ffffff'
-        context.fillRect(0, 0, pageCanvas.width, pageCanvas.height)
-        context.drawImage(canvas, 0, pageStart, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight)
+        const pageCanvas = await window.html2canvas(exportNode, {
+          scale: 2, useCORS: true, backgroundColor: '#ffffff',
+          x: 0, y: pageStart, width: 794, height: sliceHeight,
+          windowWidth: 1200, windowHeight: Math.max(1200, exportHeight),
+          scrollX: 0, scrollY: 0, logging: false
+        })
+        if (!pageCanvas.width || !pageCanvas.height) throw Error('Could not render quotation page ' + (pageIndex + 1) + '.')
         if (pageIndex > 0) pdf.addPage()
         const pageImage = pageCanvas.toDataURL('image/jpeg', 0.96)
-        pdf.addImage(pageImage, 'JPEG', 0, 0, pageW, Math.min(pageH, sliceHeight / pxPerMm), undefined, 'FAST')
+        pdf.addImage(pageImage, 'JPEG', 0, 0, pageW, Math.min(pageH, sliceHeight * pageW / 794), undefined, 'FAST')
         pageCanvas.width = 0
         pageCanvas.height = 0
         pageStart = pageEnd
