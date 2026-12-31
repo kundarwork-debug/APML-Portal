@@ -22,6 +22,7 @@ import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { usePortalAuth } from '../components/PortalAuthGate'
 import './FieldOfficer.css'
 
+
 async function loadFirebase() {
   await getApmlDatabase()
   await getApmlAuth()
@@ -272,9 +273,6 @@ export default function FieldOfficer() {
   }
 
   async function save() {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can add or edit field officers.', 'warning')
-    }
     if (!ref) return notify('Directory is not connected')
     const value = {
       ...edit,
@@ -302,9 +300,6 @@ export default function FieldOfficer() {
   }
 
   async function update(id, patch) {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can modify field officers.', 'warning')
-    }
     if (!ref) return
     if (patch.isDeleted === true) {
       const ok = await driveConfirm(
@@ -327,9 +322,6 @@ export default function FieldOfficer() {
   }
 
   async function importExcel(file) {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can import field officers.', 'warning')
-    }
     if (!ref) return notify('Directory is not connected')
     if (!file) return
     setImporting(true)
@@ -413,9 +405,6 @@ export default function FieldOfficer() {
   }
 
   async function permanentlyDelete(id) {
-    if (!admin) {
-      return driveAlert('Admin access required', 'Only an administrator can delete field officers.', 'warning')
-    }
     if (!ref) return
     const ok = await driveConfirm(
       'Delete officer permanently?',
@@ -471,16 +460,14 @@ export default function FieldOfficer() {
               />
             </label>
           )}
-          {admin && (
-            <button
-              type="button"
-              className="dir-btn dir-btn-primary"
-              onClick={() => setEdit({ ...empty })}
-              id="fo-create-officer"
-            >
-              <Plus size={16} aria-hidden="true" /> Add officer
-            </button>
-          )}
+          <button
+            type="button"
+            className="dir-btn dir-btn-primary"
+            onClick={() => setEdit({ ...empty })}
+            id="fo-create-officer"
+          >
+            <Plus size={16} aria-hidden="true" /> Add officer
+          </button>
           <button
             type="button"
             className={`dir-btn dir-btn-admin ${authenticated ? 'is-signed-in' : ''}`}
