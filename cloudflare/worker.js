@@ -404,9 +404,11 @@ async function createFirebaseCustomToken(user) {
     iat: issuedAt,
     exp: issuedAt + 3600,
     uid: 'supabase:' + user.id,
-    portal_email: user.email,
-    portal_email_verified: true,
-    portal_admin: user.admin,
+    claims: {
+      portal_email: user.email,
+      portal_email_verified: true,
+      portal_admin: user.admin,
+    },
   }))
   const unsigned = header + '.' + payload
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned))
