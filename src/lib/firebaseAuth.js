@@ -1,81 +1,158 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getApmlAuth } from './firebase'
-import { driveAlert } from './sweetalert'
+import { supabase } from './supabase'
 
-const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
+export const PORTAL_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
+export const PORTAL_DOMAIN = '@agarwalpackers.com'
 
-function allowedUser(user) {
+export function isApmlAdminEmail(email) {
+  return PORTAL_ADMIN_EMAILS.has(String(email || '').toLowerCase().trim())
+}
+
+export function isApmlAllowedPortalUser(user) {
   const email = String(user?.email || '').toLowerCase().trim()
-  return Boolean(user && ADMIN_EMAILS.has(email))
+  return Boolean(user && user.emailVerified === true && (PORTAL_ADMIN_EMAILS.has(email) || email.endsWith(PORTAL_DOMAIN)))
 }
 
-let unauthorizedNoticeInProgress = false
+export function getApmlUserRole(email) {
+  return isApmlAdminEmail(email) ? 'Admin' : 'Normal user'
+}
 
-async function rejectUnauthorizedUser(auth) {
-  if (unauthorizedNoticeInProgress) return
-  unauthorizedNoticeInProgress = true
-  try {
-    await auth.signOut()
-  } catch (error) {
-    console.error('Unable to clear unauthorized APML session:', error)
+async function establishFirebaseSession(session) {
+  if (!session?.access_token) throw new Error('Your Supabase session is missing. Please sign in again.')
+  const email = String(session.user?.email || '').toLowerCase().trim()
+  const confirmed = Boolean(session.user?.email_confirmed_at || session.user?.confirmed_at)
+  if (!confirmed || !(isApmlAdminEmail(email) || email.endsWith(PORTAL_DOMAIN))) {
+    throw new Error('This Google account is not on the APML Portal access list.')
   }
-  const message = 'This Google account is not approved for APML Portal administration. Access has been denied.'
-  try {
-    await driveAlert('Login Restricted', message, 'error')
-  } catch {
-    window.alert(`Login Restricted. ${message}`)
-  } finally {
-    unauthorizedNoticeInProgress = false
+  const workerUrl = String(import.meta.env.VITE_DRIVE_WORKER_URL || '').replace(/\/+$/, '')
+  if (!workerUrl) throw new Error('The secure APML authentication bridge is not configured for this preview.')
+  const response = await fetch(workerUrl + '/auth/firebase-token', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok || !payload.firebaseToken) {
+    throw new Error(payload.error || 'Could not establish the secure Firebase session. Please try again.')
+  }
+  const firebaseAuth = await getApmlAuth()
+  await firebaseAuth.signInWithCustomToken(payload.firebaseToken)
+  const firebaseUser = firebaseAuth.currentUser
+  if (!firebaseUser) throw new Error('Firebase did not establish the secure portal session.')
+  return {
+    ...firebaseUser,
+    email,
+    emailVerified: true,
+    displayName: session.user?.user_metadata?.full_name || session.user?.user_metadata?.name || email.split('@')[0],
+    photoURL: session.user?.user_metadata?.avatar_url || session.user?.user_metadata?.picture || '',
+    uid: firebaseUser.uid,
   }
 }
 
-export function useApmlAdminAuth() {
+export function useApmlPortalAuth() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [auth, setAuth] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    let unsubscribe = null
-
-    getApmlAuth().then(async (instance) => {
-      if (!active) return
-      setAuth(instance)
-      await instance.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL)
-      unsubscribe = instance.onAuthStateChanged(async (nextUser) => {
-        if (!active) return
-        if (nextUser && !allowedUser(nextUser)) {
-          setUser(null)
-          await rejectUnauthorizedUser(instance)
-          if (active) setLoading(false)
-          return
+    let generation = 0
+    let lastToken = null
+    const processSession = async (session) => {
+      const nextToken = session?.access_token || ''
+      if (nextToken === lastToken) return
+      lastToken = nextToken
+      const run = ++generation
+      if (!nextToken) {
+        try {
+          const firebaseAuth = await getApmlAuth()
+          if (firebaseAuth.currentUser) await firebaseAuth.signOut()
+        } catch (signOutError) {
+          console.warn('Firebase session cleanup skipped:', signOutError)
         }
-        setUser(nextUser || null)
+        if (active && run === generation) {
+          setUser(null)
+          setError('')
+          setLoading(false)
+        }
+        return
+      }
+      if (active) { setLoading(true); setError('') }
+      try {
+        const portalUser = await establishFirebaseSession(session)
+        if (active && run === generation) {
+          setUser(portalUser)
+          setError('')
+          setLoading(false)
+        }
+      } catch (authError) {
+        const message = authError?.message || 'Sign-in could not be completed. Please try again.'
+        // Mark the local session as cleared before Supabase emits SIGNED_OUT,
+        // so that event does not race with and erase the useful error message.
+        lastToken = ''
+        try { await supabase.auth.signOut() } catch {}
+        try {
+          const firebaseAuth = await getApmlAuth()
+          if (firebaseAuth.currentUser) await firebaseAuth.signOut()
+        } catch {}
+        if (active && run === generation) {
+          setUser(null)
+          setError(message)
+          setLoading(false)
+        }
+      }
+    }
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      Promise.resolve().then(() => processSession(session))
+    })
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (sessionError) throw sessionError
+      return processSession(data?.session || null)
+    }).catch((sessionError) => {
+      if (active) {
+        setError(sessionError?.message || 'Unable to restore your sign-in session.')
         setLoading(false)
-      })
-    }).catch((error) => {
-      console.error('Unable to initialise Firebase administrator authentication:', error)
-      if (active) setLoading(false)
+      }
     })
 
     return () => {
       active = false
-      if (unsubscribe) unsubscribe()
+      generation++
+      listener?.subscription?.unsubscribe()
     }
   }, [])
 
   const signIn = useCallback(async () => {
-    const instance = auth || await getApmlAuth()
-    const provider = new window.firebase.auth.GoogleAuthProvider()
-    provider.setCustomParameters({ prompt: 'select_account' })
-    await instance.signInWithPopup(provider)
-  }, [auth])
+    setError('')
+    const { error: signInError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+        queryParams: { prompt: 'select_account' },
+      },
+    })
+    if (signInError) throw signInError
+  }, [])
 
   const signOut = useCallback(async () => {
-    const instance = auth || await getApmlAuth()
-    await instance.signOut()
-  }, [auth])
+    const { error: signOutError } = await supabase.auth.signOut()
+    if (signOutError) throw signOutError
+    try {
+      const firebaseAuth = await getApmlAuth()
+      if (firebaseAuth.currentUser) await firebaseAuth.signOut()
+    } finally {
+      setUser(null)
+    }
+  }, [])
 
   const email = String(user?.email || '').toLowerCase().trim()
-  return { admin: allowedUser(user), userEmail: email, loading, signIn, signOut }
+  return { user, email, loading, error, signIn, signOut }
+}
+
+export function useApmlAdminAuth() {
+  const portal = useApmlPortalAuth()
+  const admin = Boolean(portal.user && isApmlAdminEmail(portal.email))
+  return { admin, userEmail: portal.email, loading: portal.loading, signIn: portal.signIn, signOut: portal.signOut }
 }
