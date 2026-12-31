@@ -364,8 +364,8 @@ async function getFirebaseAdminEmail(request) {
 
 async function getSupabasePortalUser(request, env) {
   const token = String(request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
-  const supabaseUrl = String(env.SUPABASE_URL || '').replace(/\/+$/, '')
-  const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || '').trim()
+  const supabaseUrl = String(env.SUPABASE_URL || 'https://yvrhqjrswxnecdjxlpdx.supabase.co').replace(/\/+$/, '')
+  const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_XfkhOTUM5aMIjW0j7EH7KA_-OHvo5G5').trim()
   if (!token || !supabaseUrl || !publishableKey) return null
   try {
     const response = await fetch(supabaseUrl + '/auth/v1/user', {
