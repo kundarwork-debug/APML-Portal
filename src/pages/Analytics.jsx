@@ -69,8 +69,6 @@ const fullHeatmapDate = key =>
     timeZone: 'UTC',
   })
 
-const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
-
 const RANGE_OPTIONS = [
   ['7', '7D', '7 days'],
   ['30', '30D', '30 days'],
@@ -105,7 +103,6 @@ function deviceIcon(label) {
 
 export default function Analytics() {
   const portalAuth = usePortalAuth()
-  const isAdmin = ADMIN_EMAILS.has(String(portalAuth.email || '').toLowerCase().trim())
   const isDark = useIsDarkTheme()
   const [range, setRange] = useState('30')
   const [records, setRecords] = useState({
@@ -131,11 +128,6 @@ export default function Analytics() {
   }, [])
 
   useEffect(() => {
-    if (!isAdmin) {
-      setLoading(false)
-      setVisitorsLoading(false)
-      return undefined
-    }
     let active = true
     let database
     let sessionsStarted = false
@@ -299,7 +291,7 @@ export default function Analytics() {
       if (presencePublishTimer !== null) window.clearTimeout(presencePublishTimer)
       refs.forEach(([ref, event, handler]) => ref.off(event, handler))
     }
-  }, [refreshKey, isAdmin])
+  }, [refreshKey])
 
   const endDate = istDateKey()
   const startDate = shiftDate(endDate, -(Number(range) - 1))
