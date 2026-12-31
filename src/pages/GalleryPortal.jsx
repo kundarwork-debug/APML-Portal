@@ -34,6 +34,7 @@ import {
 import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveInput, driveToast, getSwal } from '../lib/sweetalert'
 import { getApmlAuth, getApmlDatabase, incrementApmlMediaDownload } from '../lib/firebase'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { usePortalAuth } from '../components/PortalAuthGate'
 import { DRIVE_WORKER_URL } from '../lib/config'
 import { logApmlAction } from '../lib/apmlActivity'
@@ -42,7 +43,6 @@ import WheelPagination from '../components/ui/WheelPagination'
 import UploadCenter from '../components/UploadCenter'
 import './Gallery.css'
 
-const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
 const CLOUDINARY_UPLOAD = 'https://api.cloudinary.com/v1_1/wbrmw2pm/auto/upload'
 const DRIVE_API_URL = DRIVE_WORKER_URL
 const FOLDER_STORAGE_KEY = 'apml_branch_gallery_folders_v1'
@@ -102,7 +102,7 @@ function usePortalAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
   return {
-    admin: ADMIN_EMAILS.has(email),
+    admin: Boolean(portalAuth.user?.emailVerified && isApmlAdminEmail(email)),
     authenticated: Boolean(portalAuth.user),
     userEmail: email,
     signIn: portalAuth.signIn,

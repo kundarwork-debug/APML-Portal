@@ -125,6 +125,7 @@ html[data-theme="dark"] .eds-page {
 /* ---------- Mobile switch ---------- */
 .eds-mobile-switch {
   display: none;
+  scroll-margin-top: 76px;
 }
 
 /* ---------- Workspace Layout ---------- */
@@ -133,6 +134,7 @@ html[data-theme="dark"] .eds-page {
   grid-template-columns: minmax(380px, 500px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+  scroll-margin-top: 76px;
 }
 
 @media (min-width: 1560px) {

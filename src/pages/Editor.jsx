@@ -191,6 +191,8 @@ export default function EditorPage() {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const preview = useRef(null)
+  const workspaceRef = useRef(null)
+  const mobileSwitchRef = useRef(null)
   const autoGstApplied = useRef({ exact: false, maxcare: false })
   const d = forms[company]
   const t = useMemo(() => calc(d), [d])
@@ -199,6 +201,24 @@ export default function EditorPage() {
     document.title = 'Quotation Studio | APML Portal'
     editorDatabase().catch(error => console.warn('Editor analytics/presence unavailable:', error))
     getBranchDriveDatabase().catch(error => console.warn('Legacy Drive export migration could not finish:', error))
+
+    let innerRaf = 0
+    const outerRaf = window.requestAnimationFrame(() => {
+      innerRaf = window.requestAnimationFrame(() => {
+        const mobileSwitch = mobileSwitchRef.current
+        const target = (mobileSwitch && mobileSwitch.offsetParent !== null) ? mobileSwitch : workspaceRef.current
+        if (!target) return
+        const stickyHeader = document.querySelector('.ph-wrap')
+        const headerOffset = stickyHeader ? stickyHeader.getBoundingClientRect().height : 0
+        const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerOffset - 12)
+        const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        window.scrollTo({ top, behavior: prefersReduced ? 'auto' : 'smooth' })
+      })
+    })
+    return () => {
+      window.cancelAnimationFrame(outerRaf)
+      if (innerRaf) window.cancelAnimationFrame(innerRaf)
+    }
   }, [])
 
   const patch = (k, v) => setForms(o => ({ ...o, [company]: { ...o[company], [k]: v } }))
@@ -356,7 +376,7 @@ export default function EditorPage() {
         </div>
       </header>
 
-      <div className="eds-mobile-switch" role="tablist" aria-label="Editor view">
+      <div ref={mobileSwitchRef} className="eds-mobile-switch" role="tablist" aria-label="Editor view">
         <button type="button" className={mobileView === 'edit' ? 'is-active' : ''} onClick={() => setMobileView('edit')}>
           <PencilLine size={15} aria-hidden="true" /> Edit quotation
         </button>
@@ -365,7 +385,7 @@ export default function EditorPage() {
         </button>
       </div>
 
-      <div className={`eds-layout is-mobile-${mobileView}`}>
+      <div ref={workspaceRef} className={`eds-layout is-mobile-${mobileView}`}>
         <section className="eds-panel" aria-label="Quotation form">
           <div className="eds-company-tabs" role="tablist" aria-label="Select company letterhead">
             <button type="button" className={`eds-company-btn is-exact ${company === 'exact' ? 'is-active' : ''}`} onClick={() => { setCompany('exact'); setStatus('') }}>

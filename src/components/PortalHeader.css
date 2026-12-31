@@ -513,3 +513,23 @@ html[data-theme="dark"] .ph-mobile-drawer {
     transition: none !important;
   }
 }
+
+/* Signed-in account profile */
+.ph-profile-wrap{position:relative;display:flex;align-items:center}
+.ph-profile-trigger{display:inline-flex;align-items:center;gap:8px;min-width:36px;height:38px;padding:3px 9px 3px 4px;border:1px solid var(--apml-border);border-radius:12px;background:var(--apml-surface);color:var(--apml-ink);font:inherit;cursor:pointer}
+.ph-profile-trigger:hover,.ph-profile-trigger.is-open{background:var(--apml-surface-soft);border-color:color-mix(in srgb,var(--apml-ink) 24%,var(--apml-border))}
+.ph-profile-avatar{display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:50%;object-fit:cover}
+.ph-profile-initials{background:var(--ph-accent-soft);color:var(--ph-accent-text);font-size:11px;font-weight:800}
+.ph-profile-name{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}
+.ph-profile-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:130;width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid var(--apml-border);border-radius:16px;background:var(--apml-surface);color:var(--apml-ink);box-shadow:0 18px 48px rgba(15,23,42,.18);animation:ph-menu-in 150ms ease}
+.ph-profile-identity{display:flex;align-items:center;gap:11px;min-width:0;padding:2px 2px 13px}
+.ph-profile-large-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover}
+.ph-profile-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ph-profile-copy strong,.ph-profile-copy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-profile-copy strong{font-size:13px}.ph-profile-copy span{color:var(--apml-muted);font-size:11.5px}
+.ph-profile-role{display:flex;align-items:center;gap:8px;padding:11px 2px;border-top:1px solid var(--apml-border);color:var(--apml-muted);font-size:12px;font-weight:650}
+.ph-profile-role svg{color:var(--ph-accent-text)}
+.ph-profile-signout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;margin-top:5px;border:1px solid color-mix(in srgb,#dc2626 28%,var(--apml-border));border-radius:10px;background:color-mix(in srgb,#dc2626 8%,var(--apml-surface));color:#dc2626;font:inherit;font-size:12.5px;font-weight:750;cursor:pointer}
+.ph-profile-signout:hover{background:color-mix(in srgb,#dc2626 14%,var(--apml-surface))}
+.ph-profile-signout:disabled{opacity:.6;cursor:wait}
+@media(max-width:640px){.ph-profile-name{display:none}.ph-profile-trigger{padding-right:5px}}
