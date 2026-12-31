@@ -13,7 +13,6 @@ import {
   Users,
 } from 'lucide-react'
 import { getApmlDatabase } from '../lib/firebase'
-import { usePortalAuth } from '../components/PortalAuthGate'
 import './Analytics.css'
 
 const ApexChart = lazy(() => import('react-apexcharts'))
@@ -102,7 +101,6 @@ function deviceIcon(label) {
 }
 
 export default function Analytics() {
-  const portalAuth = usePortalAuth()
   const isDark = useIsDarkTheme()
   const [range, setRange] = useState('30')
   const [records, setRecords] = useState({
