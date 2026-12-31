@@ -43,12 +43,12 @@
     },
     "Analytics page": {
       "_meta": {
-        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
         ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
         ".validate": "newData.hasChildren(['schemaVersion', 'timezone', 'createdAt', 'description'])"
       },
       "daily_logs": {
-        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
         "$day": {
           ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
           ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.numChildren() <= 2 && (!newData.child('pdf').exists() || newData.child('pdf').isNumber()) && (!newData.child('media').exists() || newData.child('media').isNumber()) && newData.child('pdf').val() == (data.child('pdf').exists() ? data.child('pdf').val() : (root.child('analytics/daily_logs').child($day).child('pdf').val() || 0)) && newData.child('media').val() == (data.child('media').exists() ? data.child('media').val() : (root.child('analytics/daily_logs').child($day).child('media').val() || 0))",
@@ -86,7 +86,7 @@
       }
     },
     "analytics": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
       "totalPdfDownloads": {
         ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1",
         ".validate": "newData.isNumber()"
@@ -153,7 +153,7 @@
       }
     },
     "visitor_intelligence": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
       "visitors": {
         "$uid": {
           ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com') && auth.uid == $uid",
