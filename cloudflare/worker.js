@@ -63,6 +63,10 @@ const CONFIG = {
 // Cloudflare keeps environment bindings constant for a deployed Worker script.
 // Use the staging script's configured database/API key when present; production
 // continues to use the existing constants as its fallback.
+const DEFAULT_FIREBASE_DB_URL = CONFIG.FIREBASE_DB_URL
+const DEFAULT_FIREBASE_API_KEY = CONFIG.FIREBASE_API_KEY
+const DEFAULT_ALLOWED_ORIGINS = [...CONFIG.ALLOWED_ORIGINS]
+
 let firebaseServiceAccountEmail = ''
 let firebaseServiceAccountPrivateKey = ''
 let firebaseServiceAccessToken = ''
@@ -71,9 +75,11 @@ let firebaseServiceTokenPromise = null
 
 function applyFirebaseRuntimeConfig(env) {
   const databaseUrl = String(env?.FIREBASE_DB_URL || '').trim()
-  if (databaseUrl) CONFIG.FIREBASE_DB_URL = databaseUrl.replace(/\/+$/, '')
+  CONFIG.FIREBASE_DB_URL = (databaseUrl || DEFAULT_FIREBASE_DB_URL).replace(/\/+$/, '')
   const apiKey = String(env?.FIREBASE_API_KEY || '').trim()
-  if (apiKey) CONFIG.FIREBASE_API_KEY = apiKey
+  CONFIG.FIREBASE_API_KEY = apiKey || DEFAULT_FIREBASE_API_KEY
+  const extraOrigins = String(env?.ALLOWED_ORIGINS || '').split(',').map(item => item.trim()).filter(Boolean)
+  CONFIG.ALLOWED_ORIGINS = [...new Set([...DEFAULT_ALLOWED_ORIGINS, ...extraOrigins])]
   firebaseServiceAccountEmail = String(env?.FIREBASE_SERVICE_ACCOUNT_EMAIL || '').trim()
   firebaseServiceAccountPrivateKey = String(env?.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim()
 }
@@ -356,6 +362,15 @@ async function getFirebaseAdminEmail(request) {
   return email && CONFIG.ADMIN_EMAILS.map(item => item.toLowerCase()).includes(email) ? email : null
 }
 
+async function requireFirebaseAdmin(request) {
+  const portalEmail = await getFirebasePortalEmail(request)
+  if (!portalEmail) return { response: json({ ok: false, error: 'Verified portal sign-in required' }, 401) }
+  if (!CONFIG.ADMIN_EMAILS.map(item => item.toLowerCase()).includes(portalEmail)) {
+    return { response: json({ ok: false, error: 'Administrator privileges required' }, 403) }
+  }
+  return { email: portalEmail }
+}
+
 async function trimQuotations(env, token) {
   if (!env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     return { ok: false, error: 'Cloudinary Admin API credentials are missing; no quotation records were changed.' };
@@ -369,7 +384,7 @@ async function trimQuotations(env, token) {
     'apml_split_gallery'
   ];
   const paths = ['catbox_gdrive_folders', 'catbox_gdrive_files', ...galleryPaths];
-  const firebaseBearer = token || await getFirebaseServiceAccessToken()
+  const firebaseBearer = (await getFirebaseServiceAccessToken()) || token
   const firebaseHeaders = firebaseBearer ? { Authorization: 'Bearer ' + firebaseBearer } : {}
   const responses = await Promise.all(paths.map(path => fetch(CONFIG.FIREBASE_DB_URL + '/' + path + '.json', { headers: firebaseHeaders })));
   const failed = responses.find(response => !response.ok);
@@ -524,7 +539,9 @@ function tgOriginAllowed(request) {
 
   if (!CONFIG.ALLOWED_ORIGINS.length) return true;
 
-  return CONFIG.ALLOWED_ORIGINS.includes(request.headers.get('Origin') || '');
+  const origin = request.headers.get('Origin') || '';
+  if (CONFIG.ALLOWED_ORIGINS.includes(origin)) return true;
+  return /^https:\/\/apml-portal-react-[a-z0-9-]+-kundarwork-debug\.vercel\.app$/i.test(origin);
 
 }
 
@@ -1140,9 +1157,11 @@ async function storeAdminNotification(env, input) {
 
 async function handleAdminNotifications(request, env) {
 
-  const admin = await getFirebaseAdminEmail(request);
+  const authCheck = await requireFirebaseAdmin(request);
 
-  if (!admin) return json({ ok: false, error: 'Admin login required' }, 401);
+  if (authCheck.response) return authCheck.response;
+
+  const admin = authCheck.email;
 
   if (!env.ANNOUNCE_KV) return json({ ok: false, error: 'Notification storage is not configured' }, 503);
 
@@ -2542,8 +2561,8 @@ async function handleVisitorCollect(request, env) {
 }
 
 async function handlePublicAnalytics(request) {
-  const admin = await getFirebaseAdminEmail(request)
-  if (!admin) return json({ ok: false, error: 'Admin login required' }, 401)
+  const authCheck = await requireFirebaseAdmin(request)
+  if (authCheck.response) return authCheck.response
   const token = getFirebaseIdToken(request)
   const url = new URL(request.url);
   const today = getTodayIST();
@@ -2581,8 +2600,8 @@ async function handlePublicAnalytics(request) {
 }
 
 async function handleNovaAnalytics(request, env) {
-  const admin = await getFirebaseAdminEmail(request)
-  if (!admin) return json({ ok: false, error: 'Admin login required' }, 401)
+  const authCheck = await requireFirebaseAdmin(request)
+  if (authCheck.response) return authCheck.response
   const token = getFirebaseIdToken(request)
   const url = new URL(request.url);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -2641,9 +2660,9 @@ async function handleNovaAnalytics(request, env) {
 }
 
 async function handleStorageAudit(request, env) {
-  const admin = await getFirebaseAdminEmail(request);
+  const authCheck = await requireFirebaseAdmin(request);
+  if (authCheck.response) return authCheck.response;
   const token = getFirebaseIdToken(request);
-  if (!admin) return json({ ok: false, error: 'Admin login required' }, 401);
   if (!env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     return json({ ok: false, error: 'Cloudinary Admin API credentials are not configured on the Worker.' }, 503);
   }
@@ -2926,8 +2945,8 @@ export default {
       if (path === '/admin-notifications') return await handleAdminNotifications(request, env);
 
       if (path === '/delete') {
-        const portalEmail = await getFirebasePortalEmail(request);
-        if (!portalEmail) return json({ error: 'Verified portal sign-in required' }, 401);
+        const auth = await requireFirebaseAdmin(request);
+        if (auth.response) return auth.response;
 
         let body;
         try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
@@ -2972,8 +2991,8 @@ export default {
       }
 
       if (path === '/trim-quotations') {
-        const admin = await getFirebaseAdminEmail(request);
-        if (!admin) return json({ ok: false, error: 'Admin login required' }, 401);
+        const auth = await requireFirebaseAdmin(request);
+        if (auth.response) return auth.response;
         return json(await runQuotationTrimSerialized(env, getFirebaseIdToken(request)));
       }
 

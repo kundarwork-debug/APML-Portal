@@ -7,7 +7,8 @@ import VisitorAnalyticsTracker from './VisitorAnalyticsTracker'
 import { Calculator, ChevronDown, Home, FileText, Users, Cloud, Images, LockKeyhole, CircleHelp, Activity, MapPinned, LifeBuoy, ExternalLink, Github, Mail, BookOpen, ShieldCheck, Scale, Search, X, ArrowRight, Sparkles } from 'lucide-react'
 import AIAssistantDrawer from './AIAssistantDrawer'
 import PortalHeader from './PortalHeader'
-import { useApmlPortalAuth } from '../lib/firebaseAuth'
+import { usePortalAuth } from './PortalAuthGate'
+import { getApmlUserRole } from '../lib/firebaseAuth'
 
 const links = [
  {to:'/',label:'Home',icon:Home},{to:'/editor',label:'Quotation Editor',icon:FileText},
@@ -217,9 +218,8 @@ function FloatingMascot({pagePath,onOpenAssistant}){
 }
 
 export default function Shell(){
- const portalAuth = useApmlPortalAuth()
- const portalEmail = String(portalAuth.email || '').toLowerCase()
- const portalIsAdmin = portalEmail === 'kundar701@gmail.com' || portalEmail === 'kundar.work@gmail.com'
+ const portalAuth = usePortalAuth()
+ const portalRole = getApmlUserRole(portalAuth.email)
  const [installEvent,setInstallEvent]=useState(null),[showInstall,setShowInstall]=useState(false)
  const [aiAssistantOpen,setAiAssistantOpen]=useState(false)
  const [darkTheme,setDarkTheme]=useState(()=>{try{return localStorage.getItem('apml-theme')==='dark'}catch(_){return false}})
@@ -320,7 +320,7 @@ export default function Shell(){
    onOpenAssistant={()=>setAiAssistantOpen(true)}
    user={portalAuth.user}
    userEmail={portalAuth.email}
-   userRole={portalIsAdmin ? 'Admin' : 'Normal user'}
+   userRole={portalRole}
    onSignOut={portalAuth.signOut}
   />
   {paletteOpen&&<div className="apml-command-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setPaletteOpen(false);setPaletteQuery('')}}}>

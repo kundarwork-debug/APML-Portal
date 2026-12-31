@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { driveAlert, driveConfirm, driveInput, driveToast } from '../lib/sweetalert'
 import { getApmlAuth, getApmlDatabase, incrementApmlMediaDownload } from '../lib/firebase'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { usePortalAuth } from '../components/PortalAuthGate'
 import { DRIVE_WORKER_URL } from '../lib/config'
 import { logApmlAction } from '../lib/apmlActivity'
@@ -33,7 +34,6 @@ import UploadCenter from '../components/UploadCenter'
 import '../components/UploadCenter.css'
 import './Drive.css'
 
-const ADMIN_EMAILS = new Set(['kundar.work@gmail.com', 'kundar701@gmail.com'])
 const cloud = 'wbrmw2pm'
 const preset = 'apml_drive'
 const base = DRIVE_WORKER_URL
@@ -79,7 +79,7 @@ function usePortalDriveAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
   return {
-    admin: ADMIN_EMAILS.has(email),
+    admin: Boolean(portalAuth.user?.emailVerified && isApmlAdminEmail(email)),
     authenticated: Boolean(portalAuth.user),
     userEmail: email,
     signIn: portalAuth.signIn,

@@ -21,6 +21,7 @@ import ViewportPortal from '../components/ViewportPortal'
 import { driveAlert, driveConfirm, driveToast, getSwal } from '../lib/sweetalert'
 import { syncFirebaseDirectory } from '../lib/firebaseDirectorySync'
 import { getApmlAuth, getApmlDatabase } from '../lib/firebase'
+import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import { usePortalAuth } from '../components/PortalAuthGate'
 import './Directory.css'
 
@@ -42,7 +43,6 @@ const EMPTY = {
   isDeleted: false,
 }
 
-const ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 
 async function loadScript() {
   await getApmlDatabase()
@@ -54,7 +54,7 @@ function usePortalAdminAuth() {
   const portalAuth = usePortalAuth()
   const email = String(portalAuth.email || '').toLowerCase().trim()
   return {
-    admin: ADMIN_EMAILS.has(email),
+    admin: Boolean(portalAuth.user?.emailVerified && isApmlAdminEmail(email)),
     authenticated: Boolean(portalAuth.user),
     userEmail: email,
     signIn: portalAuth.signIn,
