@@ -131,6 +131,11 @@ export default function Analytics() {
   }, [])
 
   useEffect(() => {
+    // Wait until the secure Firebase custom-token session is established.
+    // Starting RTDB listeners before auth finishes causes permission_denied,
+    // and the listeners otherwise remain unauthenticated for the page lifetime.
+    if (portalAuth.loading || !portalAuth.user) return
+
     let active = true
     let database
     let sessionsStarted = false
@@ -298,7 +303,7 @@ export default function Analytics() {
       if (presencePublishTimer !== null) window.clearTimeout(presencePublishTimer)
       refs.forEach(([ref, event, handler]) => ref.off(event, handler))
     }
-  }, [refreshKey])
+  }, [refreshKey, portalAuth.loading, portalAuth.user])
 
   const endDate = istDateKey()
   const startDate = shiftDate(endDate, -(Number(range) - 1))
