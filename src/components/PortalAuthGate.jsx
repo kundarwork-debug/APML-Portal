@@ -34,6 +34,12 @@ export default function PortalAuthGate({ children, requireAuth = true }) {
     } catch {}
   }, [darkTheme, requireAuth, auth.user])
 
+  useEffect(() => {
+    if (!requireAuth || auth.user) return
+    const other = new Image()
+    other.src = import.meta.env.BASE_URL + (darkTheme ? 'illustrations/sign-in-hero-light.jpg' : 'illustrations/sign-in-hero-dark.jpg')
+  }, [darkTheme, requireAuth, auth.user])
+
   const login = async () => {
     setBusy(true)
     setLocalError('')
@@ -69,6 +75,10 @@ export default function PortalAuthGate({ children, requireAuth = true }) {
     </div>
   )
 
+  const heroImageSrc =
+    import.meta.env.BASE_URL +
+    (darkTheme ? 'illustrations/sign-in-hero-dark.jpg' : 'illustrations/sign-in-hero-light.jpg')
+
   if (requireAuth && (auth.loading || !auth.user)) {
     return (
       <SignInPage
@@ -80,7 +90,7 @@ export default function PortalAuthGate({ children, requireAuth = true }) {
             ? 'Verifying your workspace session…'
             : 'Use your approved Google account to continue.'
         }
-        heroImageSrc={import.meta.env.BASE_URL + 'illustrations/sign-in-hero.jpg'}
+        heroImageSrc={heroImageSrc}
         showPasswordForm={false}
         loading={auth.loading}
         loadingLabel="Checking access…"
