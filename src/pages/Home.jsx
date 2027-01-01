@@ -76,11 +76,13 @@ function useCountUp(target, active) {
   return display
 }
 
-function HeroShowcase() {
+function ChatMateMascot() {
   const [direction, setDirection] = useState('center')
   const [reaction, setReaction] = useState('')
-  const [message, setMessage] = useState('Need a rate or branch contact?')
+  const [tipOpen, setTipOpen] = useState(false)
+  const [message, setMessage] = useState('Ask me about rates or branches!')
   const reactionTimer = useRef()
+  const tipTimer = useRef()
   const buttonRef = useRef()
 
   useEffect(() => {
@@ -90,7 +92,7 @@ function HeroShowcase() {
       if (!rect) return
       const dx = event.clientX - (rect.left + rect.width / 2)
       const dy = event.clientY - (rect.top + rect.height / 2)
-      if (Math.hypot(dx, dy) < 52) {
+      if (Math.hypot(dx, dy) < 48) {
         setDirection('center')
         return
       }
@@ -102,7 +104,10 @@ function HeroShowcase() {
     return () => window.removeEventListener('pointermove', handleMove)
   }, [])
 
-  useEffect(() => () => clearTimeout(reactionTimer.current), [])
+  useEffect(() => () => {
+    clearTimeout(reactionTimer.current)
+    clearTimeout(tipTimer.current)
+  }, [])
 
   const boop = () => {
     const messages = {
@@ -113,10 +118,51 @@ function HeroShowcase() {
     const next = reactions[Math.floor(Math.random() * 3)]
     setReaction(next)
     setMessage(messages[next])
+    setTipOpen(true)
     clearTimeout(reactionTimer.current)
+    clearTimeout(tipTimer.current)
     reactionTimer.current = setTimeout(() => setReaction(''), 850)
+    tipTimer.current = setTimeout(() => setTipOpen(false), 2800)
   }
 
+  return (
+    <div
+      className={`home-wobnimo${tipOpen ? ' is-tip-open' : ''}`}
+      aria-label="Wobnimo ChatMate companion"
+    >
+      <div className="home-wobnimo-tip" role="status" aria-live="polite">
+        {message}
+      </div>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="home-wobnimo-btn"
+        onClick={boop}
+        aria-label="Interact with Wobnimo"
+        title="Tap Wobnimo"
+      >
+        <span className="apml-mascot-squash">
+          <span
+            className="apml-mascot-sprite directions"
+            style={{
+              backgroundPosition: spritePos(directions.indexOf(direction)),
+              opacity: reaction ? 0 : 1
+            }}
+          />
+          <span
+            className="apml-mascot-sprite reactions"
+            style={{
+              backgroundPosition: spritePos(reactions.indexOf(reaction)),
+              opacity: reaction ? 1 : 0
+            }}
+          />
+        </span>
+      </button>
+    </div>
+  )
+}
+
+function HeroShowcase() {
   return (
     <div className="home-showcase" aria-label="APML Portal logistics operations showcase">
       <div className="home-showcase-media" aria-hidden="true">
@@ -130,41 +176,6 @@ function HeroShowcase() {
           src={import.meta.env.BASE_URL + 'illustrations/home-showcase-dark.jpg'}
           alt=""
         />
-      </div>
-
-      <div className="home-companion-pill" aria-label="Wobnimo assistant mascot">
-        <button
-          ref={buttonRef}
-          type="button"
-          className="home-companion-avatar"
-          onClick={boop}
-          aria-label="Interact with Wobnimo"
-          title="Tap Wobnimo"
-        >
-          <span className="apml-mascot-squash">
-            <span
-              className="apml-mascot-sprite directions"
-              style={{
-                backgroundPosition: spritePos(directions.indexOf(direction)),
-                opacity: reaction ? 0 : 1
-              }}
-            />
-            <span
-              className="apml-mascot-sprite reactions"
-              style={{
-                backgroundPosition: spritePos(reactions.indexOf(reaction)),
-                opacity: reaction ? 1 : 0
-              }}
-            />
-          </span>
-        </button>
-        <div className="home-companion-copy" role="status" aria-live="polite">
-          <span className="home-companion-kicker">
-            <span className="home-mascot-dot" aria-hidden="true" />
-            Wobnimo · ChatMate
-          </span>
-          <strong>{message}</strong>
-        </div>
       </div>
     </div>
   )
@@ -273,28 +284,31 @@ function HomeHero() {
           Quotations, rate calculators, directories, and shared files — together in one fast workspace.
         </p>
 
-        <form className="home-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate">
-          <Search size={19} className="home-search-icon" aria-hidden="true" />
-          <input
-            id="home-chatmate-search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Ask APML ChatMate about rates, branches, or officers…"
-            aria-label="Ask APML ChatMate"
-          />
-          <button
-            type="button"
-            className="home-search-kbd"
-            onClick={openCommandPalette}
-            aria-label="Open quick navigation palette"
-            title="Quick jump (Ctrl + K)"
-          >
-            Ctrl K
-          </button>
-          <button type="submit" className="home-search-submit" disabled={!query.trim()}>
-            Ask <ArrowRight size={15} />
-          </button>
-        </form>
+        <div className="home-search-wrap">
+          <ChatMateMascot />
+          <form className="home-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate">
+            <Search size={19} className="home-search-icon" aria-hidden="true" />
+            <input
+              id="home-chatmate-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Ask APML ChatMate about rates, branches, or officers…"
+              aria-label="Ask APML ChatMate"
+            />
+            <button
+              type="button"
+              className="home-search-kbd"
+              onClick={openCommandPalette}
+              aria-label="Open quick navigation palette"
+              title="Quick jump (Ctrl + K)"
+            >
+              Ctrl K
+            </button>
+            <button type="submit" className="home-search-submit" disabled={!query.trim()}>
+              Ask <ArrowRight size={15} />
+            </button>
+          </form>
+        </div>
 
         <div className="home-prompts" aria-label="Suggested ChatMate questions">
           {suggestedPrompts.map((prompt) => (
