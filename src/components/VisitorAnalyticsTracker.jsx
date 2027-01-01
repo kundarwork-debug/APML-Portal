@@ -212,13 +212,22 @@ export default function VisitorAnalyticsTracker() {
     const start = async () => {
       try {
         publishStatus({ state: 'connecting', message: 'Checking visitor session before counting it.', backend: 'portalapml Firebase' })
-        const results = await Promise.allSettled([getApmlDatabase(), ensureApmlAnonymousUser(), getIpLocation()])
+        // Do not make live-session startup depend on third-party geolocation APIs.
+        // These lookups can be slow or blocked; Firebase presence must start regardless.
+        const results = await Promise.allSettled([getApmlDatabase(), ensureApmlAnonymousUser()])
         if (!active) return
         if (results[0].status !== 'fulfilled') throw results[0].reason
         database = results[0].value
         const authUser = results[1].status === 'fulfilled' ? results[1].value : null
-        visitorId = authUser?.uid || getStoredId(VISITOR_KEY, localStorage)
-        if (results[2].status === 'fulfilled') geo = results[2].value
+        if (!authUser?.uid) throw new Error('Secure Firebase sign-in is not ready for live session tracking.')
+        visitorId = authUser.uid
+        getIpLocation().then(locationDetails => {
+          if (!active) return
+          geo = locationDetails
+          if (qualified) void send(lastPage, false)
+        }).catch(() => {
+          // Location is optional; session presence and visit counts still work without it.
+        })
         const date = indiaDateKey()
         if (automation.suspected) {
           publishStatus({ state: 'filtered', message: 'Automated traffic detected; excluded from visitor totals.', backend: 'portalapml Firebase', trafficClass: 'suspected_bot' })
