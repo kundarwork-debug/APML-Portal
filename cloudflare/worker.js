@@ -406,6 +406,9 @@ async function createFirebaseCustomToken(user) {
     uid: 'supabase:' + user.id,
     email: user.email,
     email_verified: true,
+    // Match the custom claims enforced by the production Firebase RTDB rules.
+    portal_email: user.email,
+    portal_email_verified: true,
     portal_admin: user.admin,
   }))
   const unsigned = header + '.' + payload
