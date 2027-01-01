@@ -76,7 +76,7 @@ function useCountUp(target, active) {
   return display
 }
 
-function HeroMascot() {
+function HeroShowcase() {
   const [direction, setDirection] = useState('center')
   const [reaction, setReaction] = useState('')
   const [message, setMessage] = useState('Need a rate or branch contact?')
@@ -90,7 +90,7 @@ function HeroMascot() {
       if (!rect) return
       const dx = event.clientX - (rect.left + rect.width / 2)
       const dy = event.clientY - (rect.top + rect.height / 2)
-      if (Math.hypot(dx, dy) < 64) {
+      if (Math.hypot(dx, dy) < 52) {
         setDirection('center')
         return
       }
@@ -118,22 +118,28 @@ function HeroMascot() {
   }
 
   return (
-    <div className="home-mascot" aria-label="Wobnimo assistant mascot">
-      <span className="home-mascot-status">
-        <span className="home-mascot-dot" aria-hidden="true" />
-        ChatMate companion
-      </span>
-      <div className="home-mascot-bubble" role="status" aria-live="polite">
-        {message}
+    <div className="home-showcase" aria-label="APML Portal logistics operations showcase">
+      <div className="home-showcase-media" aria-hidden="true">
+        <img
+          className="home-showcase-img is-light"
+          src={import.meta.env.BASE_URL + 'illustrations/home-showcase-light.jpg'}
+          alt=""
+        />
+        <img
+          className="home-showcase-img is-dark"
+          src={import.meta.env.BASE_URL + 'illustrations/home-showcase-dark.jpg'}
+          alt=""
+        />
       </div>
-      <div className="apml-mascot-stage">
-        <div className="apml-mascot-halo" />
+
+      <div className="home-companion-pill" aria-label="Wobnimo assistant mascot">
         <button
           ref={buttonRef}
           type="button"
-          className="apml-hero-mascot"
+          className="home-companion-avatar"
           onClick={boop}
           aria-label="Interact with Wobnimo"
+          title="Tap Wobnimo"
         >
           <span className="apml-mascot-squash">
             <span
@@ -152,9 +158,14 @@ function HeroMascot() {
             />
           </span>
         </button>
+        <div className="home-companion-copy" role="status" aria-live="polite">
+          <span className="home-companion-kicker">
+            <span className="home-mascot-dot" aria-hidden="true" />
+            Wobnimo · ChatMate
+          </span>
+          <strong>{message}</strong>
+        </div>
       </div>
-      <span className="home-mascot-shadow" aria-hidden="true" />
-      <span className="home-mascot-hint">Tap Wobnimo · or press Ctrl+K</span>
     </div>
   )
 }
@@ -308,7 +319,7 @@ function HomeHero() {
         </div>
       </div>
 
-      <HeroMascot />
+      <HeroShowcase />
       </div>
     </section>
   )
