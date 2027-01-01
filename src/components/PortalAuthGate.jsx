@@ -88,7 +88,7 @@ export default function PortalAuthGate({ children, requireAuth = true }) {
         description={
           auth.loading
             ? 'Verifying your workspace session…'
-            : 'Use your approved Google account to continue.'
+            : 'Use your office Google account to continue.'
         }
         heroImageSrc={heroImageSrc}
         showPasswordForm={false}
