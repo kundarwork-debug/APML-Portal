@@ -10,12 +10,12 @@ import {
   FilePlus2,
   Grid2X2,
   Info,
-  Pencil,
   Search,
   HeartPulse
 } from 'lucide-react'
 import { calculatorQuickLinks, homeModules } from '../data/modules'
 import { getApmlPresenceServices } from '../lib/firebase'
+import { usePortalAuth } from '../components/PortalAuthGate'
 import './Home.css'
 
 const suggestedPrompts = [
@@ -92,12 +92,15 @@ function HeroShowcase() {
 
 function HomeHero() {
   const [query, setQuery] = useState('')
-  const [welcomeName, setWelcomeName] = useState(() => {
-    try { return localStorage.getItem('apml-welcome-name') || '' } catch { return '' }
-  })
-  const [nameDraft, setNameDraft] = useState(welcomeName)
-  const [editingName, setEditingName] = useState(false)
   const navigate = useNavigate()
+  const { user, email } = usePortalAuth()
+  const welcomeName = String(
+    user?.displayName ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    email ||
+    ''
+  ).trim() || 'team'
 
   const goToChatMate = (promptText) => {
     const prompt = String(promptText || '').trim()
@@ -109,137 +112,72 @@ function HomeHero() {
     goToChatMate(query)
   }
 
-  const saveWelcomeName = (event) => {
-    event.preventDefault()
-    const clean = nameDraft.trim().replace(/\s+/g, ' ').slice(0, 32)
-    setWelcomeName(clean)
-    setNameDraft(clean)
-    try {
-      if (clean) localStorage.setItem('apml-welcome-name', clean)
-      else localStorage.removeItem('apml-welcome-name')
-    } catch {
-      // Ignore storage errors in restricted browsing modes.
-    }
-    setEditingName(false)
-  }
-
   return (
     <section className="home-hero" aria-labelledby="homeHeroTitle">
       <div className="home-hero-inner">
         <div className="home-hero-copy">
-        <div className="home-greeting">
-          {editingName ? (
-            <form className="home-greeting-form" onSubmit={saveWelcomeName}>
-              <label className="sr-only" htmlFor="home-welcome-name">Your name</label>
-              <input
-                id="home-welcome-name"
-                autoFocus
-                maxLength={32}
-                value={nameDraft}
-                onChange={(event) => setNameDraft(event.target.value)}
-                placeholder="Enter your name"
-              />
-              <button type="submit">Save</button>
-              <button
-                type="button"
-                className="is-ghost"
-                onClick={() => {
-                  setNameDraft(welcomeName)
-                  setEditingName(false)
-                }}
-              >
-                Cancel
-              </button>
-            </form>
-          ) : (
+          <div className="home-greeting">
             <span className="home-greeting-text">
-              {getGreeting()},{' '}
-              {welcomeName ? (
-                <button
-                  type="button"
-                  className="home-greeting-name"
-                  onClick={() => {
-                    setNameDraft(welcomeName)
-                    setEditingName(true)
-                  }}
-                >
-                  {welcomeName}
-                </button>
-              ) : (
-                <strong>team</strong>
-              )}
-              <button
-                type="button"
-                className="home-greeting-edit"
-                onClick={() => {
-                  setNameDraft(welcomeName)
-                  setEditingName(true)
-                }}
-                aria-label={welcomeName ? 'Edit your name' : 'Personalize greeting'}
-                title={welcomeName ? 'Edit your name' : 'Personalize greeting'}
-              >
-                <Pencil size={12} />
-              </button>
+              {getGreeting()}, <strong>{welcomeName}</strong>
             </span>
-          )}
-        </div>
+          </div>
 
-        <h1 id="homeHeroTitle" className="home-hero-title">
-          The workday,<br />
-          <span>made simpler.</span>
-        </h1>
+          <h1 id="homeHeroTitle" className="home-hero-title">
+            The workday,<br />
+            <span>made simpler.</span>
+          </h1>
 
-        <p className="home-hero-subtitle">
-          Quotations, rate calculators, directories, and shared files — together in one fast workspace.
-        </p>
+          <p className="home-hero-subtitle">
+            Quotations, rate calculators, directories, and shared files — together in one fast workspace.
+          </p>
 
-        <form className="home-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate">
-          <Search size={19} className="home-search-icon" aria-hidden="true" />
-          <input
-            id="home-chatmate-search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Ask APML ChatMate about rates, branches, or officers…"
-            aria-label="Ask APML ChatMate"
-          />
-          <button
-            type="button"
-            className="home-search-kbd"
-            onClick={openCommandPalette}
-            aria-label="Open quick navigation palette"
-            title="Quick jump (Ctrl + K)"
-          >
-            Ctrl K
-          </button>
-          <button type="submit" className="home-search-submit" disabled={!query.trim()}>
-            Ask <ArrowRight size={15} />
-          </button>
-        </form>
-
-        <div className="home-prompts" aria-label="Suggested ChatMate questions">
-          {suggestedPrompts.map((prompt) => (
+          <form className="home-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate">
+            <Search size={19} className="home-search-icon" aria-hidden="true" />
+            <input
+              id="home-chatmate-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Ask APML ChatMate about rates, branches, or officers…"
+              aria-label="Ask APML ChatMate"
+            />
             <button
-              key={prompt}
               type="button"
-              className="home-prompt-chip"
-              onClick={() => goToChatMate(prompt)}
+              className="home-search-kbd"
+              onClick={openCommandPalette}
+              aria-label="Open quick navigation palette"
+              title="Quick jump (Ctrl + K)"
             >
-              {prompt}
+              Ctrl K
             </button>
-          ))}
+            <button type="submit" className="home-search-submit" disabled={!query.trim()}>
+              Ask <ArrowRight size={15} />
+            </button>
+          </form>
+
+          <div className="home-prompts" aria-label="Suggested ChatMate questions">
+            {suggestedPrompts.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="home-prompt-chip"
+                onClick={() => goToChatMate(prompt)}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          <div className="home-hero-actions">
+            <Link to="/editor" className="home-btn-primary">
+              <FilePlus2 size={16} /> New Quotation
+            </Link>
+            <Link to="/calculator-hub" className="home-btn-secondary">
+              <Calculator size={16} /> Calculator Hub
+            </Link>
+          </div>
         </div>
 
-        <div className="home-hero-actions">
-          <Link to="/editor" className="home-btn-primary">
-            <FilePlus2 size={16} /> New Quotation
-          </Link>
-          <Link to="/calculator-hub" className="home-btn-secondary">
-            <Calculator size={16} /> Calculator Hub
-          </Link>
-        </div>
-      </div>
-
-      <HeroShowcase />
+        <HeroShowcase />
       </div>
     </section>
   )
