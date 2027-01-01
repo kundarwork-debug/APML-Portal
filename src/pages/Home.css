@@ -401,11 +401,6 @@ html[data-theme="dark"] .home-showcase {
 .home-showcase-media {
   position: absolute;
   inset: 0;
-  --tilt-x: 0deg;
-  --tilt-y: 0deg;
-  transform: perspective(1200px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.03);
-  transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  will-change: transform;
 }
 
 .home-showcase-img {
@@ -414,81 +409,10 @@ html[data-theme="dark"] .home-showcase {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 50%;
+  object-position: 50% 54%;
   transition: opacity 280ms ease;
   user-select: none;
   pointer-events: none;
-}
-
-.home-showcase-motion {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  pointer-events: none;
-}
-
-@keyframes homeBeaconPulse {
-  0% {
-    transform: scale(0.75);
-    opacity: 0.75;
-  }
-  75%,
-  100% {
-    transform: scale(2.8);
-    opacity: 0;
-  }
-}
-
-.home-beacon-ring {
-  fill: none;
-  stroke: #e11d48;
-  stroke-width: 1.8;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: homeBeaconPulse 2.8s cubic-bezier(0.2, 0.65, 0.35, 1) infinite;
-}
-
-.home-beacon-ring.is-outer {
-  stroke-width: 1.2;
-}
-
-.home-beacon-core {
-  fill: #e11d48;
-  stroke: #ffffff;
-  stroke-width: 1.2;
-}
-
-.home-route-track {
-  stroke: rgba(225, 29, 72, 0.28);
-  stroke-width: 1.5;
-  stroke-dasharray: 6 7;
-  animation: homeDashFlow 18s linear infinite;
-}
-
-.home-overpass-track {
-  stroke: rgba(225, 29, 72, 0.24);
-  stroke-width: 2;
-  stroke-dasharray: 8 10;
-  animation: homeDashFlow 14s linear infinite;
-}
-
-html[data-theme="dark"] .home-route-track {
-  stroke: rgba(251, 113, 133, 0.36);
-}
-
-html[data-theme="dark"] .home-overpass-track {
-  stroke: rgba(251, 113, 133, 0.32);
-}
-
-@keyframes homeDashFlow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -180;
-  }
 }
 
 .home-showcase-img.is-light {
@@ -1009,22 +933,8 @@ html[data-theme="dark"] .home-tool-icon.pink { background: #392331; color: #f9a8
 
 @media (prefers-reduced-motion: reduce) {
   .home-hero-copy,
-  .home-showcase,
-  .home-beacon-ring,
-  .home-route-track,
-  .home-overpass-track {
+  .home-showcase {
     animation: none !important;
-  }
-
-  .home-showcase-media {
-    transform: none !important;
-    transition: none !important;
-  }
-
-  .home-beacon-ring,
-  .home-route-pulse,
-  .home-moving-truck {
-    display: none;
   }
 
   .home-showcase-img {
