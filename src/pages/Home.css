@@ -195,78 +195,13 @@ html[data-theme="dark"] .home-hero::before {
   font-weight: 500;
 }
 
-/* Search bar + peeking ChatMate companion (Wobnimo) */
-.home-search-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 680px;
-  margin-top: 28px;
-}
-
-.home-wobnimo {
-  position: absolute;
-  right: 22px;
-  bottom: calc(100% - 14px);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.home-wobnimo-btn {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: manipulation;
-  filter: drop-shadow(0 6px 10px rgba(24, 24, 27, 0.14));
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
-}
-
-.home-wobnimo-btn:hover,
-.home-wobnimo-btn:focus-visible {
-  transform: translateY(-5px) scale(1.04);
-  filter: drop-shadow(0 10px 16px rgba(24, 24, 27, 0.18));
-  outline: 0;
-}
-
-.home-wobnimo-tip {
-  padding: 6px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--apml-border);
-  background: var(--apml-surface);
-  color: var(--apml-ink);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
-  box-shadow: 0 8px 20px -10px rgba(24, 24, 27, 0.22);
-  opacity: 0;
-  transform: translateX(6px) scale(0.96);
-  pointer-events: none;
-  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-html[data-theme="dark"] .home-wobnimo-tip {
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
-}
-
-.home-wobnimo:hover .home-wobnimo-tip,
-.home-wobnimo:focus-within .home-wobnimo-tip,
-.home-wobnimo.is-tip-open .home-wobnimo-tip {
-  opacity: 1;
-  transform: translateX(0) scale(1);
-}
-
+/* Search bar */
 .home-search {
   position: relative;
   z-index: 2;
   width: 100%;
   max-width: 680px;
-  margin-top: 0;
+  margin-top: 24px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -963,25 +898,6 @@ html[data-theme="dark"] .home-tool-icon.pink { background: #392331; color: #f9a8
     padding: 24px 18px 22px;
   }
 
-  .home-search-wrap {
-    margin-top: 26px;
-  }
-
-  .home-wobnimo {
-    right: 14px;
-    bottom: calc(100% - 11px);
-  }
-
-  .home-wobnimo-btn {
-    width: 46px;
-    height: 46px;
-  }
-
-  .home-wobnimo-tip {
-    font-size: 11px;
-    padding: 5px 9px;
-  }
-
   .home-search-kbd {
     display: none;
   }
@@ -1021,9 +937,7 @@ html[data-theme="dark"] .home-tool-icon.pink { background: #392331; color: #f9a8
     animation: none !important;
   }
 
-  .home-showcase-img,
-  .home-wobnimo-btn,
-  .home-wobnimo-tip {
+  .home-showcase-img {
     transition: none !important;
   }
 }

@@ -18,11 +18,6 @@ import { calculatorQuickLinks, homeModules } from '../data/modules'
 import { getApmlPresenceServices } from '../lib/firebase'
 import './Home.css'
 
-const directions = ['up-left', 'up', 'up-right', 'left', 'center', 'right', 'down-left', 'down', 'down-right']
-const gaze = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right']
-const reactions = ['heart', 'sparkle', 'delighted', 'dizzy']
-const spritePos = (index) => `${(index % 3) * 50}% ${Math.floor(index / 3) * 50}%`
-
 const suggestedPrompts = [
   'Car shifting rate',
   'Mumbai branch contact',
@@ -74,92 +69,6 @@ function useCountUp(target, active) {
   }, [target, active])
 
   return display
-}
-
-function ChatMateMascot() {
-  const [direction, setDirection] = useState('center')
-  const [reaction, setReaction] = useState('')
-  const [tipOpen, setTipOpen] = useState(false)
-  const [message, setMessage] = useState('Ask me about rates or branches!')
-  const reactionTimer = useRef()
-  const tipTimer = useRef()
-  const buttonRef = useRef()
-
-  useEffect(() => {
-    if (!window.matchMedia('(hover:hover) and (pointer:fine)').matches) return
-    const handleMove = (event) => {
-      const rect = buttonRef.current?.getBoundingClientRect()
-      if (!rect) return
-      const dx = event.clientX - (rect.left + rect.width / 2)
-      const dy = event.clientY - (rect.top + rect.height / 2)
-      if (Math.hypot(dx, dy) < 48) {
-        setDirection('center')
-        return
-      }
-      const angle = Math.atan2(dy, dx)
-      const sector = Math.round(angle / ((Math.PI * 2) / 8))
-      setDirection(gaze[(sector + 8) % 8])
-    }
-    window.addEventListener('pointermove', handleMove, { passive: true })
-    return () => window.removeEventListener('pointermove', handleMove)
-  }, [])
-
-  useEffect(() => () => {
-    clearTimeout(reactionTimer.current)
-    clearTimeout(tipTimer.current)
-  }, [])
-
-  const boop = () => {
-    const messages = {
-      heart: 'Ready to help your workday!',
-      sparkle: 'Try Ctrl + K to jump anywhere.',
-      delighted: 'Ask ChatMate for rates or contacts.'
-    }
-    const next = reactions[Math.floor(Math.random() * 3)]
-    setReaction(next)
-    setMessage(messages[next])
-    setTipOpen(true)
-    clearTimeout(reactionTimer.current)
-    clearTimeout(tipTimer.current)
-    reactionTimer.current = setTimeout(() => setReaction(''), 850)
-    tipTimer.current = setTimeout(() => setTipOpen(false), 2800)
-  }
-
-  return (
-    <div
-      className={`home-wobnimo${tipOpen ? ' is-tip-open' : ''}`}
-      aria-label="Wobnimo ChatMate companion"
-    >
-      <div className="home-wobnimo-tip" role="status" aria-live="polite">
-        {message}
-      </div>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="home-wobnimo-btn"
-        onClick={boop}
-        aria-label="Interact with Wobnimo"
-        title="Tap Wobnimo"
-      >
-        <span className="apml-mascot-squash">
-          <span
-            className="apml-mascot-sprite directions"
-            style={{
-              backgroundPosition: spritePos(directions.indexOf(direction)),
-              opacity: reaction ? 0 : 1
-            }}
-          />
-          <span
-            className="apml-mascot-sprite reactions"
-            style={{
-              backgroundPosition: spritePos(reactions.indexOf(reaction)),
-              opacity: reaction ? 1 : 0
-            }}
-          />
-        </span>
-      </button>
-    </div>
-  )
 }
 
 function HeroShowcase() {
@@ -284,31 +193,28 @@ function HomeHero() {
           Quotations, rate calculators, directories, and shared files — together in one fast workspace.
         </p>
 
-        <div className="home-search-wrap">
-          <ChatMateMascot />
-          <form className="home-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate">
-            <Search size={19} className="home-search-icon" aria-hidden="true" />
-            <input
-              id="home-chatmate-search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Ask APML ChatMate about rates, branches, or officers…"
-              aria-label="Ask APML ChatMate"
-            />
-            <button
-              type="button"
-              className="home-search-kbd"
-              onClick={openCommandPalette}
-              aria-label="Open quick navigation palette"
-              title="Quick jump (Ctrl + K)"
-            >
-              Ctrl K
-            </button>
-            <button type="submit" className="home-search-submit" disabled={!query.trim()}>
-              Ask <ArrowRight size={15} />
-            </button>
-          </form>
-        </div>
+        <form className="home-search" onSubmit={submitSearch} role="search" aria-label="Ask APML ChatMate">
+          <Search size={19} className="home-search-icon" aria-hidden="true" />
+          <input
+            id="home-chatmate-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Ask APML ChatMate about rates, branches, or officers…"
+            aria-label="Ask APML ChatMate"
+          />
+          <button
+            type="button"
+            className="home-search-kbd"
+            onClick={openCommandPalette}
+            aria-label="Open quick navigation palette"
+            title="Quick jump (Ctrl + K)"
+          >
+            Ctrl K
+          </button>
+          <button type="submit" className="home-search-submit" disabled={!query.trim()}>
+            Ask <ArrowRight size={15} />
+          </button>
+        </form>
 
         <div className="home-prompts" aria-label="Suggested ChatMate questions">
           {suggestedPrompts.map((prompt) => (
