@@ -14,7 +14,6 @@ import {
 } from 'lucide-react'
 import { getApmlDatabase } from '../lib/firebase'
 import { usePortalAuth } from '../components/PortalAuthGate'
-import { isApmlAdminEmail } from '../lib/firebaseAuth'
 import './Analytics.css'
 
 const ApexChart = lazy(() => import('react-apexcharts'))
@@ -104,7 +103,7 @@ function deviceIcon(label) {
 
 export default function Analytics() {
   const portalAuth = usePortalAuth()
-  const isAdmin = Boolean(portalAuth.user && portalAuth.user.emailVerified === true && isApmlAdminEmail(portalAuth.email))
+  const canViewAnalytics = Boolean(portalAuth.user && portalAuth.user.emailVerified === true)
   const isDark = useIsDarkTheme()
   const [range, setRange] = useState('30')
   const [records, setRecords] = useState({
@@ -748,17 +747,17 @@ export default function Analytics() {
   if (portalAuth.loading) {
     return (
       <article className="an-page">
-        <div className="an-empty" role="status">Checking administrator access…</div>
+        <div className="an-empty" role="status">Checking account access…</div>
       </article>
     )
   }
 
-  if (!isAdmin) {
+  if (!canViewAnalytics) {
     return (
       <article className="an-page">
         <section className="an-panel" style={{ padding: 24 }}>
-          <h2>Administrator access required</h2>
-          <p>Analytics contains visitor and usage details and is available only to APML Portal administrators.</p>
+          <h2>Approved account required</h2>
+          <p>Sign in with an approved, verified APML Portal account to view analytics.</p>
         </section>
       </article>
     )
