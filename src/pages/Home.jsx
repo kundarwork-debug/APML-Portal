@@ -71,10 +71,139 @@ function useCountUp(target, active) {
   return display
 }
 
+const HERO_OVERPASS_PATH =
+  'M 542 174 C 602 206, 674 246, 728 286 C 776 326, 774 370, 724 398 C 668 428, 586 466, 528 506 C 468 548, 470 592, 528 628 C 562 646, 594 662, 626 678'
+
+const HERO_ROUTE_ARCS = [
+  { id: 'route-roof-top', d: 'M 357 365 C 392 178, 512 122, 613 218', dur: '3.8s', delay: '0s' },
+  { id: 'route-top-curve', d: 'M 613 218 Q 698 128 750 306', dur: '3.2s', delay: '0.9s' },
+  { id: 'route-top-card', d: 'M 613 218 Q 735 84 842 226', dur: '4.1s', delay: '1.6s' },
+  { id: 'route-curve-yard', d: 'M 750 306 Q 832 238 896 374', dur: '3.5s', delay: '2.2s' },
+  { id: 'route-bot-dock', d: 'M 573 658 Q 445 470 331 581', dur: '3.9s', delay: '0.5s' },
+  { id: 'route-bot-stack', d: 'M 573 658 Q 608 486 720 492', dur: '3.4s', delay: '1.8s' }
+]
+
+const HERO_BEACONS = [
+  { x: 357, y: 365, delay: '0s' },
+  { x: 613, y: 218, delay: '0.8s' },
+  { x: 573, y: 658, delay: '1.6s' },
+  { x: 750, y: 306, delay: '2.1s' }
+]
+
+const HERO_TRUCK_OCCLUSION_POLYGON =
+  '664,366 698,381 698,434 574,495 548,480 548,444 577,429 577,412'
+
+function ShowcaseMotionLayer() {
+  return (
+    <svg
+      className="home-showcase-motion"
+      viewBox="0 0 1152 864"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id="apmlPulseGlow" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="4.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <linearGradient id="apmlTruckHeadlight" x1="0" y1="0.5" x2="1" y2="0.5">
+          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#fde68a" stopOpacity="0" />
+        </linearGradient>
+        {/* Mask out the painted semi-truck so the moving mini truck & lane pass naturally behind it */}
+        <mask id="apmlOverpassMask" maskUnits="userSpaceOnUse">
+          <rect x="0" y="0" width="1152" height="864" fill="#fff" />
+          <polygon points={HERO_TRUCK_OCCLUSION_POLYGON} fill="#000" />
+        </mask>
+      </defs>
+
+      {/* Expanding hub beacon rings */}
+      {HERO_BEACONS.map((beacon) => (
+        <g key={`${beacon.x}-${beacon.y}`} transform={`translate(${beacon.x} ${beacon.y})`}>
+          <circle className="home-beacon-ring" r="10" style={{ animationDelay: beacon.delay }} />
+          <circle
+            className="home-beacon-ring is-outer"
+            r="10"
+            style={{ animationDelay: `${(parseFloat(beacon.delay) + 1.1).toFixed(1)}s` }}
+          />
+          <circle className="home-beacon-core" r="3.6" />
+        </g>
+      ))}
+
+      {/* Subtle animated route arc pulses */}
+      {HERO_ROUTE_ARCS.map((arc) => (
+        <g key={arc.id}>
+          <path id={arc.id} d={arc.d} fill="none" className="home-route-track" />
+          <circle r="4.2" fill="#e11d48" filter="url(#apmlPulseGlow)" className="home-route-pulse">
+            <animateMotion dur={arc.dur} begin={arc.delay} repeatCount="indefinite" rotate="auto">
+              <mpath href={`#${arc.id}`} />
+            </animateMotion>
+          </circle>
+          <circle r="2" fill="#fff" className="home-route-pulse">
+            <animateMotion dur={arc.dur} begin={arc.delay} repeatCount="indefinite" rotate="auto">
+              <mpath href={`#${arc.id}`} />
+            </animateMotion>
+          </circle>
+        </g>
+      ))}
+
+      {/* Overpass animated route + moving APML mini crimson truck (masked behind the painted semi-truck) */}
+      <g mask="url(#apmlOverpassMask)">
+        <path id="apml-overpass-lane" d={HERO_OVERPASS_PATH} fill="none" className="home-overpass-track" />
+        <g className="home-moving-truck" filter="url(#apmlPulseGlow)">
+          {/* Soft headlight cone */}
+          <polygon points="15,-4 34,-11 34,11 15,4" fill="url(#apmlTruckHeadlight)" />
+          {/* Trailer */}
+          <rect x="-22" y="-7.5" width="24" height="15" rx="3" fill="#b91c1c" stroke="#ffffff" strokeWidth="1.4" />
+          {/* Trailer rib accents */}
+          <line x1="-15" y1="-5.5" x2="-15" y2="5.5" stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
+          <line x1="-8" y1="-5.5" x2="-8" y2="5.5" stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
+          {/* Cab */}
+          <rect x="3" y="-6.5" width="12" height="13" rx="3" fill="#ffffff" stroke="#b91c1c" strokeWidth="1.4" />
+          {/* Windshield */}
+          <rect x="9.5" y="-4.5" width="3.5" height="9" rx="1.2" fill="#1e293b" />
+          <animateMotion dur="9.5s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#apml-overpass-lane" />
+          </animateMotion>
+        </g>
+
+        {/* Secondary express courier dot following behind */}
+        <g className="home-moving-truck">
+          <circle r="5" fill="#dc2626" opacity="0.28" />
+          <circle r="2.8" fill="#ffffff" stroke="#b91c1c" strokeWidth="1.5" />
+          <animateMotion dur="9.5s" begin="4.75s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#apml-overpass-lane" />
+          </animateMotion>
+        </g>
+      </g>
+    </svg>
+  )
+}
+
 function HeroShowcase() {
+  const stageRef = useRef()
+
+  useEffect(() => {
+    if (!window.matchMedia('(hover:hover) and (pointer:fine)').matches) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const handleMove = (event) => {
+      if (!stageRef.current) return
+      const stageRect = stageRef.current.getBoundingClientRect()
+      const nx = Math.max(-1, Math.min(1, (event.clientX - (stageRect.left + stageRect.width / 2)) / (stageRect.width * 1.1)))
+      const ny = Math.max(-1, Math.min(1, (event.clientY - (stageRect.top + stageRect.height / 2)) / (stageRect.height * 1.1)))
+      stageRef.current.style.setProperty('--tilt-x', `${(-ny * 2.1).toFixed(2)}deg`)
+      stageRef.current.style.setProperty('--tilt-y', `${(nx * 2.1).toFixed(2)}deg`)
+    }
+    window.addEventListener('pointermove', handleMove, { passive: true })
+    return () => window.removeEventListener('pointermove', handleMove)
+  }, [])
+
   return (
     <div className="home-showcase" aria-label="APML Portal logistics operations showcase">
-      <div className="home-showcase-media" aria-hidden="true">
+      <div ref={stageRef} className="home-showcase-media" aria-hidden="true">
         <img
           className="home-showcase-img is-light"
           src={import.meta.env.BASE_URL + 'illustrations/home-showcase-light.jpg'}
@@ -85,6 +214,7 @@ function HeroShowcase() {
           src={import.meta.env.BASE_URL + 'illustrations/home-showcase-dark.jpg'}
           alt=""
         />
+        <ShowcaseMotionLayer />
       </div>
     </div>
   )
