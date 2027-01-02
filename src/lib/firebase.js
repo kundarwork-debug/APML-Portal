@@ -89,7 +89,7 @@ export async function getApmlPresenceServices() {
     presencePromise = (async () => {
       const sessionId = (window.crypto?.randomUUID?.() || ('session-' + Date.now() + '-' + Math.random().toString(36).slice(2)))
       const sessionRef = database.ref(ANALYTICS_ROOT + '/active_sessions/' + sessionId)
-      const payload = () => ({ online: true, timestamp: Date.now(), user: user?.displayName || user?.email || 'Guest' })
+      const payload = () => ({ online: true, timestamp: Date.now(), uid: user?.uid || '', userEmail: String(user?.email || '').toLowerCase(), user: user?.email || user?.displayName || 'Guest' })
       await sessionRef.onDisconnect().remove()
       await sessionRef.set(payload())
       const heartbeat = window.setInterval(() => { sessionRef.update(payload()).catch(error => console.warn('APML presence heartbeat failed:', error)) }, 30000)
