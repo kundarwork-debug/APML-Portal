@@ -60,7 +60,11 @@ async function establishFirebaseSession(session) {
     throw new Error(payload.error || 'Could not establish the secure Firebase session. Please try again.')
   }
   const firebaseAuth = await getApmlAuth()
-  await firebaseAuth.signInWithCustomToken(payload.firebaseToken)
+  await withTimeout(
+    firebaseAuth.signInWithCustomToken(payload.firebaseToken),
+    15000,
+    'Firebase is taking too long to finish signing you in. Please try again.'
+  )
   const firebaseUser = firebaseAuth.currentUser
   if (!firebaseUser) throw new Error('Firebase did not establish the secure portal session.')
   return {
