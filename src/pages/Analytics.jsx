@@ -158,14 +158,17 @@ export default function Analytics() {
       const handlePresence = snapshot => {
         if (!active) return
         const cutoff = Date.now() - 90000
-        const onlinePeople = new Set()
-        Object.values(snapshot.val() || {}).forEach(session => {
+        const onlineDevices = new Set()
+        const onlineAccounts = new Set()
+        Object.entries(snapshot.val() || {}).forEach(([sessionId, session]) => {
           const timestamp = Number(session?.timestamp)
           if (session?.online !== true || !Number.isFinite(timestamp) || timestamp < cutoff) return
-          const identity = String(session?.userEmail || session?.uid || session?.user || '').trim().toLowerCase()
-          if (identity && identity !== 'guest') onlinePeople.add(identity)
+          const deviceIdentity = String(session?.deviceId || sessionId).trim()
+          const accountIdentity = String(session?.userEmail || session?.uid || session?.user || '').trim().toLowerCase()
+          if (deviceIdentity) onlineDevices.add(deviceIdentity)
+          if (accountIdentity && accountIdentity !== 'guest') onlineAccounts.add(accountIdentity)
         })
-        setPresence({ active: onlinePeople.size, total: onlinePeople.size })
+        setPresence({ active: onlineDevices.size, total: onlineAccounts.size })
         setVisitorError('')
       }
       ref.on('value', handlePresence, () => {
@@ -360,6 +363,7 @@ export default function Analytics() {
   }, [records.visitors, startDate, endDate])
 
   const activePresence = presence.active
+  const activeAccounts = presence.total
   const topLocations = useMemo(
     () => Object.entries(visitorRows.locations).sort((a, b) => b[1] - a[1]).slice(0, 8),
     [visitorRows.locations]
@@ -760,7 +764,7 @@ export default function Analytics() {
             <span className="an-kpi-icon is-online" aria-hidden="true">
               <Users size={16} />
             </span>
-            <span className="an-kpi-label">People online</span>
+            <span className="an-kpi-label">Devices online</span>
             <span className="an-live-dot" aria-label="Live" />
           </div>
           <div className="an-kpi-gauge-row">
@@ -771,7 +775,7 @@ export default function Analytics() {
             )}
           </div>
           <p className="an-kpi-meta">
-            Unique signed-in people · heartbeat within 90 seconds
+            {fmt(activeAccounts)} unique signed-in accounts · heartbeat within 90 seconds
           </p>
         </div>
 
