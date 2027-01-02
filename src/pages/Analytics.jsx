@@ -153,7 +153,7 @@ export default function Analytics() {
       if (!active || sessionsStarted || !database) return
       sessionsStarted = true
       // Keep Analytics on the exact same authenticated heartbeat path and
-      // identity de-duplication rules as the homepage live people counter.
+      // device and account identity rules as the homepage live device counter.
       const ref = database.ref('analytics/active_sessions')
       const handlePresence = snapshot => {
         if (!active) return
@@ -174,7 +174,7 @@ export default function Analytics() {
       ref.on('value', handlePresence, () => {
         if (active) {
           setPresence({ active: 0, total: 0 })
-          setVisitorError('Live people count is unavailable. PDF and download analytics are still available.')
+          setVisitorError('Live device and account counts are unavailable. PDF and download analytics are still available.')
         }
       })
       refs.push([ref, 'value', handlePresence])
