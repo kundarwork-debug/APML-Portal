@@ -125,7 +125,7 @@
       "active_sessions": {
         "$sessionId": {
           ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.matches(/^[^@]+@agarwalpackers\\.com$/) || auth.token.email == 'kundar.work@gmail.com' || auth.token.email == 'kundar701@gmail.com')",
-          ".validate": "!newData.exists() || (newData.hasChildren(['online','timestamp','uid','userEmail','deviceId','device','browser','os']) && newData.child('online').isBoolean() && newData.child('timestamp').isNumber() && newData.child('uid').val() == auth.uid && newData.child('userEmail').val() == auth.token.email && newData.child('deviceId').isString() && newData.child('deviceId').val().length <= 80 && newData.child('device').isString() && newData.child('browser').isString() && newData.child('os').isString())"
+          ".validate": "!newData.exists() || (newData.hasChildren(['online','timestamp','uid','userEmail','deviceId','device','browser','os']) && newData.child('online').isBoolean() && newData.child('timestamp').isNumber() && newData.child('uid').val() == auth.uid && newData.child('userEmail').isString() && newData.child('userEmail').val().length <= 120 && newData.child('deviceId').isString() && newData.child('deviceId').val().length <= 80 && newData.child('device').isString() && newData.child('browser').isString() && newData.child('os').isString())"
         }
       },
       "daily_logs": {
