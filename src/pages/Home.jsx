@@ -265,29 +265,32 @@ function PortalActivity() {
         const db = services.database
         if (!active) return
 
-        const presenceRef = db.ref('visitor_intelligence/sessions')
+        // Use the authenticated heartbeat written by getApmlPresenceServices.
+        // The visitor-intelligence stream is engagement-qualified and can remain
+        // empty for a signed-in person who has not interacted with the page yet.
+        const presenceRef = db.ref('analytics/active_sessions')
         refs.push(presenceRef)
         presenceRef.on(
           'value',
           (snap) => {
             const cutoff = Date.now() - 90000
-            const visitors = snap.val() || {}
-            const sessions = Object.values(visitors).flatMap((visitor) => Object.values(visitor || {}))
-            const online = sessions.filter(
-              (session) =>
-                session?.trafficClass === 'likely_human' &&
-                session?.interactionVerified === true &&
-                session.online !== false &&
-                typeof session.lastSeen === 'number' &&
-                Number.isFinite(session.lastSeen) &&
-                session.lastSeen >= cutoff
-            ).length
+            const sessions = Object.values(snap.val() || {})
+            const onlinePeople = new Set()
+            sessions.forEach((session) => {
+              const timestamp = Number(session?.timestamp)
+              if (session?.online !== true || !Number.isFinite(timestamp) || timestamp < cutoff) return
+              const identity = String(session?.userEmail || session?.uid || session?.user || '').trim().toLowerCase()
+              if (identity && identity !== 'guest') onlinePeople.add(identity)
+            })
             if (active) {
-              setCounts((prev) => ({ ...prev, users: online }))
+              setCounts((prev) => ({ ...prev, users: onlinePeople.size }))
               setLoaded((prev) => ({ ...prev, users: true }))
             }
           },
-          (error) => console.warn('APML verified live presence count unavailable', error)
+          (error) => {
+            console.warn('APML authenticated live presence count unavailable', error)
+            if (active) setLoaded((prev) => ({ ...prev, users: true }))
+          }
         )
 
         let dailyPdfTotal = 0
