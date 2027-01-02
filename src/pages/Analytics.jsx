@@ -360,7 +360,6 @@ export default function Analytics() {
   }, [records.visitors, startDate, endDate])
 
   const activePresence = presence.active
-  const presenceShare = presence.total ? Math.round((activePresence / presence.total) * 100) : 0
   const topLocations = useMemo(
     () => Object.entries(visitorRows.locations).sort((a, b) => b[1] - a[1]).slice(0, 8),
     [visitorRows.locations]
@@ -628,40 +627,6 @@ export default function Analytics() {
     []
   )
 
-  const onlineGaugeOptions = useMemo(
-    () => ({
-      chart: {
-        type: 'radialBar',
-        sparkline: { enabled: true },
-        animations: { enabled: false },
-        background: 'transparent',
-      },
-      colors: [palette.online],
-      plotOptions: {
-        radialBar: {
-          startAngle: -115,
-          endAngle: 115,
-          hollow: { size: '64%' },
-          track: { background: palette.track, strokeWidth: '100%', margin: 0 },
-          dataLabels: {
-            name: { show: false },
-            value: {
-              show: true,
-              offsetY: 5,
-              fontSize: '12px',
-              fontWeight: 700,
-              color: palette.ink,
-              formatter: value => `${Math.round(value)}%`,
-            },
-          },
-        },
-      },
-      stroke: { lineCap: 'round' },
-    }),
-    [palette]
-  )
-
-  const onlineGaugeSeries = useMemo(() => [presenceShare], [presenceShare])
   const pdfSparkOptions = useMemo(() => ({ ...sparkBase, colors: [palette.pdf] }), [palette.pdf, sparkBase])
   const mediaSparkOptions = useMemo(() => ({ ...sparkBase, colors: [palette.media] }), [palette.media, sparkBase])
   const visitorSparkOptions = useMemo(
@@ -804,15 +769,6 @@ export default function Analytics() {
             ) : (
               <strong>{fmt(activePresence)}</strong>
             )}
-            <div className="an-online-gauge">
-              <MemoApexChart
-                key={isDark ? 'dark' : 'light'}
-                options={onlineGaugeOptions}
-                series={onlineGaugeSeries}
-                type="radialBar"
-                height={72}
-              />
-            </div>
           </div>
           <p className="an-kpi-meta">
             Unique signed-in people · heartbeat within 90 seconds
