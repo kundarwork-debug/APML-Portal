@@ -2,6 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { getApmlAuth } from './firebase'
 import { supabase } from './supabase'
 
+function withTimeout(promise, ms, message) {
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = window.setTimeout(() => reject(new Error(message)), ms)
+    }),
+  ]).finally(() => window.clearTimeout(timer))
+}
+
 export const PORTAL_ADMIN_EMAILS = new Set(['kundar701@gmail.com', 'kundar.work@gmail.com'])
 export const PORTAL_DOMAIN = '@agarwalpackers.com'
 
@@ -27,17 +37,34 @@ async function establishFirebaseSession(session) {
   }
   const workerUrl = String(import.meta.env.VITE_DRIVE_WORKER_URL || '').replace(/\/+$/, '')
   if (!workerUrl) throw new Error('The secure APML authentication bridge is not configured for this preview.')
-  const response = await fetch(workerUrl + '/auth/firebase-token', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({}),
-  })
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 15000)
+  let response
+  try {
+    response = await fetch(workerUrl + '/auth/firebase-token', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error('APML sign-in is taking too long. Please check your connection and try again.')
+    }
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+  }
   const payload = await response.json().catch(() => ({}))
   if (!response.ok || !payload.firebaseToken) {
     throw new Error(payload.error || 'Could not establish the secure Firebase session. Please try again.')
   }
   const firebaseAuth = await getApmlAuth()
-  await firebaseAuth.signInWithCustomToken(payload.firebaseToken)
+  await withTimeout(
+    firebaseAuth.signInWithCustomToken(payload.firebaseToken),
+    15000,
+    'Firebase is taking too long to finish signing you in. Please try again.'
+  )
   const firebaseUser = firebaseAuth.currentUser
   if (!firebaseUser) throw new Error('Firebase did not establish the secure portal session.')
   return {
@@ -107,7 +134,11 @@ export function useApmlPortalAuth() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       Promise.resolve().then(() => processSession(session))
     })
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+    withTimeout(
+      supabase.auth.getSession(),
+      12000,
+      'Session check is taking too long. Please refresh the page or sign in again.'
+    ).then(({ data, error: sessionError }) => {
       if (sessionError) throw sessionError
       return processSession(data?.session || null)
     }).catch((sessionError) => {
