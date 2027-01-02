@@ -140,8 +140,6 @@ export default function Analytics() {
     let sessionsStarted = false
     let idleHandle = null
     let fallbackTimer = null
-    let presenceTimer = null
-    let presencePublishTimer = null
     const refs = []
     const paths = {
       pdfDaily: 'analytics/pdf_generation/daily',
@@ -154,69 +152,29 @@ export default function Analytics() {
     const subscribeSessions = () => {
       if (!active || sessionsStarted || !database) return
       sessionsStarted = true
-      const ref = database.ref('visitor_intelligence/sessions')
-      const users = new Map()
-      const publishPresence = () => {
+      // Keep Analytics on the exact same authenticated heartbeat path and
+      // identity de-duplication rules as the homepage live people counter.
+      const ref = database.ref('analytics/active_sessions')
+      const handlePresence = snapshot => {
         if (!active) return
-        const now = Date.now()
-        let activeCount = 0
-        let totalCount = 0
-        users.forEach(summary => {
-          totalCount += summary.total
-          summary.verifiedLastSeen.forEach(lastSeen => {
-            if (lastSeen >= now - 90000) activeCount += 1
-          })
+        const cutoff = Date.now() - 90000
+        const onlinePeople = new Set()
+        Object.values(snapshot.val() || {}).forEach(session => {
+          const timestamp = Number(session?.timestamp)
+          if (session?.online !== true || !Number.isFinite(timestamp) || timestamp < cutoff) return
+          const identity = String(session?.userEmail || session?.uid || session?.user || '').trim().toLowerCase()
+          if (identity && identity !== 'guest') onlinePeople.add(identity)
         })
-        setPresence(previous =>
-          previous.active === activeCount && previous.total === totalCount
-            ? previous
-            : { active: activeCount, total: totalCount }
-        )
+        setPresence({ active: onlinePeople.size, total: onlinePeople.size })
+        setVisitorError('')
       }
-      const queuePresencePublish = () => {
-        if (presencePublishTimer !== null) window.clearTimeout(presencePublishTimer)
-        presencePublishTimer = window.setTimeout(publishPresence, 250)
-      }
-      const handleUser = snapshot => {
-        if (!active || !snapshot.key) return
-        const sessions = snapshot.val() || {}
-        let total = 0
-        const verifiedLastSeen = []
-        Object.values(sessions).forEach(session => {
-          if (!session || typeof session !== 'object') return
-          total += 1
-          if (
-            session.online !== false &&
-            session.trafficClass === 'likely_human' &&
-            session.interactionVerified === true
-          ) {
-            const lastSeen = Number(session.lastSeen)
-            if (Number.isFinite(lastSeen)) verifiedLastSeen.push(lastSeen)
-          }
-        })
-        users.set(snapshot.key, { total, verifiedLastSeen })
-        queuePresencePublish()
-      }
-      const removeUser = snapshot => {
-        if (!active || !snapshot.key) return
-        users.delete(snapshot.key)
-        queuePresencePublish()
-      }
-      const handleError = () => {
+      ref.on('value', handlePresence, () => {
         if (active) {
           setPresence({ active: 0, total: 0 })
-          setVisitorError('Live visitor sessions are unavailable. PDF and download analytics are still available.')
+          setVisitorError('Live people count is unavailable. PDF and download analytics are still available.')
         }
-      }
-      ref.on('child_added', handleUser, handleError)
-      ref.on('child_changed', handleUser, handleError)
-      ref.on('child_removed', removeUser, handleError)
-      refs.push(
-        [ref, 'child_added', handleUser],
-        [ref, 'child_changed', handleUser],
-        [ref, 'child_removed', removeUser]
-      )
-      presenceTimer = window.setInterval(publishPresence, 15000)
+      })
+      refs.push([ref, 'value', handlePresence])
     }
 
     const subscribeVisitors = () => {
@@ -298,8 +256,6 @@ export default function Analytics() {
       active = false
       if (idleHandle !== null) window.cancelIdleCallback?.(idleHandle)
       if (fallbackTimer !== null) window.clearTimeout(fallbackTimer)
-      if (presenceTimer !== null) window.clearInterval(presenceTimer)
-      if (presencePublishTimer !== null) window.clearTimeout(presencePublishTimer)
       refs.forEach(([ref, event, handler]) => ref.off(event, handler))
     }
   }, [refreshKey, portalAuth.loading, portalAuth.user])
@@ -404,7 +360,6 @@ export default function Analytics() {
   }, [records.visitors, startDate, endDate])
 
   const activePresence = presence.active
-  const presenceShare = presence.total ? Math.round((activePresence / presence.total) * 100) : 0
   const topLocations = useMemo(
     () => Object.entries(visitorRows.locations).sort((a, b) => b[1] - a[1]).slice(0, 8),
     [visitorRows.locations]
@@ -672,40 +627,6 @@ export default function Analytics() {
     []
   )
 
-  const onlineGaugeOptions = useMemo(
-    () => ({
-      chart: {
-        type: 'radialBar',
-        sparkline: { enabled: true },
-        animations: { enabled: false },
-        background: 'transparent',
-      },
-      colors: [palette.online],
-      plotOptions: {
-        radialBar: {
-          startAngle: -115,
-          endAngle: 115,
-          hollow: { size: '64%' },
-          track: { background: palette.track, strokeWidth: '100%', margin: 0 },
-          dataLabels: {
-            name: { show: false },
-            value: {
-              show: true,
-              offsetY: 5,
-              fontSize: '12px',
-              fontWeight: 700,
-              color: palette.ink,
-              formatter: value => `${Math.round(value)}%`,
-            },
-          },
-        },
-      },
-      stroke: { lineCap: 'round' },
-    }),
-    [palette]
-  )
-
-  const onlineGaugeSeries = useMemo(() => [presenceShare], [presenceShare])
   const pdfSparkOptions = useMemo(() => ({ ...sparkBase, colors: [palette.pdf] }), [palette.pdf, sparkBase])
   const mediaSparkOptions = useMemo(() => ({ ...sparkBase, colors: [palette.media] }), [palette.media, sparkBase])
   const visitorSparkOptions = useMemo(
@@ -848,18 +769,9 @@ export default function Analytics() {
             ) : (
               <strong>{fmt(activePresence)}</strong>
             )}
-            <div className="an-online-gauge">
-              <MemoApexChart
-                key={isDark ? 'dark' : 'light'}
-                options={onlineGaugeOptions}
-                series={onlineGaugeSeries}
-                type="radialBar"
-                height={72}
-              />
-            </div>
           </div>
           <p className="an-kpi-meta">
-            {presenceShare}% of tracked sessions active · last 90 seconds
+            Unique signed-in people · heartbeat within 90 seconds
           </p>
         </div>
 
