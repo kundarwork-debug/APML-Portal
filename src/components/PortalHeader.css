@@ -103,7 +103,7 @@ html[data-theme="dark"] .ph-bar.is-scrolled {
   display: flex;
   align-items: center;
   gap: 2px;
-  min-width: 0;
+  flex: 0 0 auto;
   padding: 4px;
   border-radius: 13px;
   background: var(--apml-surface-soft);
@@ -443,7 +443,19 @@ html[data-theme="dark"] .ph-mobile-drawer {
 }
 
 /* ---------- Responsive Breakpoints ---------- */
-@media (max-width: 1320px) {
+@media (max-width: 1440px) {
+  .ph-inner {
+    gap: 12px;
+    padding: 0 clamp(14px, 2vw, 28px);
+  }
+  .ph-nav {
+    gap: 1px;
+  }
+  .ph-nav-link,
+  .ph-nav-trigger {
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
   .ph-search-btn span,
   .ph-search-btn kbd {
     display: none;
@@ -455,7 +467,16 @@ html[data-theme="dark"] .ph-mobile-drawer {
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1320px) {
+  .ph-profile-name {
+    display: none;
+  }
+  .ph-profile-trigger {
+    padding-right: 5px;
+  }
+}
+
+@media (max-width: 1220px) {
   .ph-nav {
     display: none;
   }
@@ -469,6 +490,12 @@ html[data-theme="dark"] .ph-mobile-drawer {
   .ph-search-btn {
     width: auto;
     padding: 0 8px 0 12px;
+  }
+  .ph-profile-name {
+    display: inline;
+  }
+  .ph-profile-trigger {
+    padding-right: 9px;
   }
 }
 
