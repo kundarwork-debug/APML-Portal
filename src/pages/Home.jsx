@@ -275,15 +275,15 @@ function PortalActivity() {
           (snap) => {
             const cutoff = Date.now() - 90000
             const sessions = Object.values(snap.val() || {})
-            const onlinePeople = new Set()
-            sessions.forEach((session) => {
+            const onlineDevices = new Set()
+            sessions.forEach((session, index) => {
               const timestamp = Number(session?.timestamp)
               if (session?.online !== true || !Number.isFinite(timestamp) || timestamp < cutoff) return
-              const identity = String(session?.userEmail || session?.uid || session?.user || '').trim().toLowerCase()
-              if (identity && identity !== 'guest') onlinePeople.add(identity)
+              const identity = String(session?.deviceId || session?.uid || session?.userEmail || index).trim()
+              if (identity) onlineDevices.add(identity)
             })
             if (active) {
-              setCounts((prev) => ({ ...prev, users: onlinePeople.size }))
+              setCounts((prev) => ({ ...prev, users: onlineDevices.size }))
               setLoaded((prev) => ({ ...prev, users: true }))
             }
           },
@@ -371,7 +371,7 @@ function PortalActivity() {
           <div className="home-metric">
             <small>Live Active Sessions</small>
             <MetricValue value={counts.users} loaded={loaded.users} />
-            <em>People active right now</em>
+            <em>Devices active right now</em>
           </div>
           <div className="home-metric">
             <small>PDFs Generated</small>

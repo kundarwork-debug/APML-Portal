@@ -81,6 +81,28 @@ export async function ensureApmlAnonymousUser() {
   return auth.currentUser || null
 }
 
+function getPresenceDeviceId() {
+  const key = 'apml-analytics-device-id'
+  try {
+    let value = localStorage.getItem(key)
+    if (!value) {
+      value = window.crypto?.randomUUID?.() || ('device-' + Date.now() + '-' + Math.random().toString(36).slice(2))
+      localStorage.setItem(key, value)
+    }
+    return String(value).slice(0, 80)
+  } catch {
+    return window.crypto?.randomUUID?.() || ('device-' + Date.now() + '-' + Math.random().toString(36).slice(2))
+  }
+}
+
+function getPresenceDeviceDetails() {
+  const ua = navigator.userAgent || ''
+  const device = /ipad|tablet/i.test(ua) ? 'Tablet' : /mobile|android|iphone/i.test(ua) ? 'Mobile' : 'Desktop'
+  const browser = /edg\//i.test(ua) ? 'Edge' : /opr\//i.test(ua) ? 'Opera' : /firefox\//i.test(ua) ? 'Firefox' : /chrome\//i.test(ua) ? 'Chrome' : /safari\//i.test(ua) ? 'Safari' : 'Other'
+  const os = /windows/i.test(ua) ? 'Windows' : /android/i.test(ua) ? 'Android' : /iphone|ipad|ios/i.test(ua) ? 'iOS' : /mac os/i.test(ua) ? 'macOS' : /linux/i.test(ua) ? 'Linux' : 'Other'
+  return { device, browser, os }
+}
+
 export async function getApmlPresenceServices() {
   const database = await getApmlDatabase()
   const auth = await getApmlAuth()
@@ -89,7 +111,9 @@ export async function getApmlPresenceServices() {
     presencePromise = (async () => {
       const sessionId = (window.crypto?.randomUUID?.() || ('session-' + Date.now() + '-' + Math.random().toString(36).slice(2)))
       const sessionRef = database.ref(ANALYTICS_ROOT + '/active_sessions/' + sessionId)
-      const payload = () => ({ online: true, timestamp: Date.now(), uid: user?.uid || '', userEmail: String(user?.email || '').toLowerCase(), user: user?.email || user?.displayName || 'Guest' })
+      const deviceId = getPresenceDeviceId()
+      const deviceDetails = getPresenceDeviceDetails()
+      const payload = () => ({ online: true, timestamp: Date.now(), uid: user?.uid || '', userEmail: String(user?.email || '').toLowerCase(), user: user?.email || user?.displayName || 'Guest', deviceId, ...deviceDetails })
       await sessionRef.onDisconnect().remove()
       await sessionRef.set(payload())
       const heartbeat = window.setInterval(() => { sessionRef.update(payload()).catch(error => console.warn('APML presence heartbeat failed:', error)) }, 30000)
