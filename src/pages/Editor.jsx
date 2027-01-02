@@ -3,7 +3,7 @@ import ViewportPortal from '../components/ViewportPortal'
 import { Plus, Trash2, Download, RotateCcw, FileText, Calculator, Eye, PencilLine, Building2 } from 'lucide-react'
 import './Editor.css'
 import './EditorDesign.css'
-import { getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/firebase'
+import { getApmlAuth, getApmlPresenceServices, incrementApmlPdfGenerated } from '../lib/firebase'
 import { apmlDialog } from '../lib/sweetalert'
 import { logApmlAction } from '../lib/apmlActivity'
 import legacyDriveExport from '../data/legacyDriveExport.json'
@@ -119,11 +119,20 @@ async function saveQuotationToDrive(blob, fileName) {
 
 async function queueQuotationPdfForTelegram(blob, fileName, metadata) {
   try {
+    const auth = await getApmlAuth()
+    const user = auth.currentUser
+    if (!user) throw Error('Secure portal sign-in is not ready for Telegram PDF delivery.')
+    const token = await user.getIdToken()
     const form = new FormData()
     form.append('file', blob, fileName)
     form.append('metadata', JSON.stringify(metadata))
-    const response = await fetch('https://apml-drive-api.kundar-work.workers.dev/quotation-pdf/queue', { method: 'POST', body: form })
-    if (!response.ok) throw Error('Background PDF queue HTTP ' + response.status)
+    const response = await fetch('https://apml-drive-api.kundar-work.workers.dev/quotation-pdf/queue', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok || !result.ok) throw Error(result.error || ('Background PDF queue HTTP ' + response.status))
     return true
   } catch (error) { console.warn('Telegram quotation PDF queued delivery failed:', error); return false }
 }
