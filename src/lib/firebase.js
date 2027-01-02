@@ -32,10 +32,14 @@ function loadFirebaseScript(src, ready) {
       const script = document.createElement('script')
       script.src = src
       script.async = true
-      script.onload = resolve
-      script.onerror = () => reject(new Error('Unable to load Firebase SDK: ' + src))
+      const timeout = window.setTimeout(() => reject(new Error('Firebase sign-in is taking longer than expected while loading the security SDK. Check your connection and retry.')), 15000)
+      script.onload = () => { window.clearTimeout(timeout); resolve() }
+      script.onerror = () => { window.clearTimeout(timeout); reject(new Error('Unable to load Firebase SDK: ' + src)) }
       document.head.appendChild(script)
-    }))
+    })).catch(error => {
+      scriptLoads.delete(src)
+      throw error
+    })
   }
   return scriptLoads.get(src).then(() => {
     if (!ready()) throw new Error('Firebase SDK did not initialise: ' + src)
