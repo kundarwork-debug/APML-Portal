@@ -371,7 +371,7 @@ function PortalActivity() {
           <div className="home-metric">
             <small>Live Active Sessions</small>
             <MetricValue value={counts.users} loaded={loaded.users} />
-            <em>People active right now</em>
+            <em>Devices active right now</em>
           </div>
           <div className="home-metric">
             <small>PDFs Generated</small>
