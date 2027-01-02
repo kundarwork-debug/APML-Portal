@@ -2936,6 +2936,29 @@ export default {
 
     }
 
+    if (request.method === 'POST' && path === '/telegram/setup-webhook') {
+      const auth = await requireFirebaseAdmin(request);
+      if (auth.response) return auth.response;
+      if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) {
+        return json({ ok: false, error: 'Telegram bot token or webhook secret is not configured.' }, 503);
+      }
+      const webhookUrl = new URL('/telegram', request.url).toString();
+      try {
+        const telegramResponse = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/setWebhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: webhookUrl, secret_token: env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ['message'] })
+        });
+        const telegramResult = await telegramResponse.json().catch(() => ({}));
+        if (!telegramResponse.ok || !telegramResult.ok) {
+          return json({ ok: false, error: String(telegramResult.description || 'Telegram webhook registration failed.').slice(0, 240) }, 502);
+        }
+        return json({ ok: true, message: 'Telegram webhook registered successfully.' });
+      } catch {
+        return json({ ok: false, error: 'Could not reach Telegram webhook registration.' }, 502);
+      }
+    }
+
     if (request.method === 'GET' && path === '/health') {
       return json({
         ok: true,
